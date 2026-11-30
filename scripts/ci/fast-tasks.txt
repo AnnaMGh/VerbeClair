@@ -6,11 +6,12 @@
 :androidApp:assembleDebug
 :androidApp:lintDebug
 
-# JVM and Android host unit tests. A module that gains tests has to be added here.
+# JVM and Android host unit tests. A name without a module path runs in every module that has the task, so a module
+# that gains its first tests doesn't need a change here. The tooling tests keep their path: a plain test would also run
+# the app's release unit tests.
 :androidApp:testDebugUnitTest
-:shared:testAndroidHostTest
-:core:domain:jvmTest
-:core:database:jvmTest
+testAndroidHostTest
+jvmTest
 :tooling:detekt-rules:test
 :tooling:konsist:test
 

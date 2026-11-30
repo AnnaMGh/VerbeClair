@@ -30,9 +30,11 @@ release build's memory doesn't compete with the emulator, and a slow link can't 
 repeated setup and compilation.
 
 ### D2. Explicit Linux task list, kept in one file under `scripts/ci/`
-`:androidApp:assembleDebug :androidApp:lintDebug :androidApp:testDebugUnitTest :shared:testAndroidHostTest
-:core:domain:jvmTest :core:database:jvmTest :tooling:detekt-rules:test :tooling:konsist:test detekt
-:androidApp:detektDebug ktlintCheck compileAndroidDeviceTest`, then `jacocoCoverageVerification`.
+`:androidApp:assembleDebug :androidApp:lintDebug :androidApp:testDebugUnitTest testAndroidHostTest jvmTest
+:tooling:detekt-rules:test :tooling:konsist:test detekt :androidApp:detektDebug ktlintCheck compileAndroidDeviceTest`,
+then `jacocoCoverageVerification`.
+`testAndroidHostTest` and `jvmTest` have no module path, so a module that gains tests is covered without editing the
+list. The tooling tests keep theirs: an unqualified `test` would also run the app's release unit tests.
 `:androidApp:detektMain` is `detektDebug` + `detektRelease`; the release half moves to the release job.
 `:androidApp:compileDebugAndroidTestKotlin` and `assembleDebugAndroidTest` were rejected: `:androidApp` has no
 instrumented tests, while the unqualified `compileAndroidDeviceTest` covers the 7 KMP modules.
