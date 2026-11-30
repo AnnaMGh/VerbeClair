@@ -81,6 +81,8 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.compose.uiTest)
+            implementation(libs.datastore.preferences)
+            implementation(libs.okio)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)
