@@ -2,11 +2,13 @@ package com.vamvisions.verbeclair.di
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.vamvisions.verbeclair.core.data.di.PlatformPaths
+import com.vamvisions.verbeclair.core.data.preferences.createAppSettingsDataStore
 import com.vamvisions.verbeclair.core.domain.favourite.FavouritesRepository
 import com.vamvisions.verbeclair.core.domain.preferences.FirstStepsPreferences
 import com.vamvisions.verbeclair.core.domain.preferences.ListPreferences
@@ -14,8 +16,16 @@ import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
 import com.vamvisions.verbeclair.core.domain.sync.DataSyncTrigger
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
 import com.vamvisions.verbeclair.feature.verblist.presentation.VerbListViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import okio.SYSTEM
 import org.koin.core.KoinApplication
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -65,8 +75,8 @@ class AppKoinGraphTest {
 
     /**
      * Closes the card through the real [FirstStepsPreferences] binding. The flag must be read back through it
-     * (so `close()` stores something in the store it reads), and it must not land in the backed-up app-settings
-     * store (OB-1). It uses the stores the app wires, so it fails if the binding points at the wrong file.
+     * (so `close()` stores something in the store it reads), it must be saved in the first steps file, and it
+     * must not land in the backed-up app-settings store (OB-1).
      */
     @Test
     fun closedFlagLandsInItsOwnStoreAndNotInTheAppSettingsStore() =
@@ -77,6 +87,7 @@ class AppKoinGraphTest {
             preferences.close()
 
             assertTrue(preferences.closed.first())
+            assertTrue(savedClosedFlag("$directory/first_steps.preferences_pb"))
             val appSettings =
                 app.koin
                     .get<DataStore<Preferences>>()
@@ -84,6 +95,22 @@ class AppKoinGraphTest {
                     .first()
             assertTrue(appSettings.asMap().isEmpty())
         }
+
+    /**
+     * The closed flag as saved in the file at [path]. It reads a copy, because only one DataStore may be active on
+     * a file and the app's is still open. The copy fails when the file does not exist.
+     */
+    private suspend fun savedClosedFlag(path: String): Boolean {
+        val copy = "$directory/saved_first_steps.preferences_pb"
+        FileSystem.SYSTEM.copy(path.toPath(), copy.toPath())
+        val job = Job()
+        return try {
+            val saved = createAppSettingsDataStore(copy, CoroutineScope(Dispatchers.IO + job)).data.first()
+            saved[booleanPreferencesKey("firstSteps.closed")] == true
+        } finally {
+            job.cancelAndJoin()
+        }
+    }
 
     @Test
     fun resolvesTheDataLayer() {
