@@ -89,6 +89,7 @@ kotlin {
             implementation(libs.okio)
         }
         getByName("androidDeviceTest").dependencies {
+            implementation(libs.assertk)
             implementation(libs.androidx.testRunner)
             implementation(libs.androidx.compose.uiTestManifest)
             implementation(libs.androidx.espresso.core)
