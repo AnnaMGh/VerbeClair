@@ -15,11 +15,13 @@ import com.vamvisions.verbeclair.core.domain.verb.ListChoices
 import com.vamvisions.verbeclair.core.domain.verb.ListQuery
 import com.vamvisions.verbeclair.core.domain.verb.ListTab
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
+import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
 import com.vamvisions.verbeclair.core.domain.verb.VerbListItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -40,6 +42,9 @@ class FakeVerbCatalog(var verbs: List<VerbListItem> = emptyList()) : VerbCatalog
     override fun isEmpty(): Flow<Boolean> = empty
 
     override fun existingSlugs(slugs: Set<String>): Flow<Set<String>> = flowOf(slugs)
+
+    /** The list never reads one verb. */
+    override fun observeVerb(slug: String): Flow<Result<VerbDetails?, DataError.Local>> = emptyFlow()
 
     private companion object {
         /** The whole list in one page, as Room reports it, so separators see the list start. */
