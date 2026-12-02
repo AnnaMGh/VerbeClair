@@ -23,13 +23,13 @@ import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairSnackbar
 import com.vamvisions.verbeclair.core.designsystem.icon.VerbeClairIcons
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.event.ObserveAsEvents
+import com.vamvisions.verbeclair.core.presentation.generated.resources.favourite_update_failed
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import com.vamvisions.verbeclair.core.presentation.window.currentWindowIsMediumWidth
 import com.vamvisions.verbeclair.core.presentation.window.currentWindowLayout
-import com.vamvisions.verbeclair.feature.verblist.generated.resources.Res
-import com.vamvisions.verbeclair.feature.verblist.generated.resources.favourite_update_failed
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.vamvisions.verbeclair.core.presentation.generated.resources.Res as CoreRes
 
 // Figma `Snackbar` (7:144) is 361 dp wide.
 private val SnackbarMaxWidth = 361.dp
@@ -56,7 +56,7 @@ fun VerbListRoot(
     val gridState = rememberLazyGridState()
 
     val snackbarHostState = remember { SnackbarHostState() }
-    val favouriteFailedMessage = stringResource(Res.string.favourite_update_failed)
+    val favouriteFailedMessage = stringResource(CoreRes.string.favourite_update_failed)
 
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {

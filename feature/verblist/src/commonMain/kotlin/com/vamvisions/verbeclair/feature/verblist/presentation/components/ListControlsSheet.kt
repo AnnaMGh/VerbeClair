@@ -35,6 +35,7 @@ import com.vamvisions.verbeclair.core.domain.verb.GroupBy
 import com.vamvisions.verbeclair.core.domain.verb.ListChoices
 import com.vamvisions.verbeclair.core.domain.verb.SortOrder
 import com.vamvisions.verbeclair.core.domain.verb.VerbGroup
+import com.vamvisions.verbeclair.core.presentation.verb.label
 import com.vamvisions.verbeclair.feature.verblist.generated.resources.Res
 import com.vamvisions.verbeclair.feature.verblist.generated.resources.sheet_field_auxiliary
 import com.vamvisions.verbeclair.feature.verblist.generated.resources.sheet_field_group

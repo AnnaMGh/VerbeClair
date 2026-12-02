@@ -8,6 +8,8 @@ import com.vamvisions.verbeclair.core.domain.verb.ListFilters
 import com.vamvisions.verbeclair.core.domain.verb.SortOrder
 import com.vamvisions.verbeclair.core.domain.verb.VerbGroup
 import com.vamvisions.verbeclair.core.domain.verb.VerbListItem
+import com.vamvisions.verbeclair.core.presentation.verb.META_SEPARATOR
+import com.vamvisions.verbeclair.core.presentation.verb.label
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
@@ -39,23 +41,6 @@ class LabelsTest {
             val sAppeler = verb(VerbGroup.I, Auxiliary.ETRE, reflexive = true, frequency = 0.5)
 
             assertEquals("1st group · être · reflexive · rare", meta(sAppeler))
-        }
-
-    @Test
-    fun frequencyThresholds() =
-        runTest {
-            val expected =
-                mapOf(
-                    100.0 to "very common",
-                    99.9 to "common",
-                    10.0 to "common",
-                    1.0 to "uncommon",
-                    0.99 to "rare",
-                    0.0 to "rare",
-                )
-            expected.forEach { (frequency, label) ->
-                assertEquals(label, getString(frequencyLabel(frequency)), "frequency $frequency")
-            }
         }
 
     @Test
