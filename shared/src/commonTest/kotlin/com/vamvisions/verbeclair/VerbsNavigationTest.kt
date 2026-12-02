@@ -1,0 +1,298 @@
+package com.vamvisions.verbeclair
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import com.vamvisions.verbeclair.core.data.di.PlatformPaths
+import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
+import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
+import com.vamvisions.verbeclair.di.appModules
+import com.vamvisions.verbeclair.di.createTestDirectory
+import com.vamvisions.verbeclair.di.deleteTestDirectory
+import com.vamvisions.verbeclair.di.withTestPlatform
+import com.vamvisions.verbeclair.feature.verbdetails.presentation.VerbDetailsTestTags
+import com.vamvisions.verbeclair.feature.verblist.presentation.VerbListTestTags
+import org.koin.compose.KoinContext
+import org.koin.core.KoinApplication
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
+import kotlin.test.Test
+
+/**
+ * The Verbs stack over the real graph and the bundled data (task 5.1, design D4): list → details → synonym → back,
+ * the list's state after coming back, "Back to the list" and re-tapping Verbs. The verbs used are terminer, which
+ * has the synonym finir, and falloir, which has none.
+ */
+@OptIn(ExperimentalTestApi::class)
+class VerbsNavigationTest {
+    private lateinit var directory: String
+    private lateinit var app: KoinApplication
+    private val owner =
+        object : ViewModelStoreOwner {
+            override val viewModelStore = ViewModelStore()
+        }
+
+    private fun setUp() {
+        directory = createTestDirectory()
+        val paths =
+            module {
+                single<PlatformPaths> {
+                    object : PlatformPaths {
+                        override val verbDatabaseFile = "$directory/verbs.db"
+                        override val userDatabaseFile = "$directory/user.db"
+                        override val dataStoreFile = "$directory/app_settings.preferences_pb"
+                        override val firstStepsFile = "$directory/first_steps.preferences_pb"
+                    }
+                }
+            }
+        app =
+            koinApplication {
+                allowOverride(true)
+                withTestPlatform()
+                modules(appModules + paths)
+            }
+    }
+
+    private fun tearDown() {
+        owner.viewModelStore.clear()
+        app.close()
+        deleteTestDirectory(directory)
+    }
+
+    /** Runs [body] over a fresh graph, and closes it afterwards. */
+    private fun navigationTest(body: ComposeUiTest.() -> Unit) {
+        setUp()
+        try {
+            runComposeUiTest { body() }
+        } finally {
+            tearDown()
+        }
+    }
+
+    private var layout by mutableStateOf(WindowLayout.Compact)
+    private var navController: NavHostController? = null
+
+    private fun ComposeUiTest.show(initial: WindowLayout = WindowLayout.Compact) {
+        layout = initial
+        setContent {
+            KoinContext(app.koin) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                    VerbeClairTheme {
+                        val controller = rememberNavController()
+                        navController = controller
+                        AppShell(layout = layout, navController = controller)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun ComposeUiTest.waitForNode(matcher: SemanticsMatcher) =
+        waitUntil(timeoutMillis = 30_000) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+    private val title = hasTestTag(VerbDetailsTestTags.TITLE)
+
+    private fun titleIs(infinitive: String) = title and hasText(infinitive)
+
+    private val listCell = { infinitive: String -> hasText(infinitive) and hasAnyAncestor(hasTestTag(VerbListTestTags.GRID)) }
+
+    /** Searches for [infinitive] and waits for its cell. */
+    private fun ComposeUiTest.searchFor(infinitive: String) {
+        waitForNode(hasSetTextAction())
+        onNode(hasSetTextAction()).performTextInput(infinitive)
+        waitForNode(listCell(infinitive))
+    }
+
+    private fun ComposeUiTest.openTerminerFromTheList() {
+        searchFor("terminer")
+        onNode(listCell("terminer")).performClick()
+        waitForNode(titleIs("terminer"))
+    }
+
+    @Test
+    fun tappingACellOpensItsDetailsAndBackReturnsToTheList() =
+        navigationTest {
+            show()
+            openTerminerFromTheList()
+
+            onNodeWithContentDescription("Back").performClick()
+
+            waitForNode(listCell("terminer"))
+            onNode(title).assertDoesNotExist()
+        }
+
+    @Test
+    fun theListKeepsItsSearchWhenBackFromTheDetails() =
+        navigationTest {
+            show()
+            openTerminerFromTheList()
+
+            onNodeWithContentDescription("Back").performClick()
+
+            waitForNode(listCell("terminer"))
+            onNode(hasSetTextAction()).assertTextContains("terminer")
+        }
+
+    @Test
+    fun aSynonymOpensOnTopAndBackReturnsToThePreviousVerbThenTheList() =
+        navigationTest {
+            show()
+            openTerminerFromTheList()
+
+            onNodeWithText("finir").performClick()
+            waitForNode(titleIs("finir"))
+            onNodeWithContentDescription("Back").performClick()
+            waitForNode(titleIs("terminer"))
+            onNodeWithContentDescription("Back").performClick()
+
+            waitForNode(listCell("terminer"))
+        }
+
+    @Test
+    fun theBottomBarsVerbsReturnsToTheListFromDetailsAndSynonyms() =
+        navigationTest {
+            show()
+            openTerminerFromTheList()
+            onNodeWithText("finir").performClick()
+            waitForNode(titleIs("finir"))
+
+            onNodeWithText("Verbs").performClick()
+
+            waitForNode(listCell("terminer"))
+            onNode(title).assertDoesNotExist()
+        }
+
+    /** A synonym that was removed from the data: its screen has "Back to the list", which skips the verbs between. */
+    @Test
+    fun backToTheListFromAnUnavailableVerbSkipsTheHistory() =
+        navigationTest {
+            show()
+            openTerminerFromTheList()
+            runOnUiThread { navController?.navigate(VerbDetailsRoute("no-such-verb")) }
+            waitForNode(hasText("Back to the list"))
+
+            onNodeWithText("Back to the list").performClick()
+
+            waitForNode(listCell("terminer"))
+            onNode(title).assertDoesNotExist()
+        }
+
+    private fun topRouteIsTheList(): Boolean = navController?.currentBackStackEntry?.destination?.hasRoute<VerbListRoute>() == true
+
+    private val selected = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
+
+    // Task 5.3, design D6: the open verb moves across a layout change, shown once, with one back to the list.
+
+    @Test
+    fun detailsOpenOnAPhoneBecomeTheSelectionWhenTheWindowBecomesListDetail() =
+        navigationTest {
+            show()
+            openTerminerFromTheList()
+
+            layout = WindowLayout.ListDetail
+
+            waitForIdle()
+            waitForNode(listCell("terminer") and selected)
+            onAllNodes(titleIs("terminer")).assertCountEquals(1)
+            waitUntil(timeoutMillis = 5_000) { topRouteIsTheList() }
+        }
+
+    @Test
+    fun aSelectionBecomesOpenDetailsWithOneBackToTheListWhenTheWindowNarrows() =
+        navigationTest {
+            show(WindowLayout.ListDetail)
+            searchFor("terminer")
+            onNode(listCell("terminer")).performClick()
+            waitForNode(titleIs("terminer"))
+
+            layout = WindowLayout.Compact
+
+            waitForIdle()
+            waitForNode(hasContentDescription("Back"))
+            onAllNodes(titleIs("terminer")).assertCountEquals(1)
+            onNodeWithContentDescription("Back").performClick()
+            waitForNode(listCell("terminer"))
+            onNode(title).assertDoesNotExist()
+
+            // The selection moved to the route: widening again must not bring the verb back into the pane.
+            layout = WindowLayout.ListDetail
+            waitForIdle()
+            waitForNode(listCell("terminer"))
+            onAllNodes(listCell("terminer") and selected).assertCountEquals(0)
+            onNode(title).assertDoesNotExist()
+        }
+
+    @Test
+    fun aSynonymTappedInThePaneReplacesTheOpenVerb() =
+        navigationTest {
+            show(WindowLayout.ListDetail)
+            searchFor("terminer")
+            onNode(listCell("terminer")).performClick()
+            waitForNode(titleIs("terminer"))
+
+            // Android's test window is phone-wide, so the pane has no width to touch: use the click action.
+            onNodeWithText("finir").performSemanticsAction(SemanticsActions.OnClick)
+
+            waitForNode(titleIs("finir"))
+            onAllNodes(titleIs("terminer")).assertCountEquals(0)
+        }
+
+    @Test
+    fun aSynonymHistoryIsDroppedWhenTheVerbMovesIntoThePane() =
+        navigationTest {
+            show()
+            openTerminerFromTheList()
+            onNodeWithText("finir").performClick()
+            waitForNode(titleIs("finir"))
+
+            layout = WindowLayout.ListDetail
+
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000) { topRouteIsTheList() }
+            onAllNodes(titleIs("finir")).assertCountEquals(1)
+            onAllNodes(titleIs("terminer")).assertCountEquals(0)
+        }
+
+    @Test
+    fun theScrollPositionOfTheOpenVerbIsKeptWhenItMovesToThePane() =
+        navigationTest {
+            show()
+            openTerminerFromTheList()
+            onNodeWithTag(VerbDetailsTestTags.LIST).performScrollToIndex(3)
+            waitForIdle()
+            onNodeWithText("Synonyms").assertDoesNotExist()
+
+            layout = WindowLayout.ListDetail
+
+            waitForIdle()
+            waitForNode(hasTestTag(VerbDetailsTestTags.LIST))
+            onNodeWithText("Synonyms").assertDoesNotExist()
+        }
+}

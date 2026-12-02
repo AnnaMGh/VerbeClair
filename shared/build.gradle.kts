@@ -82,6 +82,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.assertk)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.compose.uiTest)
             implementation(libs.datastore.preferences)
