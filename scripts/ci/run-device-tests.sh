@@ -34,6 +34,12 @@ logcat_pid=$!
 status=0
 ./gradlew connectedAndroidDeviceTest -Dorg.gradle.jvmargs=-Xmx1536M --continue --stacktrace || status=$?
 
+# Modules measured from these tests (no JVM or host test target) have their coverage floor checked here, where the
+# emulator is, and only when every test passed: the data of a partial run would not be a fair measure.
+if [ "$status" -eq 0 ]; then
+  ./gradlew jacocoDeviceCoverageVerification -Dorg.gradle.jvmargs=-Xmx1536M --stacktrace || status=$?
+fi
+
 echo "Focused window after the tests:"
 show_focus
 kill "$logcat_pid" 2>/dev/null || true
