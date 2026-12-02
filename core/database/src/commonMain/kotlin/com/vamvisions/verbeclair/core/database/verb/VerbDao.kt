@@ -48,6 +48,26 @@ interface VerbDao {
     @Query("SELECT * FROM form_search WHERE slug = :slug ORDER BY display_order")
     suspend fun formSearch(slug: String): List<FormSearchEntity>
 
+    /** Emits again after every write to the verbs table, so after every [replace] and delete. */
+    @Query("SELECT * FROM verbs WHERE slug = :slug")
+    fun observeVerbRow(slug: String): Flow<VerbEntity?>
+
+    /**
+     * Every row of one verb that *Get verb details* needs, read in one transaction so a [replace] is
+     * never seen half done; null when the verb is not stored. The search keys are not read.
+     */
+    @Transaction
+    suspend fun verbWithRows(slug: String): VerbEntities? {
+        val verb = verb(slug) ?: return null
+        return VerbEntities(
+            verb = verb,
+            forms = forms(slug),
+            translation = checkNotNull(translation(slug)) { "$slug has no translation row" },
+            synonyms = synonyms(slug),
+            formSearch = emptyList(),
+        )
+    }
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertVerbs(verbs: List<VerbEntity>)
 
