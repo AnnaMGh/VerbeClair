@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Verb details: header (D-1) and the unavailable verb (D-11); the approved table of the spec (Languages) -->
+    <string name="synonyms_title">Sinonime</string>
+    <string name="unavailable_title">Acest verb nu mai este disponibil</string>
+    <string name="unavailable_body">A fost eliminat la ultima actualizare a verbelor.</string>
+    <string name="unavailable_back_to_list">Înapoi la listă</string>
+</resources>
