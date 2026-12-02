@@ -44,7 +44,7 @@ Not in this change:
 - `:core:domain`, `:core:data`, `:core:database`: details model, form text builder, observed read. No schema change.
 - `:core:designsystem`: new components; its resources become public. The theme's text styles now keep their full line height, so text on the existing
   verb list screen is a few dp taller. `:core:presentation`: labels shared by both features.
-- `:feature:verblist`: right pane content is supplied from outside; labels move out.
+- `:feature:verblist`: draws only the list pane and the no-verb right pane; the details pane is the app's; labels move out.
 - `:shared`: the Verbs stack as a list-detail scaffold, and Koin wiring. New dependencies: the material3 adaptive layout and navigation artifacts.
 
 Figma screens (preview comments use these URLs):

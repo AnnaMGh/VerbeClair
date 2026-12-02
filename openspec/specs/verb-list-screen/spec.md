@@ -160,12 +160,12 @@ test button SHALL report the verb's slug to the test-setup navigation callback a
 - **THEN** the test-setup callback receives "terminer" and the verb-details callback is not called
 
 ### Requirement: Opening a verb
-Tapping a cell SHALL report the verb's slug to the verb-details navigation callback. Coming back to the list SHALL keep
-the scroll position, search, filters and tab. Verb details themselves are outside this change.
+Tapping a cell SHALL open that verb's details: as a new screen outside the list–detail layout, and in the right pane in
+it. Coming back to the list SHALL keep the scroll position, search, filters and tab.
 
 #### Scenario: Tap a cell
 - **WHEN** the user taps the terminer cell
-- **THEN** the verb-details callback receives "terminer"
+- **THEN** terminer's details are shown
 
 #### Scenario: Back to the list
 - **WHEN** the user leaves the list and comes back
@@ -226,7 +226,7 @@ appear if the page takes longer than about 150 ms, so fast loads show no flash.
 The verb list SHALL be shown with the bottom bar when the window is narrower than 600 dp, and with the navigation rail
 on the left at 600 dp or wider. In both, Verbs is selected. The size class is read from the current window, so
 rotating or resizing switches between bar and rail and keeps the screen's state. The Tests and Settings destinations
-are not built yet.
+are not built yet. Tapping the selected Verbs destination while verb details are open returns to the list (NV-2).
 
 #### Scenario: Phone portrait
 - **WHEN** the window is 393 dp wide
@@ -236,6 +236,10 @@ are not built yet.
 - **WHEN** the phone is rotated to landscape (852 × 393 dp)
 - **THEN** the rail replaces the bottom bar, Verbs is still selected, and the search, filters and scroll position are
   kept
+
+#### Scenario: Re-tap Verbs
+- **WHEN** verb details are open and the user taps Verbs
+- **THEN** the list is shown
 
 ### Requirement: Phone landscape layout
 When the window is at least 600 dp wide and less than 480 dp high, the screen SHALL show one pane next to the rail. The
@@ -254,12 +258,11 @@ under the top row.
 ### Requirement: Tablet list–detail layout
 When the window is at least 600 dp wide and at least 480 dp high, the screen SHALL show a list–detail layout next to
 the rail: the verb list in a 360 dp pane on the left (top bar, tabs, active choices row and list), a divider, and a
-right pane. Tapping a cell selects it: the cell background becomes `secondary-container` and the verb-details callback
-receives the slug. Verb details are not built in this change, so the right pane shows the Neutral empty state with the
-title "Choose a verb to see its conjugation", and no button, whether or not a verb is selected, except that while the
-first steps card is shown and no verb is selected it shows the top 10 panel (Top 10 panel on tablets). The first steps
-card is the first item of the left pane. On Medium width, back first clears the selection. Rotating or resizing keeps
-the selection and scroll position.
+right pane. Tapping a cell selects it: the cell background becomes `secondary-container` and the right pane shows that
+verb's details. With nothing selected, the right pane shows the Neutral empty state with the title "Choose a verb to see
+its conjugation", and no button, except that while the first steps card is shown it shows the top 10 panel (Top 10
+panel on tablets). The first steps card is the first item of the left pane. On Medium width, back first clears the
+selection. Rotating or resizing keeps the selection and scroll position.
 
 #### Scenario: Tablet portrait
 - **WHEN** the screen is shown at 834 × 1194 dp
@@ -271,7 +274,7 @@ the selection and scroll position.
 
 #### Scenario: Selecting a verb on a tablet
 - **WHEN** the user taps the terminer cell on a tablet
-- **THEN** the terminer cell shows the selected background and the verb-details callback receives "terminer"
+- **THEN** the terminer cell shows the selected background and the right pane shows terminer's details
 
 #### Scenario: Nothing selected
 - **WHEN** no verb is selected on a tablet and the first steps card is not shown
@@ -420,12 +423,12 @@ card is still shown, the panel comes back.
 
 #### Scenario: Tap a verb in the panel
 - **WHEN** the user taps "aller" in the panel
-- **THEN** the aller cell in the list shows the selected background, the verb-details callback receives "aller", and the
-  panel is replaced by the right pane as for any selected verb
+- **THEN** the aller cell in the list shows the selected background, and the panel is replaced by aller's details in the
+  right pane
 
 #### Scenario: Tap a verb in the list
 - **WHEN** the card is shown and the user taps the terminer cell
-- **THEN** the panel is replaced by the right pane as for any selected verb
+- **THEN** the panel is replaced by terminer's details
 
 #### Scenario: Selection cleared
 - **WHEN** the card is still shown and the selection is cleared (back on Medium width)

@@ -45,11 +45,14 @@ Library considered: Navigation Compose with type-safe routes plus a hand-written
 changes (the first version of this design). Rejected because the scaffold already decides, per window size, whether to
 show the list, the details or both, so there is nothing to move. Other alternatives: Navigation 3, a hand-made stack.
 
-**D5. The panes are slots.** `listPane` shows `VerbListRoot` and `detailPane` shows `VerbDetailsRoot(slug)`, both supplied
-by `:shared`; `:feature:verblist` keeps the empty state and top 10 panel. The selected slug is not list state:
-`VerbListRoot` takes `selectedSlug` and `onSelectVerb` as parameters, and a synonym in the pane calls `onSelectVerb`.
-The list pane is 360 dp wide and the split starts at 600 dp; both are set through the scaffold's pane directive, so
-they match the tablet frames. On Medium width, back first clears the selection, as the navigator does.
+**D5. The panes are the scaffold's.** `listPane` shows `VerbListRoot` and `detailPane` shows `VerbDetailsRoot(slug)`, or,
+while no verb is open, `VerbListEmptyDetailRoot` (the top 10 panel or the empty state, which `:feature:verblist` keeps).
+The open verb is not list state: `VerbListRoot` takes `selectedSlug` to mark the cell, reports every tap through
+`onVerbClick`, and the navigator decides what that means in the layout. In list–detail a new verb replaces the open one,
+so there is no history to carry to a phone. The list's grid state is hoisted above the scaffold, because the list
+leaves the composition while a verb fills a phone. The pane count comes from `WindowLayout`, not from the window size
+class: a phone in landscape is as wide as a tablet and shows one pane. The list pane is 360 dp wide, set on the pane.
+On Medium width, back first clears the open verb.
 
 **D6. One navigator holds the open verb.** The navigator is saved (it survives rotation, resizing and process death), so
 the open verb is the same object in every layout: phone, landscape phone and list–detail only differ in what the
