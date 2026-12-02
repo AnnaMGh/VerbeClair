@@ -484,6 +484,10 @@ output=$("$root/scripts/emulator/verbeclair-emulator.sh" start phone 2>&1) ||
 output=$(cd "$root" && ANDROID_SERIAL=$serial ./gradlew --console=plain --continue connectedAndroidDeviceTest 2>&1) ||
     deny "the Android instrumented tests on $serial (AppKoinGraphTest is known to be flaky; rerun once if it is the only failure)" "$output"
 
+# Reads the coverage the instrumented tests just wrote; modules measured that way are skipped by the first floor check.
+output=$(cd "$root" && ANDROID_SERIAL=$serial ./gradlew --console=plain --continue jacocoDeviceCoverageVerification 2>&1) ||
+    deny "the device-test coverage floor check (jacocoDeviceCoverageVerification)" "$output"
+
 # Remember the pass only when it covers exactly the commit: the checks ran on the working tree, so uncommitted changes
 # (or a command that moves HEAD, verdict 2) mean HEAD itself was not what got tested.
 if [ "$verdict" = 1 ] && [ -z "$(git -C "$root" status --porcelain 2>/dev/null)" ]; then

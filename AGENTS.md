@@ -30,7 +30,7 @@ per-artifact rules and the definition of done. If anything here disagrees with i
    request approved by the user — never merge locally or push to `dev`/`main` directly.
 9. **`/finalize` before a PR to `dev`** — only the developer can run `/finalize` (the agent cannot invoke it).
    It runs `scripts/finalize.sh` (detekt, the Konsist tests, `./gradlew build`, `jacocoCoverageVerification`, the Android
-   device tests on the VerbeClair emulator), stops at the first failure, and on a full pass the script writes the
+   device tests on the VerbeClair emulator, then `jacocoDeviceCoverageVerification` for the modules measured from those tests), stops at the first failure, and on a full pass the script writes the
    commit it passed to `.claude/state/finalize-pass` (gitignored); then it runs `/verify` and the agent removes the
    marker if that review finds a blocking problem. The developer can also run `! scripts/finalize.sh` directly; its
    harness is `scripts/finalize-test.py`. **The agent must never write that file by hand.** When a PR to `dev` is
@@ -40,7 +40,7 @@ per-artifact rules and the definition of done. If anything here disagrees with i
    `stop-checks.sh` runs detekt, ktlint, Konsist, the detekt rule tests and the JVM and Android host unit tests
    (not the iOS simulator tests) when the agent stops after changing Kotlin or Gradle files (it blocks at most three
    times in a row), `push-checks.sh` runs the coverage floors, the iOS simulator
-   tests and the device tests on `emulator-5574` before the agent's `git push` (it needs no `/finalize` pass, skips pushes with no Kotlin or
+   tests, the device tests on `emulator-5574` and the device coverage floor before the agent's `git push` (it needs no `/finalize` pass, skips pushes with no Kotlin or
    Gradle change, and remembers a passed `HEAD` in `.claude/state/push-pass`). The checks run on the working tree, so
    it denies, without running them, a push of a branch other than the checked-out one that carries Kotlin or Gradle
    changes (check it out, then push), a `git switch`/`git checkout` in the same command as the push (run the switch
