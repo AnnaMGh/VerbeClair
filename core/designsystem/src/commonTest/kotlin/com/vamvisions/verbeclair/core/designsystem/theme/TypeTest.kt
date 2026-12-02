@@ -1,12 +1,19 @@
 package com.vamvisions.verbeclair.core.designsystem.theme
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** Figma text styles (design.md D3): weight, size / line height / letter spacing in sp. */
+@OptIn(ExperimentalTestApi::class)
 class TypeTest {
+
+    private val fullLineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
     private fun assertStyle(
         name: String,
@@ -20,6 +27,7 @@ class TypeTest {
         assertEquals(size, style.fontSize.value, "$name size")
         assertEquals(line, style.lineHeight.value, "$name line height")
         assertEquals(tracking, style.letterSpacing.value, "$name letter spacing")
+        assertEquals(fullLineHeight, style.lineHeightStyle, "$name keeps its whole line height")
         assertEquals(true, style.fontSize.isSp && style.lineHeight.isSp && style.letterSpacing.isSp, "$name uses sp")
     }
 
@@ -51,4 +59,34 @@ class TypeTest {
         assertEquals(0f, TypeTokens.FRAUNCES_SOFT)
         assertEquals(14f, TypeTokens.DM_SANS_OPTICAL_SIZE)
     }
+
+    @Test
+    fun theThemeMapsEachTokenToItsMaterialRole() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme {
+                    val typography = MaterialTheme.typography
+                    val roles =
+                        mapOf(
+                            typography.displaySmall to TypeTokens.DisplayVerbLarge,
+                            typography.headlineSmall to TypeTokens.HeadlineSmall,
+                            typography.titleLarge to TypeTokens.TitleLarge,
+                            typography.titleMedium to TypeTokens.TitleMedium,
+                            typography.titleSmall to TypeTokens.TitleSmall,
+                            typography.labelLarge to TypeTokens.LabelLarge,
+                            typography.labelMedium to TypeTokens.LabelMedium,
+                            typography.bodyLarge to TypeTokens.BodyLarge,
+                            typography.bodyMedium to TypeTokens.BodyMedium,
+                            typography.bodySmall to TypeTokens.BodySmall,
+                        )
+                    roles.forEach { (role, token) ->
+                        assertEquals(token.fontSize, role.fontSize)
+                        assertEquals(token.lineHeight, role.lineHeight)
+                        assertEquals(token.letterSpacing, role.letterSpacing)
+                        assertEquals(token.fontWeight, role.fontWeight)
+                    }
+                }
+            }
+            waitForIdle()
+        }
 }

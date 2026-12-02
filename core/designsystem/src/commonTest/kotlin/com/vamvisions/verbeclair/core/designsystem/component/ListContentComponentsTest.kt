@@ -2,6 +2,7 @@ package com.vamvisions.verbeclair.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -12,6 +13,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -19,6 +22,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import assertk.assertThat
+import assertk.assertions.isBetween
 import com.vamvisions.verbeclair.core.designsystem.icon.VerbeClairIcons
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import kotlin.test.Test
@@ -96,6 +102,32 @@ class ListContentComponentsTest {
             assertEquals(1, taps.cell)
             assertEquals(1, taps.favourite, "a cell tap is never a favourite tap")
             assertEquals(1, taps.test, "a cell tap is never a test tap")
+        }
+
+    // Heights from Figma: text keeps its whole line height, also on a single line.
+
+    @Test
+    fun verbCellIsAsHighAsInFigma() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme {
+                    VerbCell("aller", "3rd group", false, {}, {}, {}, Modifier.width(393.dp).testTag(TAG))
+                }
+            }
+            // 12 + 26 + 2 + 20 + 12 dp. Figma's 73 also counts the bottom line, which Compose draws inside the cell,
+            // and rounding each part to whole pixels can add up to 1 dp.
+            val bounds = onNodeWithTag(TAG).getUnclippedBoundsInRoot()
+            val height = (bounds.bottom - bounds.top).value
+            assertThat(height).isBetween(72f, 73f)
+        }
+
+    @Test
+    fun sectionHeaderIsAsHighAsInFigma() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme { SectionHeader("1st group", Modifier.testTag(TAG), count = "5,684 verbs") }
+            }
+            onNodeWithTag(TAG).assertHeightIsEqualTo(32.dp)
         }
 
     // Section header (task 3.2)
