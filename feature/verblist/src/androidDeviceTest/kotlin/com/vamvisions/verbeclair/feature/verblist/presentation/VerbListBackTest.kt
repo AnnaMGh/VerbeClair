@@ -22,20 +22,16 @@ class VerbListBackTest {
     @Test
     fun backClearsTheSelectionOnMediumWidth() =
         runAndroidComposeUiTest<ComponentActivity> {
-            var state by mutableStateOf(VerbListState(selectedSlug = "terminer"))
+            var selected by mutableStateOf<String?>("terminer")
             setContent {
                 VerbeClairTheme {
                     VerbListScreen(
-                        state = state,
+                        state = VerbListState(),
                         verbs = previewItems(PreviewData.tablet),
                         layout = WindowLayout.ListDetail,
-                        onAction = {
-                            if (it ==
-                                VerbListAction.OnClearSelection
-                            ) {
-                                state = state.copy(selectedSlug = null)
-                            }
-                        },
+                        onAction = {},
+                        selectedSlug = selected,
+                        onClearSelection = { selected = null },
                         onVerbClick = {},
                         onTestClick = {},
                         isMediumWidth = true,
@@ -47,7 +43,7 @@ class VerbListBackTest {
             runOnUiThread { activity!!.onBackPressedDispatcher.onBackPressed() }
             waitForIdle()
 
-            assertEquals(null, state.selectedSlug)
+            assertEquals(null, selected)
         }
 
     @Test
@@ -56,6 +52,7 @@ class VerbListBackTest {
             val database = seededVerbDatabase()
             val viewModel = verbListViewModel(database)
             try {
+                var selected by mutableStateOf<String?>(null)
                 setContent {
                     VerbeClairTheme {
                         VerbListRoot(
@@ -64,19 +61,22 @@ class VerbListBackTest {
                             viewModel = viewModel,
                             layout = WindowLayout.ListDetail,
                             isMediumWidth = true,
+                            selectedSlug = selected,
+                            onSelectVerb = { selected = it },
+                            onClearSelection = { selected = null },
                         )
                     }
                 }
                 waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isNotEmpty() }
                 // The first steps card and the top 10 panel also show "être"; the tap goes to the cell in the list.
                 onNode(hasText("être") and hasAnyAncestor(hasTestTag(VerbListTestTags.GRID))).performClick()
-                assertEquals("etre", viewModel.state.value.selectedSlug)
+                assertEquals("etre", selected)
                 waitForIdle() // the back handler is enabled once the screen shows the selection
 
                 runOnUiThread { activity!!.onBackPressedDispatcher.onBackPressed() }
                 waitForIdle()
 
-                assertEquals(null, viewModel.state.value.selectedSlug)
+                assertEquals(null, selected)
             } finally {
                 database.close()
             }
