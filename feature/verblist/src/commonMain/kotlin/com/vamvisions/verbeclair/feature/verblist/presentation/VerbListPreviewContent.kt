@@ -12,12 +12,13 @@ import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 fun VerbListPreviewContent(layout: WindowLayout, modifier: Modifier = Modifier) {
     val isListDetail = layout == WindowLayout.ListDetail
     VerbListScreen(
-        state = VerbListState(favouritesCount = 12, selectedSlug = if (isListDetail) "terminer" else null),
+        state = VerbListState(favouritesCount = 12),
         verbs = previewItems(if (isListDetail) PreviewData.tablet else PreviewData.default),
         layout = layout,
         onAction = {},
         onVerbClick = {},
         onTestClick = {},
         modifier = modifier,
+        selectedSlug = if (isListDetail) "terminer" else null,
     )
 }

@@ -1,7 +1,10 @@
 package com.vamvisions.verbeclair.feature.verblist.presentation
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,24 +36,22 @@ class VerbListDetailLayoutTest {
     private val opened = mutableListOf<String>()
 
     /** 834 × 1194 dp minus the 80 dp rail; selection is kept in local state like the ViewModel does. */
-    private fun ComposeUiTest.showTablet() {
+    private fun ComposeUiTest.showTablet(detailPane: VerbDetailPane = PlaceholderDetailPane) {
         setContent {
-            var state by remember { mutableStateOf(VerbListState()) }
+            var selectedSlug by remember { mutableStateOf<String?>(null) }
             VerbeClairTheme {
                 Box(Modifier.requiredSize(754.dp, 1150.dp)) {
                     VerbListScreen(
-                        state = state,
+                        state = VerbListState(),
+                        selectedSlug = selectedSlug,
+                        onSelectVerb = { selectedSlug = it },
+                        onClearSelection = { selectedSlug = null },
                         verbs = previewItems(PreviewData.tablet),
                         layout = WindowLayout.ListDetail,
-                        onAction = { action ->
-                            when (action) {
-                                is VerbListAction.OnSelectVerb -> state = state.copy(selectedSlug = action.slug)
-                                VerbListAction.OnClearSelection -> state = state.copy(selectedSlug = null)
-                                else -> Unit
-                            }
-                        },
+                        onAction = {},
                         onVerbClick = { opened += it },
                         onTestClick = {},
+                        detailPane = detailPane,
                     )
                 }
             }
@@ -60,7 +61,7 @@ class VerbListDetailLayoutTest {
     private val selected = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
 
     @Test
-    fun tappingACellSelectsItAndOpensTheVerb() =
+    fun tappingACellOnlySelectsItAndLeavesNavigationToThePane() =
         runComposeUiTest {
             showTablet()
             onNode(hasText("terminer") and selected).assertDoesNotExist()
@@ -68,20 +69,58 @@ class VerbListDetailLayoutTest {
             onNodeWithText("terminer").performClick()
 
             onNode(hasText("terminer") and selected).assertExists()
-            assertEquals(listOf("terminer"), opened)
+            assertEquals(emptyList(), opened)
+        }
+
+    private val showSlug: VerbDetailPane = { slug, onSelectVerb, onClearSelection, modifier ->
+        Column(modifier) {
+            Text("details of $slug")
+            Text("select finir", Modifier.clickable { onSelectVerb("finir") })
+            Text("clear", Modifier.clickable { onClearSelection() })
+        }
+    }
+
+    @Test
+    fun theSelectedVerbIsShownByThePaneSlot() =
+        runComposeUiTest {
+            showTablet(showSlug)
+
+            onNodeWithText("terminer").performClick()
+
+            onNodeWithText("details of terminer").assertExists()
         }
 
     @Test
-    fun rightPaneShowsTheEmptyStateWithOrWithoutASelection() =
+    fun aSynonymSelectedInThePaneReplacesThePaneAndSelectsTheCell() =
+        runComposeUiTest {
+            showTablet(showSlug)
+            onNodeWithText("terminer").performClick()
+
+            onNodeWithText("select finir").performClick()
+
+            onNodeWithText("details of finir").assertExists()
+            onNodeWithText("details of terminer").assertDoesNotExist()
+        }
+
+    @Test
+    fun clearingTheSelectionFromThePaneShowsTheEmptyState() =
+        runComposeUiTest {
+            showTablet(showSlug)
+            onNodeWithText("terminer").performClick()
+
+            onNodeWithText("clear").performClick()
+
+            onNodeWithText("Choose a verb to see its conjugation").assertExists()
+            onNode(hasText("terminer") and selected).assertDoesNotExist()
+        }
+
+    @Test
+    fun rightPaneShowsTheEmptyStateWhileNothingIsSelected() =
         runComposeUiTest {
             showTablet()
             val emptyState =
                 hasText("Choose a verb to see its conjugation") and
                     hasAnyAncestor(hasTestTag(VerbListTestTags.DETAIL_PANE))
-            onNode(emptyState).assertExists()
-
-            onNodeWithText("terminer").performClick()
-
             onNode(emptyState).assertExists()
         }
 
