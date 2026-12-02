@@ -16,4 +16,7 @@
     <string name="test_start">Start a test</string>
     <!-- Icon button with a badge: the caller's label, then the badge count (L-6, N-4) -->
     <string name="icon_button_badge">%1$s, %2$d</string>
+    <!-- App bar and language fallback tag (verb details, D-16, N-6) -->
+    <string name="app_bar_back">Back</string>
+    <string name="language_fallback_english">in English</string>
 </resources>
