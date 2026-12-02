@@ -1,0 +1,66 @@
+package com.vamvisions.verbeclair.core.domain.verb
+
+/** One verb with its full conjugation (the data of `GET /verbs/{slug}`). */
+data class VerbDetails(
+    val slug: String,
+    /** The infinitive in its original spelling. */
+    val infinitive: String,
+    val group: VerbGroup,
+    val reflexive: Boolean,
+    val auxiliary: Auxiliary,
+    val frequency: Double,
+    val updatedAt: String,
+    /** The language code of [definition] and [translation]. */
+    val language: String,
+    val definition: String?,
+    val translation: String?,
+    /** In the API order. */
+    val synonyms: List<VerbSynonym>,
+    /** In display order, as are their tenses and forms. */
+    val moods: List<VerbMood>,
+)
+
+data class VerbSynonym(val slug: String, val infinitive: String)
+
+/** [code] is for logic, [name] is the French label to display. */
+data class VerbMood(
+    val code: String,
+    val name: String,
+    val tenses: List<VerbTense>,
+)
+
+/** A tense is identified by its mood's code and its own [code] together. */
+data class VerbTense(
+    val code: String,
+    val name: String,
+    val forms: List<VerbForm>,
+)
+
+enum class VerbPerson {
+    FIRST_SINGULAR,
+    SECOND_SINGULAR,
+    THIRD_SINGULAR,
+    FIRST_PLURAL,
+    SECOND_PLURAL,
+    THIRD_PLURAL,
+}
+
+/** One form split into its parts (the API's *Form object*). A part that doesn't apply is null. */
+data class VerbForm(
+    /** The verb word; further entries are agreement variants. Never empty. */
+    val conjugation: List<String>,
+    val person: VerbPerson? = null,
+    /** The shared stem of a regular form, set together with [suffix]. */
+    val root: String? = null,
+    /** One ending per [conjugation] entry. */
+    val suffix: List<String>? = null,
+    val auxiliary: String? = null,
+    val semiAuxiliary: String? = null,
+    val infinitivePreposition: String? = null,
+    val reflexivePronoun: String? = null,
+    val conjunction: String? = null,
+    val preposition: String? = null,
+    val pronoun: List<String>? = null,
+    /** For the speech engine only; never shown. */
+    val spokenText: String? = null,
+)
