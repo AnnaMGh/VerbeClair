@@ -2,6 +2,9 @@ package com.vamvisions.verbeclair.feature.verblist.presentation
 
 import com.vamvisions.verbeclair.core.domain.verb.GroupBy
 import com.vamvisions.verbeclair.core.domain.verb.VerbListItem
+import com.vamvisions.verbeclair.core.presentation.verb.label
+import com.vamvisions.verbeclair.core.presentation.verb.reflexiveLabel
+import com.vamvisions.verbeclair.core.presentation.verb.verbMetaLabels
 import org.jetbrains.compose.resources.StringResource
 
 /** One row of the verb list grid: a section header or a verb cell. */
@@ -37,14 +40,10 @@ fun VerbListItem.toUi(score: Int? = null, isFavourite: Boolean = false) =
         slug = slug,
         infinitive = infinitive,
         matchedForm = matchedForm,
-        meta = metaLabels(),
+        meta = verbMetaLabels(group, auxiliary, reflexive, frequency),
         score = score,
         isFavourite = isFavourite,
     )
-
-/** The meta line labels of the labels table (Notion section 6). */
-fun VerbListItem.metaLabels(): List<StringResource> =
-    listOf(group.label(), auxiliary.label(), reflexiveLabel(reflexive), frequencyLabel(frequency))
 
 /** The section [this] verb belongs to for [groupBy], or null when the list is not grouped. */
 fun VerbListItem.section(groupBy: GroupBy): VerbSection? =

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Verb labels: labels table (Notion section 6), on the verb list and verb details -->
+    <string name="label_group_1">1st group</string>
+    <string name="label_group_2">2nd group</string>
+    <string name="label_group_3">3rd group</string>
+    <string name="label_auxiliary_avoir">avoir</string>
+    <string name="label_auxiliary_etre">être</string>
+    <string name="label_auxiliary_both">avoir or être</string>
+    <string name="label_reflexive">reflexive</string>
+    <string name="label_non_reflexive">non-reflexive</string>
+    <string name="label_frequency_very_common">very common</string>
+    <string name="label_frequency_common">common</string>
+    <string name="label_frequency_uncommon">uncommon</string>
+    <string name="label_frequency_rare">rare</string>
+    <!-- Last test score before the test button (L-14, D-15) -->
+    <string name="score_percent">%1$d%</string>
+    <!-- Snackbar when adding or removing a favourite fails (Figma 7:144) -->
+    <string name="favourite_update_failed">Couldn’t update favourites. Try again.</string>
+</resources>
