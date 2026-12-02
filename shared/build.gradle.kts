@@ -5,7 +5,6 @@ plugins {
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
-    alias(libs.plugins.kotlinSerialization)
     id("verbeclair.ktlint")
     id("verbeclair.detekt")
     id("verbeclair.jacoco")
@@ -17,6 +16,11 @@ coverageFloor {
 }
 
 kotlin {
+    // The list–detail scaffold and its navigator are the platform's own, still marked experimental (design D4).
+    compilerOptions {
+        optIn.add("androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi")
+    }
+
     listOf(
         iosArm64(),
         iosSimulatorArm64(),
@@ -78,10 +82,13 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
-            implementation(libs.navigation.compose)
+            implementation(libs.compose.material3.adaptive.layout)
+            implementation(libs.compose.material3.adaptive.navigation)
+            implementation(libs.navigationevent.compose)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.assertk)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.compose.uiTest)
             implementation(libs.datastore.preferences)
