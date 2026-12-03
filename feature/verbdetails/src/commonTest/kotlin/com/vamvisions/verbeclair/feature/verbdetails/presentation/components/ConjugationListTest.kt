@@ -1,0 +1,229 @@
+package com.vamvisions.verbeclair.feature.verbdetails.presentation.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isBetween
+import assertk.assertions.isEqualTo
+import assertk.assertions.isGreaterThan
+import com.vamvisions.verbeclair.core.designsystem.theme.Spacing
+import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
+import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
+import com.vamvisions.verbeclair.feature.verbdetails.presentation.MoodUi
+import com.vamvisions.verbeclair.feature.verbdetails.presentation.PreviewData
+import com.vamvisions.verbeclair.feature.verbdetails.presentation.VerbDetailsTestTags
+import com.vamvisions.verbeclair.feature.verbdetails.presentation.VerbDetailsUi
+import com.vamvisions.verbeclair.feature.verbdetails.presentation.toUi
+import kotlin.test.Test
+
+/** The card flow of Screen 2 (design D7). */
+@OptIn(ExperimentalTestApi::class)
+class ConjugationListTest {
+
+    private fun ComposeUiTest.show(
+        moods: List<MoodUi>,
+        width: Dp = 393.dp,
+        layout: WindowLayout = WindowLayout.Compact,
+        fontScale: Float = 1f,
+    ) {
+        setContent {
+            val density = LocalDensity.current.density
+            // A fixed density of at most 1 keeps even a 753 dp wide list inside any test window.
+            CompositionLocalProvider(LocalDensity provides Density(minOf(density, 1f), fontScale)) {
+                VerbeClairTheme {
+                    ConjugationList(
+                        moods = moods,
+                        // The list takes its columns from its width: 753 dp gives three in a tablet pane.
+                        layout = layout,
+                        modifier = Modifier.requiredWidth(width).requiredHeight(700.dp),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun ComposeUiTest.card(mood: String, tense: String): DpRect =
+        onNodeWithTag(tenseCardTag(mood, tense)).getUnclippedBoundsInRoot()
+
+    private fun assertWidth(rect: DpRect, expected: Float) {
+        assertThat(rect.width.value).isBetween(expected - 1f, expected + 1f)
+    }
+
+    private fun mood(verb: VerbDetailsUi, code: String) = verb.moods.first { it.code == code }
+
+    @Test
+    fun twoShortOneRowCardsShareALineInHalves() =
+        runComposeUiTest {
+            show(listOf(mood(PreviewData.falloir.toUi(), "INFINITIF")))
+
+            val present = card("INFINITIF", "Présent")
+            val past = card("INFINITIF", "Passé")
+            assertThat(past.top).isEqualTo(present.top)
+            assertThat(past.left.value).isGreaterThan(present.right.value)
+            assertWidth(present, 174.5f)
+            assertWidth(past, 174.5f)
+        }
+
+    @Test
+    fun whenOneCardIsTooLongBothAreFullWidth() =
+        runComposeUiTest {
+            show(listOf(mood(PreviewData.aller.toUi(), "PARTICIPE")))
+
+            val present = card("PARTICIPE", "Présent")
+            val past = card("PARTICIPE", "Passé")
+            assertThat(past.top.value).isGreaterThan(present.bottom.value)
+            assertWidth(present, 361f)
+            assertWidth(past, 361f)
+        }
+
+    @Test
+    fun aOneRowCardWithNoOneRowNeighbourIsFullWidth() =
+        runComposeUiTest {
+            val sixRows = mood(PreviewData.terminer.toUi(), "INDICATIF").tenses.first()
+            val oneRow = mood(PreviewData.falloir.toUi(), "INDICATIF").tenses[1]
+            show(listOf(MoodUi("M", "Mood", listOf(sixRows, oneRow))))
+
+            assertWidth(card("M", "Imparfait"), 361f)
+        }
+
+    @Test
+    fun aLargeFontBreaksAPairThatNoLongerFits() =
+        runComposeUiTest {
+            val indicative = mood(PreviewData.falloir.toUi(), "INDICATIF")
+            show(
+                listOf(indicative.copy(tenses = indicative.tenses.subList(2, 4))),
+                fontScale = 2f,
+            )
+
+            val first = card("INDICATIF", "Passé composé")
+            val second = card("INDICATIF", "Plus-que-parfait")
+            assertThat(second.top.value).isGreaterThan(first.bottom.value)
+            assertWidth(first, 361f)
+            assertWidth(second, 361f)
+        }
+
+    @Test
+    fun manyRowCardsFillThreeColumnsInTheApiOrder() =
+        runComposeUiTest {
+            val indicative = mood(PreviewData.terminer.toUi(), "INDICATIF")
+            val fourth = indicative.tenses.first().copy(code = "Fourth", name = "Fourth")
+            show(listOf(indicative.copy(tenses = indicative.tenses + fourth)), width = 753.dp, layout = WindowLayout.ListDetail)
+
+            val cards = listOf("Présent", "Imparfait", "Passé composé").map { card("INDICATIF", it) }
+            assertThat(cards.map { it.top }.distinct().size).isEqualTo(1)
+            assertThat(cards.map { it.left.value }).isEqualTo(cards.map { it.left.value }.sorted())
+            cards.forEach { assertWidth(it, (753f - 32f - 24f) / 3) }
+            val wrapped = card("INDICATIF", "Fourth")
+            assertThat(wrapped.top.value).isGreaterThan(cards.first().bottom.value)
+            assertThat(wrapped.left).isEqualTo(cards.first().left)
+            // The unfinished line keeps the column width.
+            assertWidth(wrapped, (753f - 32f - 24f) / 3)
+        }
+
+    @Test
+    fun theColumnCountFollowsTheLayoutAndTheWidth() {
+        assertThat(cardColumns(WindowLayout.Compact, 599.dp, Spacing())).isEqualTo(1)
+        assertThat(cardColumns(WindowLayout.PhoneLandscape, 471.dp, Spacing())).isEqualTo(2)
+        assertThat(
+            listOf(200.dp, 393.dp, 471.dp, 753.dp, 1400.dp).map { cardColumns(WindowLayout.ListDetail, it, Spacing()) },
+        ).containsExactly(1, 1, 2, 3, 3)
+    }
+
+    @Test
+    fun theSameTenseStaysAtTheTopWhenTheLayoutChanges() =
+        runComposeUiTest {
+            var layout by mutableStateOf(WindowLayout.Compact)
+            val many = mood(PreviewData.terminer.toUi(), "INDICATIF").tenses.first()
+            // Enough cards for the line of T6 to reach the top in both layouts, not just the end of the list.
+            val tenses = (1..16).map { many.copy(code = "T$it", name = "T$it") }
+            setContent {
+                val density = LocalDensity.current.density
+                CompositionLocalProvider(LocalDensity provides Density(minOf(density, 1f), 1f)) {
+                    VerbeClairTheme {
+                        ConjugationList(
+                            moods = listOf(MoodUi("M", "Mood", tenses)),
+                            layout = layout,
+                            modifier = Modifier.requiredWidth(393.dp).requiredHeight(700.dp),
+                            // Portrait scrolls the header with the list; landscape keeps it in its own column.
+                            header = if (layout == WindowLayout.Compact) ({ Box(Modifier.requiredHeight(200.dp)) }) else null,
+                        )
+                    }
+                }
+            }
+
+            // Portrait items: header, title, T1 … T16, so T6 is item 7. T6 is the second card of its line in landscape, so no
+            // item of the other layout has its key: only the saved anchor can find it.
+            onNodeWithTag(VerbDetailsTestTags.LIST).performScrollToIndex(7)
+            waitForIdle()
+            assertThat(topOfTheTense("T6")).isBetween(0f, 1f)
+
+            // Two columns and no header: the line that holds T6 (T5 and T6) is at the top, not whatever the old index is.
+            layout = WindowLayout.PhoneLandscape
+            waitForIdle()
+            onNodeWithTag(tenseCardTag("M", "T6")).assertIsDisplayed()
+            assertThat(topOfTheTense("T6")).isBetween(0f, 1f)
+        }
+
+    /** How far below the top of the list the card of [tense] starts, in dp. */
+    private fun ComposeUiTest.topOfTheTense(tense: String): Float =
+        (card("M", tense).top - onNodeWithTag(VerbDetailsTestTags.LIST).getUnclippedBoundsInRoot().top).value
+
+    @Test
+    fun theAnchorFollowsAScrolledLineToTheOtherLayoutAndBack() {
+        val items2 = conjugationItems(listOf(MoodUi("M", "Mood", manyRowTenses(5))), columns = 2)
+        val items1 = conjugationItems(listOf(MoodUi("M", "Mood", manyRowTenses(5))), columns = 1)
+
+        // One column: title, T1, T2, T3, T4 (index 4), T5. Two columns: title, T1 T2, T3 T4, T5.
+        val anchor = items1.anchorAt(4)
+        assertThat(anchor).isEqualTo(ScrollAnchor("M", "T4"))
+        assertThat(items2.indexOfAnchor(anchor!!)).isEqualTo(2)
+        assertThat(items2.anchorAt(2)).isEqualTo(ScrollAnchor("M", "T3"))
+        assertThat(items1.indexOfAnchor(ScrollAnchor("M", "T3"))).isEqualTo(3)
+        assertThat(items1.indexOfAnchor(ScrollAnchor("Gone", null))).isEqualTo(null)
+    }
+
+    private fun manyRowTenses(count: Int) =
+        (1..count).map { index ->
+            mood(PreviewData.terminer.toUi(), "INDICATIF").tenses.first().copy(code = "T$index", name = "T$index")
+        }
+
+    @Test
+    fun onlyOneRowNeighboursArePairedAndTheOrderIsKept() {
+        val many = mood(PreviewData.terminer.toUi(), "INDICATIF").tenses.first()
+        val one = mood(PreviewData.falloir.toUi(), "INDICATIF").tenses.first()
+        val tenses =
+            listOf(one, one, one, many, many, many, one, one).mapIndexed { i, tense -> tense.copy(code = "$i") }
+
+        val lines =
+            conjugationItems(listOf(MoodUi("M", "Mood", tenses)), columns = 2).map { item ->
+                when (item) {
+                    is ConjugationItem.Title -> "title"
+                    is ConjugationItem.Pair -> "pair ${item.first.code} ${item.second.code}"
+                    is ConjugationItem.Columns -> "columns ${item.tenses.joinToString(" ") { it.code }}"
+                }
+            }
+
+        assertThat(lines)
+            .containsExactly("title", "pair 0 1", "columns 2", "columns 3 4", "columns 5", "pair 6 7")
+    }
+}
