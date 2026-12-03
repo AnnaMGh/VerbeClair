@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
 import com.vamvisions.verbeclair.core.designsystem.component.TopLevelDestination
 import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairBottomBar
 import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairNavigationRail
@@ -18,7 +20,6 @@ import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import com.vamvisions.verbeclair.core.presentation.window.currentWindowLayout
 import com.vamvisions.verbeclair.feature.verblist.presentation.VerbListPreviewContent
-import com.vamvisions.verbeclair.feature.verblist.presentation.VerbListRoot
 
 /** Test tags of the shell's navigation, for UI tests. */
 object AppShellTestTags {
@@ -40,16 +41,24 @@ object AppShellTestTags {
 fun AppShell(
     modifier: Modifier = Modifier,
     layout: WindowLayout = currentWindowLayout(),
+    navController: NavHostController = rememberNavController(),
     content: @Composable (Modifier) -> Unit = { contentModifier ->
-        VerbListRoot(onVerbClick = {}, onTestClick = {}, modifier = contentModifier, layout = layout)
+        VerbsNavHost(navController = navController, layout = layout, modifier = contentModifier)
     },
 ) {
+    // Verbs is the only destination built; selecting it again returns to the list (NV-2). The tablet has no
+    // details screen above the list, so there it does nothing.
+    val onSelect: (TopLevelDestination) -> Unit = { destination ->
+        if (destination == TopLevelDestination.Verbs) {
+            navController.popBackStack(VerbListRoute, inclusive = false)
+        }
+    }
     val spacing = VerbeClairTheme.spacing
     Row(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (layout != WindowLayout.Compact) {
             VerbeClairNavigationRail(
                 selected = TopLevelDestination.Verbs,
-                onSelect = {},
+                onSelect = onSelect,
                 modifier = Modifier.testTag(AppShellTestTags.RAIL),
                 // Figma PL-01 (87:9534) has 16 dp above the items; TP-01 / TL-01 (88:759) 24 dp.
                 contentPadding =
@@ -64,7 +73,7 @@ fun AppShell(
             if (layout == WindowLayout.Compact) {
                 VerbeClairBottomBar(
                     selected = TopLevelDestination.Verbs,
-                    onSelect = {},
+                    onSelect = onSelect,
                     modifier = Modifier.testTag(AppShellTestTags.BOTTOM_BAR),
                 )
             }
