@@ -66,7 +66,8 @@ kotlin {
 }
 
 compose.resources {
-    publicResClass = false
+    // Public: other modules read the shared labels, such as the favourite and test button ones.
+    publicResClass = true
     packageOfResClass = "com.vamvisions.verbeclair.core.designsystem.generated.resources"
 }
 

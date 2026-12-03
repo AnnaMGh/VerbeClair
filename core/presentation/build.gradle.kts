@@ -43,6 +43,7 @@ kotlin {
             implementation(libs.compose.uiTooling)
         }
         commonMain.dependencies {
+            implementation(project(":core:domain"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
@@ -54,11 +55,19 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.assertk)
+            implementation(libs.kotlinx.coroutines.test)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)
         }
     }
+}
+
+compose.resources {
+    // Public: the verb features read the shared labels and strings.
+    publicResClass = true
+    packageOfResClass = "com.vamvisions.verbeclair.core.presentation.generated.resources"
 }
 
 dependencies {

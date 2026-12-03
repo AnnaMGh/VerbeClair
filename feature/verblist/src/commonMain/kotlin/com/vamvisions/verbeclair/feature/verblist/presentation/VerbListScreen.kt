@@ -67,6 +67,8 @@ import com.vamvisions.verbeclair.core.designsystem.icon.VerbeClairIcons
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.domain.verb.ListChoices
 import com.vamvisions.verbeclair.core.domain.verb.ListTab
+import com.vamvisions.verbeclair.core.presentation.generated.resources.score_percent
+import com.vamvisions.verbeclair.core.presentation.verb.META_SEPARATOR
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import com.vamvisions.verbeclair.feature.verblist.generated.resources.Res
 import com.vamvisions.verbeclair.feature.verblist.generated.resources.detail_empty_title
@@ -78,7 +80,6 @@ import com.vamvisions.verbeclair.feature.verblist.generated.resources.no_data_bo
 import com.vamvisions.verbeclair.feature.verblist.generated.resources.no_data_title
 import com.vamvisions.verbeclair.feature.verblist.generated.resources.no_favourites_body
 import com.vamvisions.verbeclair.feature.verblist.generated.resources.no_favourites_title
-import com.vamvisions.verbeclair.feature.verblist.generated.resources.score_percent
 import com.vamvisions.verbeclair.feature.verblist.presentation.components.ActiveChoicesRow
 import com.vamvisions.verbeclair.feature.verblist.presentation.components.ListControlsContent
 import com.vamvisions.verbeclair.feature.verblist.presentation.components.ListControlsSheet
@@ -87,6 +88,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import com.vamvisions.verbeclair.core.designsystem.component.ListTab as TabUi
+import com.vamvisions.verbeclair.core.presentation.generated.resources.Res as CoreRes
 
 // Figma TP-01 / TL-01 (88:781): the list pane of the list–detail layout.
 private val ListPaneWidth = 360.dp
@@ -529,7 +531,7 @@ private fun VerbRow(
         onTestClick = onTestClick,
         onFavouriteClick = onFavouriteClick,
         matchedForm = verb.matchedForm,
-        score = verb.score?.let { stringResource(Res.string.score_percent, it) },
+        score = verb.score?.let { stringResource(CoreRes.string.score_percent, it) },
         selected = selected,
     )
 }
