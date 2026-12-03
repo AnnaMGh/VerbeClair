@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -72,6 +73,38 @@ class VerbListViewModelTest {
 
             advanceTimeBy(2)
             assertEquals(listOf("", "sui"), catalog.queries.map { it.search })
+        }
+
+    @Test
+    fun clearingTheSearchAppliesAtOnce() =
+        runTest {
+            val viewModel = viewModel()
+            collectRows(viewModel)
+            advanceUntilIdle()
+            viewModel.onAction(VerbListAction.OnQueryChange("sui"))
+            advanceTimeBy(400)
+            assertEquals(listOf("", "sui"), catalog.queries.map { it.search })
+
+            viewModel.onAction(VerbListAction.OnQueryChange(""))
+            advanceTimeBy(1)
+            runCurrent()
+
+            assertEquals(listOf("", "sui", ""), catalog.queries.map { it.search })
+        }
+
+    @Test
+    fun aStarTapDoesNotReloadTheAllTab() =
+        runTest {
+            val viewModel = viewModel()
+            collectRows(viewModel)
+            advanceUntilIdle()
+            val before = catalog.queries.size
+
+            favourites.slugs.value = setOf("aller")
+            advanceUntilIdle()
+
+            assertEquals(before, catalog.queries.size)
+            assertTrue(catalog.queries.all { it.favouriteSlugs.isEmpty() })
         }
 
     @Test
@@ -142,18 +175,6 @@ class VerbListViewModelTest {
         }
 
     @Test
-    fun selectionIsSetAndCleared() =
-        runTest {
-            val viewModel = viewModel()
-
-            viewModel.onAction(VerbListAction.OnSelectVerb("aller"))
-            assertEquals("aller", viewModel.state.value.selectedSlug)
-
-            viewModel.onAction(VerbListAction.OnClearSelection)
-            assertNull(viewModel.state.value.selectedSlug)
-        }
-
-    @Test
     fun resetRestoresTheDefaults() =
         runTest {
             val viewModel = viewModel()
@@ -191,6 +212,22 @@ class VerbListViewModelTest {
             assertEquals(ListFilters(), state.choices.filters)
             assertEquals(GroupBy.GROUP, state.choices.groupBy)
             assertEquals(SortOrder.Z_TO_A, state.choices.sort)
+        }
+
+    @Test
+    fun changingAChoiceKeepsTheSearchAndOnlyClearFiltersEmptiesIt() =
+        runTest {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            viewModel.onAction(VerbListAction.OnQueryChange("xyz"))
+
+            viewModel.onAction(VerbListAction.OnToggleGroup(VerbGroup.II))
+            viewModel.onAction(VerbListAction.OnGroupBySelect(GroupBy.GROUP))
+            viewModel.onAction(VerbListAction.OnSortSelect(SortOrder.Z_TO_A))
+            assertEquals("xyz", viewModel.state.value.query)
+
+            viewModel.onAction(VerbListAction.OnClearFilters)
+            assertEquals("", viewModel.state.value.query)
         }
 
     @Test
@@ -547,7 +584,6 @@ class VerbListViewModelTest {
                 viewModel.onAction(VerbListAction.OnFirstStepsTestEtre)
                 assertEquals(VerbListEvent.OpenTestSetup("etre"), awaitItem())
             }
-            assertNull(viewModel.state.value.selectedSlug)
         }
 
     @Test

@@ -196,8 +196,6 @@ class VerbListViewModel(
             VerbListAction.OnOpenSheet -> _state.update { it.copy(isSheetOpen = true) }
             VerbListAction.OnDismissSheet -> _state.update { it.copy(isSheetOpen = false) }
             is VerbListAction.OnToggleFavourite -> toggleFavourite(action.slug)
-            is VerbListAction.OnSelectVerb -> _state.update { it.copy(selectedSlug = action.slug) }
-            VerbListAction.OnClearSelection -> _state.update { it.copy(selectedSlug = null) }
             is VerbListAction.FirstStepsAction -> onFirstStepsAction(action)
             else -> Unit
         }

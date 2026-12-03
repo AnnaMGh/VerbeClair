@@ -50,6 +50,10 @@ fun VerbListRoot(
     viewModel: VerbListViewModel = koinViewModel(),
     layout: WindowLayout = currentWindowLayout(),
     isMediumWidth: Boolean = currentWindowIsMediumWidth(),
+    detailPane: VerbDetailPane = PlaceholderDetailPane,
+    selectedSlug: String? = null,
+    onSelectVerb: (String) -> Unit = {},
+    onClearSelection: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val verbs = viewModel.verbs.collectAsLazyPagingItems()
@@ -80,6 +84,10 @@ fun VerbListRoot(
             onTestClick = onTestClick,
             gridState = gridState,
             isMediumWidth = isMediumWidth,
+            detailPane = detailPane,
+            selectedSlug = selectedSlug,
+            onSelectVerb = onSelectVerb,
+            onClearSelection = onClearSelection,
         )
         SnackbarHost(
             hostState = snackbarHostState,

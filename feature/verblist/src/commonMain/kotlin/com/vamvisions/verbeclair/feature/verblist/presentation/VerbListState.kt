@@ -13,8 +13,6 @@ data class VerbListState(
     val tab: ListTab = ListTab.ALL,
     val favouritesCount: Int = 0,
     val isSheetOpen: Boolean = false,
-    /** The verb highlighted in the tablet list–detail layout (N-15). */
-    val selectedSlug: String? = null,
     val isEmptyDatabase: Boolean = false,
     val isSyncing: Boolean = false,
     /** Whether the first steps card was closed; null until the setting is first read (OB-1). */

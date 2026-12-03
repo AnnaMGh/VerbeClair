@@ -36,10 +36,6 @@ sealed interface VerbListAction {
 
     data class OnToggleFavourite(val slug: String) : VerbListAction
 
-    data class OnSelectVerb(val slug: String) : VerbListAction
-
-    data object OnClearSelection : VerbListAction
-
     /** The three actions of the first steps card (OB-1), handled together by the view model. */
     sealed interface FirstStepsAction : VerbListAction
 

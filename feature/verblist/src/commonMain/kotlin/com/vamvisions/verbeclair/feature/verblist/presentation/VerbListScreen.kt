@@ -133,16 +133,21 @@ fun VerbListScreen(
     gridState: LazyGridState = rememberLazyGridState(),
     isMediumWidth: Boolean = false,
     skeletonDelay: Duration = SkeletonDelay,
+    detailPane: VerbDetailPane = PlaceholderDetailPane,
+    selectedSlug: String? = null,
+    onSelectVerb: (String) -> Unit = {},
+    onClearSelection: () -> Unit = {},
 ) {
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = layout == WindowLayout.ListDetail && isMediumWidth && state.selectedSlug != null,
-        onBackCompleted = { onAction(VerbListAction.OnClearSelection) },
+        isBackEnabled = layout == WindowLayout.ListDetail && isMediumWidth && selectedSlug != null,
+        onBackCompleted = onClearSelection,
     )
 
+    // One owner of "which verb is open" per layout (D6): the selection in the list–detail layout, the caller's
+    // navigation otherwise.
     val onCellClick: (String) -> Unit = { slug ->
-        onAction(VerbListAction.OnSelectVerb(slug))
-        onVerbClick(slug)
+        if (layout == WindowLayout.ListDetail) onSelectVerb(slug) else onVerbClick(slug)
     }
 
     // The ViewModel's rules plus the loaded, non-empty first page; the card and the tablet panel share this value.
@@ -174,7 +179,7 @@ fun VerbListScreen(
                     columns = 1,
                     combinedTopRow = false,
                     showFirstSteps = showFirstSteps,
-                    selectedSlug = state.selectedSlug,
+                    selectedSlug = selectedSlug,
                     // The rail and the right pane are next to the list; the list scrolls above the navigation bar.
                     bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                     gridState = gridState,
@@ -186,8 +191,12 @@ fun VerbListScreen(
                 )
                 VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 DetailPane(
-                    topVerbs = state.topVerbs.takeIf { showFirstSteps && state.selectedSlug == null }.orEmpty(),
+                    selectedSlug = selectedSlug,
+                    topVerbs = state.topVerbs.takeIf { showFirstSteps && selectedSlug == null }.orEmpty(),
                     onVerbClick = onCellClick,
+                    onSelectVerb = onSelectVerb,
+                    onClearSelection = onClearSelection,
+                    detailPane = detailPane,
                     modifier = Modifier.weight(1f).fillMaxHeight().testTag(VerbListTestTags.DETAIL_PANE),
                 )
             }
@@ -592,16 +601,37 @@ private fun CentredEmptyState(aboveBottomBar: Boolean, content: @Composable () -
 private val BottomBarHeight = 80.dp
 
 /**
- * The tablet right pane until verb details exist: the top 10 panel while the first steps card is shown and no verb
- * is selected ([topVerbs] not empty), otherwise the Neutral empty state (N-15).
+ * The content of the tablet right pane for a selected verb, supplied by the app (design D5): the selected slug, a
+ * callback that selects another verb (a synonym tapped in the pane), one that clears the selection (the unavailable
+ * state's button) and the pane's modifier. `:feature:verblist` does not depend on the details feature.
+ */
+typealias VerbDetailPane = @Composable (
+    slug: String,
+    onSelectVerb: (String) -> Unit,
+    onClearSelection: () -> Unit,
+    modifier: Modifier,
+) -> Unit
+
+/** The pane used when the app supplies none (previews and tests of the list alone): the empty state. */
+internal val PlaceholderDetailPane: VerbDetailPane = { _, _, _, modifier -> DetailPlaceholder(modifier) }
+
+/**
+ * The tablet right pane: the selected verb's details through [detailPane]; with nothing selected, the top 10 panel
+ * while the first steps card is shown ([topVerbs] not empty), otherwise the Neutral empty state (N-15).
  */
 @Composable
 private fun DetailPane(
+    selectedSlug: String?,
     topVerbs: List<VerbUi>,
     onVerbClick: (String) -> Unit,
+    onSelectVerb: (String) -> Unit,
+    onClearSelection: () -> Unit,
+    detailPane: VerbDetailPane,
     modifier: Modifier = Modifier,
 ) {
-    if (topVerbs.isEmpty()) {
+    if (selectedSlug != null) {
+        detailPane(selectedSlug, onSelectVerb, onClearSelection, modifier)
+    } else if (topVerbs.isEmpty()) {
         DetailPlaceholder(modifier)
     } else {
         // Figma TP-07 (195:18187): 16 dp above the panel.
@@ -936,12 +966,13 @@ private fun PL01LandscapeDarkPreview() {
 private fun TP01TabletPortraitLightPreview() {
     ScreenPreview(darkTheme = false) {
         VerbListScreen(
-            state = VerbListState(favouritesCount = 12, selectedSlug = "terminer"),
+            state = VerbListState(favouritesCount = 12),
             verbs = previewItems(PreviewData.tablet),
             layout = WindowLayout.ListDetail,
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            selectedSlug = "terminer",
         )
     }
 }
@@ -952,12 +983,13 @@ private fun TP01TabletPortraitLightPreview() {
 private fun TP01TabletPortraitDarkPreview() {
     ScreenPreview(darkTheme = true) {
         VerbListScreen(
-            state = VerbListState(favouritesCount = 12, selectedSlug = "terminer"),
+            state = VerbListState(favouritesCount = 12),
             verbs = previewItems(PreviewData.tablet),
             layout = WindowLayout.ListDetail,
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            selectedSlug = "terminer",
         )
     }
 }
@@ -968,12 +1000,13 @@ private fun TP01TabletPortraitDarkPreview() {
 private fun TL01TabletLandscapeLightPreview() {
     ScreenPreview(darkTheme = false) {
         VerbListScreen(
-            state = VerbListState(favouritesCount = 12, selectedSlug = "terminer"),
+            state = VerbListState(favouritesCount = 12),
             verbs = previewItems(PreviewData.tablet),
             layout = WindowLayout.ListDetail,
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            selectedSlug = "terminer",
         )
     }
 }
@@ -984,12 +1017,13 @@ private fun TL01TabletLandscapeLightPreview() {
 private fun TL01TabletLandscapeDarkPreview() {
     ScreenPreview(darkTheme = true) {
         VerbListScreen(
-            state = VerbListState(favouritesCount = 12, selectedSlug = "terminer"),
+            state = VerbListState(favouritesCount = 12),
             verbs = previewItems(PreviewData.tablet),
             layout = WindowLayout.ListDetail,
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            selectedSlug = "terminer",
         )
     }
 }
