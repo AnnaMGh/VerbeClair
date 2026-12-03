@@ -96,9 +96,11 @@ def case_all_pass_writes_the_marker(root):
     result = run(root)
     log = calls(root)
     return (result.returncode == 0 and marker(root) == git(root, "rev-parse", "HEAD")
-            and "READY_TO_PUSH" in result.stdout and len(log) == 5
+            and "READY_TO_PUSH" in result.stdout and len(log) == 6
             and any(line.startswith("emulator-5574: ") and "connectedAndroidDeviceTest" in line for line in log)
-            and not any(line.startswith("emulator-5574: ") and "connected" not in line for line in log))
+            and log[-1] == "emulator-5574: --console=plain jacocoDeviceCoverageVerification"
+            and not any(line.startswith("emulator-5574: ") and "connected" not in line and "jacocoDevice" not in line
+                    for line in log))
 
 
 def case_dirty_tree_runs_nothing(root):
@@ -150,6 +152,23 @@ def case_another_failing_test_is_not_rerun(root):
     return result.returncode == 1 and len(device_runs) == 1 and marker(root) is None
 
 
+def case_device_coverage_below_floor_blocks(root):
+    write(root, "fail-task", "jacocoDeviceCoverageVerification")
+    os.makedirs(os.path.join(root, ".claude", "state"))
+    write(root, os.path.join(".claude", "state", "finalize-pass"), "oldsha\n")
+    result = run(root)
+    log = calls(root)
+    return (result.returncode == 1 and "step 6" in result.stderr and "boom" in result.stderr
+            and marker(root) == "oldsha" and log[-1].startswith("emulator-5574: ")
+            and "jacocoDeviceCoverageVerification" in log[-1])
+
+
+def case_device_failure_skips_device_coverage(root):
+    write(root, "device-fail", "com.vamvisions.verbeclair.SomeOtherTest")
+    run(root)
+    return not any("jacocoDeviceCoverageVerification" in line for line in calls(root))
+
+
 CASES = [
     ("all steps pass: the marker holds HEAD", case_all_pass_writes_the_marker),
     ("dirty tree: nothing runs, no marker", case_dirty_tree_runs_nothing),
@@ -159,6 +178,8 @@ CASES = [
     ("AppKoinGraphTest alone failing is rerun once and can pass", case_flaky_test_is_rerun_once),
     ("AppKoinGraphTest failing twice blocks", case_flaky_test_that_keeps_failing_blocks),
     ("any other failing test is not rerun", case_another_failing_test_is_not_rerun),
+    ("device coverage below its floor blocks at step 6", case_device_coverage_below_floor_blocks),
+    ("failing device tests never reach the device coverage check", case_device_failure_skips_device_coverage),
 ]
 
 
