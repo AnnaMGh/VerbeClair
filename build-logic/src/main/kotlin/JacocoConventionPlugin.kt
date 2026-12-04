@@ -120,7 +120,8 @@ class JacocoConventionPlugin : Plugin<Project> {
                         // One coverage.ec per device the tests ran on; ANDROID_SERIAL keeps it to ours.
                         fileTree(layout.buildDirectory.dir(DEVICE_COVERAGE_DIR)) { include("**/coverage.ec") }
                     } else {
-                        coverageDir.get().file(chosen.execFile).asFile
+                        val execFile = checkNotNull(chosen.execFile) { "${chosen.testTask} has no exec file" }
+                        coverageDir.get().file(execFile).asFile
                     }
                 } ?: emptyList<Any>()
             }
@@ -140,8 +141,24 @@ class JacocoConventionPlugin : Plugin<Project> {
                     }
                 }
             }
-            registerVerification(DEVICE_VERIFICATION, floor, hostTestTasks, classDirs, execData, onDevice, true)
-            registerVerification(VERIFICATION, floor, hostTestTasks, classDirs, execData, onDevice, false)
+            registerVerification(
+                name = DEVICE_VERIFICATION,
+                floor = floor,
+                hostTestTasks = hostTestTasks,
+                classDirs = classDirs,
+                execData = execData,
+                onDevice = onDevice,
+                deviceTask = true,
+            )
+            registerVerification(
+                name = VERIFICATION,
+                floor = floor,
+                hostTestTasks = hostTestTasks,
+                classDirs = classDirs,
+                execData = execData,
+                onDevice = onDevice,
+                deviceTask = false,
+            )
         }
 
         tasks.register("jacocoXmlReport", JacocoReport::class.java) {
@@ -215,7 +232,8 @@ class JacocoConventionPlugin : Plugin<Project> {
 
     private class Variant(
         val testTask: String,
-        val execFile: String,
+        /** The JaCoCo `.exec` file of the test task, or null when the data comes from the device tests. */
+        val execFile: String?,
         val classesDir: String,
         /** True when the execution data comes from the device tests (a `.ec` file per device run). */
         val onDevice: Boolean = false,
@@ -257,7 +275,7 @@ class JacocoConventionPlugin : Plugin<Project> {
                 // Last resort, for a module whose tests run only on a device (Compose UI tests, no Robolectric).
                 Variant(
                     testTask = "connectedAndroidDeviceTest",
-                    execFile = "",
+                    execFile = null,
                     classesDir = "classes/kotlin/android/main",
                     onDevice = true,
                 ),
