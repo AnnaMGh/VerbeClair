@@ -142,7 +142,7 @@ class FormTextTest {
         val paie = VerbForm(listOf("paie"), pronoun = listOf("je"))
 
         assertThat(listOf(paye, paie).map { write(it) }).containsExactly("je paye", "je paie")
-        assertThat(formText(paie, "INDICATIF").parts).containsExactly(context("je "), stem("paie"))
+        assertThat(formText(paie, mood("INDICATIF")).parts).containsExactly(context("je "), stem("paie"))
     }
 
     // ── Highlighting ────────────────────────────────────────────────────────────
@@ -151,7 +151,7 @@ class FormTextTest {
     fun onlyTheEndingOfARegularFormIsAnEnding() {
         val form = regular("termin", "e", pronoun = listOf("je"))
 
-        assertThat(formText(form, "INDICATIF").parts)
+        assertThat(formText(form, mood("INDICATIF")).parts)
             .containsExactly(context("je "), stem("termin"), ending("e"))
     }
 
@@ -159,21 +159,21 @@ class FormTextTest {
     fun anIrregularFormHasNoEnding() {
         val form = VerbForm(listOf("vais"), pronoun = listOf("je"))
 
-        assertThat(formText(form, "INDICATIF").parts).containsExactly(context("je "), stem("vais"))
+        assertThat(formText(form, mood("INDICATIF")).parts).containsExactly(context("je "), stem("vais"))
     }
 
     @Test
     fun anEmptyEndingAddsNoPart() {
         val form = regular("appel", "", pronoun = listOf("il"))
 
-        assertThat(formText(form, "INDICATIF").parts).containsExactly(context("il "), stem("appel"))
+        assertThat(formText(form, mood("INDICATIF")).parts).containsExactly(context("il "), stem("appel"))
     }
 
     @Test
     fun everyEndingOfARepeatedFormIsAnEnding() {
         val form = regular("appel", "é", "ée", pronoun = listOf("il", "elle"), auxiliary = "est")
 
-        assertThat(formText(form, "INDICATIF").parts).containsExactly(
+        assertThat(formText(form, mood("INDICATIF")).parts).containsExactly(
             context("il est "),
             stem("appel"),
             ending("é"),
@@ -187,7 +187,7 @@ class FormTextTest {
     fun commasBetweenSpellingsAreContext() {
         val form = regular("appel", "é", "ée", "és", "ées")
 
-        assertThat(formText(form, "PARTICIPE").parts).containsExactly(
+        assertThat(formText(form, mood("PARTICIPE")).parts).containsExactly(
             stem("appel"),
             ending("é"),
             context(", "),
@@ -206,11 +206,13 @@ class FormTextTest {
     fun theHyphenatedPronounIsContext() {
         val form = regular("appell", "e", reflexivePronoun = "toi")
 
-        assertThat(formText(form, "IMPERATIF").parts)
+        assertThat(formText(form, mood("IMPERATIF")).parts)
             .containsExactly(stem("appell"), ending("e"), context("-toi"))
     }
 
-    private fun write(form: VerbForm, moodCode: String = "INDICATIF") = formText(form, moodCode).text
+    private fun write(form: VerbForm, moodCode: String = "INDICATIF") = formText(form, mood(moodCode)).text
+
+    private fun mood(code: String) = VerbMood(code = code, name = code, tenses = emptyList())
 
     private fun regular(
         root: String,

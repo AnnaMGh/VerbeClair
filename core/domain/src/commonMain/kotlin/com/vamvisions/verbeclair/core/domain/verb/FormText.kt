@@ -22,20 +22,20 @@ data class FormText(val parts: List<FormTextPart>) {
 }
 
 /**
- * Writes [form] of the mood [moodCode] by the API's *Building the displayed text* rules. A form with two
+ * Writes [form] of [mood] by the API's *Building the displayed text* rules. A form with two
  * pronouns and two spellings is written once per pronoun.
  */
-fun formText(form: VerbForm, moodCode: String): FormText {
+fun formText(form: VerbForm, mood: VerbMood): FormText {
     val pronouns = form.pronoun.orEmpty()
     val oncePerPronoun = pronouns.size > 1 && form.conjugation.size == pronouns.size
     val parts =
         if (oncePerPronoun) {
             pronouns.indices
-                .map { form.phrase(moodCode, pronouns[it], listOf(form.spelling(it))) }
+                .map { form.phrase(mood, pronouns[it], listOf(form.spelling(it))) }
                 .joinedBy(ALTERNATIVE_SEPARATOR)
         } else {
             val pronoun = pronouns.joinToString(PRONOUN_SEPARATOR)
-            form.phrase(moodCode, pronoun, form.conjugation.indices.map { form.spelling(it) })
+            form.phrase(mood, pronoun, form.conjugation.indices.map { form.spelling(it) })
         }
     return FormText(parts.merged())
 }
@@ -45,12 +45,12 @@ private typealias Word = List<FormTextPart>
 
 /** The leading words once, then every one of [spellings]. */
 private fun VerbForm.phrase(
-    moodCode: String,
+    mood: VerbMood,
     pronoun: String,
     spellings: List<Word>,
 ): Word {
     // In the Impératif the reflexive pronoun follows the conjugated verb word: the auxiliary, if any.
-    val attached = reflexivePronoun?.takeIf { moodCode == IMPERATIVE }?.let { context("-$it") }
+    val attached = reflexivePronoun?.takeIf { mood.code == IMPERATIVE }?.let { context("-$it") }
     val leading =
         listOf(
             preposition,
