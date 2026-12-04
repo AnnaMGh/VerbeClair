@@ -44,7 +44,7 @@ class FakeVerbCatalog(var verbs: List<VerbListItem> = emptyList()) : VerbCatalog
     override fun existingSlugs(slugs: Set<String>): Flow<Set<String>> = flowOf(slugs)
 
     /** The list never reads one verb. */
-    override fun observeVerb(slug: String): Flow<Result<VerbDetails?, DataError.Local>> = emptyFlow()
+    override fun observeVerb(slug: String): Flow<VerbDetails?> = emptyFlow()
 
     private companion object {
         /** The whole list in one page, as Room reports it, so separators see the list start. */

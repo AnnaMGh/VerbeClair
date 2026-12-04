@@ -17,8 +17,6 @@ import com.vamvisions.verbeclair.core.database.dataset.TenseRecord
 import com.vamvisions.verbeclair.core.database.dataset.VerbDetailsRecord
 import com.vamvisions.verbeclair.core.database.verb.VerbDatabase
 import com.vamvisions.verbeclair.core.database.verb.toEntities
-import com.vamvisions.verbeclair.core.domain.result.DataError
-import com.vamvisions.verbeclair.core.domain.result.Result
 import com.vamvisions.verbeclair.core.domain.verb.Auxiliary
 import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
 import com.vamvisions.verbeclair.core.domain.verb.VerbForm
@@ -49,7 +47,7 @@ class ObserveVerbTest {
             store(TERMINER)
 
             catalog.observeVerb("terminer").test {
-                assertThat(awaitItem()).isEqualTo(Result.Success(TERMINER_DETAILS))
+                assertThat(awaitItem()).isEqualTo(TERMINER_DETAILS)
             }
         }
 
@@ -59,7 +57,7 @@ class ObserveVerbTest {
             store(TERMINER)
 
             catalog.observeVerb("xyzzy").test {
-                assertThat(awaited()).isNull()
+                assertThat(awaitItem()).isNull()
             }
         }
 
@@ -79,12 +77,10 @@ class ObserveVerbTest {
                 )
 
                 assertThat(awaitItem()).isEqualTo(
-                    Result.Success(
-                        TERMINER_DETAILS.copy(
-                            translation = "to finish",
-                            synonyms = emptyList(),
-                            moods = TERMINER_DETAILS.moods.take(1),
-                        ),
+                    TERMINER_DETAILS.copy(
+                        translation = "to finish",
+                        synonyms = emptyList(),
+                        moods = TERMINER_DETAILS.moods.take(1),
                     ),
                 )
             }
@@ -99,7 +95,7 @@ class ObserveVerbTest {
                 awaitItem()
                 store(TERMINER.copy(definition = "to come to an end"))
 
-                assertThat(awaited()?.definition).isEqualTo("to come to an end")
+                assertThat(awaitItem()?.definition).isEqualTo("to come to an end")
             }
         }
 
@@ -112,46 +108,43 @@ class ObserveVerbTest {
                 awaitItem()
                 database.verbDao().deleteVerbs(listOf("terminer"))
 
-                assertThat(awaited()).isNull()
+                assertThat(awaitItem()).isNull()
             }
         }
 
     @Test
-    fun aFailedReadIsReportedAsALocalError() =
+    fun aFailedReadEndsTheFlowWithItsException() =
         runDatabaseTest {
             store(TERMINER)
             database.useWriterConnection { connection -> connection.usePrepared("DROP TABLE forms") { it.step() } }
 
             catalog.observeVerb("terminer").test {
-                assertThat(awaitItem()).isEqualTo(Result.Error(DataError.Local.UNKNOWN))
-                awaitComplete()
+                assertThat(awaitError()).isInstanceOf(SQLiteException::class)
             }
         }
 
     @Test
-    fun aDatabaseThatCannotBeOpenedIsReportedAsALocalError() =
+    fun aDatabaseThatCannotBeOpenedEndsTheFlowWithItsException() =
         runDatabaseTest {
             val broken = RoomVerbCatalog { throw SQLiteException("cannot open") }
 
             broken.observeVerb("terminer").test {
-                assertThat(awaitItem()).isEqualTo(Result.Error(DataError.Local.UNKNOWN))
-                awaitComplete()
+                assertThat(awaitError().message).isEqualTo("cannot open")
             }
         }
 
     @Test
-    fun aRowTheMapperRejectsIsReportedAsALocalError() =
+    fun aRowTheMapperRejectsEndsTheFlowWithAnError() =
         runDatabaseTest {
             store(TERMINER.copy(group = "IV"))
 
             catalog.observeVerb("terminer").test {
-                assertThat(awaitItem()).isEqualTo(Result.Error(DataError.Local.UNKNOWN))
-                awaitComplete()
+                awaitError()
             }
         }
 
     @Test
-    fun aVerbWithoutATranslationRowIsReportedAsALocalError() =
+    fun aVerbWithoutATranslationRowEndsTheFlowWithAnError() =
         runDatabaseTest {
             store(TERMINER)
             database.useWriterConnection { connection ->
@@ -159,25 +152,13 @@ class ObserveVerbTest {
             }
 
             catalog.observeVerb("terminer").test {
-                assertThat(awaitItem()).isEqualTo(Result.Error(DataError.Local.UNKNOWN))
-                awaitComplete()
+                awaitError()
             }
         }
 
     @Test
-    fun aFailureThatIsNotAReadFailureIsStillThrown() =
+    fun aCancellationStaysACancellation() =
         runDatabaseTest {
-            val broken = RoomVerbCatalog { throw UnsupportedOperationException("not a read failure") }
-
-            broken.observeVerb("terminer").test {
-                assertThat(awaitError().message).isEqualTo("not a read failure")
-            }
-        }
-
-    @Test
-    fun aCancellationIsNotReportedAsAnError() =
-        runDatabaseTest {
-            // CancellationException is an IllegalStateException, which the catch reports as a read failure.
             val cancelled = RoomVerbCatalog { throw CancellationException("cancelled") }
 
             val failure = runCatching { cancelled.observeVerb("terminer").toList() }.exceptionOrNull()
@@ -194,9 +175,6 @@ class ObserveVerbTest {
                 database.close()
             }
         }
-
-    private suspend fun app.cash.turbine.ReceiveTurbine<Result<VerbDetails?, DataError.Local>>.awaited() =
-        (awaitItem() as Result.Success).data
 
     private suspend fun store(record: VerbDetailsRecord) = database.verbDao().replace(listOf(record.toEntities()))
 

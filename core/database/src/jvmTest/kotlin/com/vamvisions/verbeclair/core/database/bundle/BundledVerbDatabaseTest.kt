@@ -18,9 +18,11 @@ import com.vamvisions.verbeclair.core.database.verb.VERB_SCHEMA_VERSION
 import com.vamvisions.verbeclair.core.database.verb.VerbDatabase
 import com.vamvisions.verbeclair.core.database.verb.entity.MetadataKeys
 import com.vamvisions.verbeclair.core.database.verb.toDetails
+import com.vamvisions.verbeclair.core.database.verb.toEntities
 import com.vamvisions.verbeclair.core.database.verb.toRecord
 import com.vamvisions.verbeclair.core.domain.verb.formText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.util.zip.GZIPInputStream
@@ -150,10 +152,10 @@ class BundledVerbDatabaseTest {
     }
 
     private suspend fun VerbDatabase.writtenForms(slug: String): List<Pair<String, String>> {
-        val rows = requireNotNull(verbDao().verbWithRows(slug)) { "$slug is not stored" }
+        val rows = requireNotNull(verbDao().observeVerbWithRows(slug).first()) { "$slug is not stored" }
 
-        return rows.toRecord().toDetails().moods.flatMap { mood ->
-            mood.tenses.flatMap { it.forms }.map { "$slug ${mood.code}" to formText(it, mood.code).text }
+        return rows.toEntities().toRecord().toDetails().moods.flatMap { mood ->
+            mood.tenses.flatMap { it.forms }.map { "$slug ${mood.code}" to formText(it, mood).text }
         }
     }
 
