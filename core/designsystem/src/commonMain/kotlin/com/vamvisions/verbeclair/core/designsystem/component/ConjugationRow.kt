@@ -1,14 +1,11 @@
 package com.vamvisions.verbeclair.core.designsystem.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -49,17 +46,15 @@ fun ConjugationRow(parts: List<ConjugationPart>, modifier: Modifier = Modifier) 
             .copy(color = VerbeClairTheme.extendedColors.ending)
 
     val form =
-        remember(parts, contextStyle, stemStyle, endingStyle) {
-            buildAnnotatedString {
-                parts.forEach { part ->
-                    val style =
-                        when (part.kind) {
-                            ConjugationPartKind.Context -> contextStyle
-                            ConjugationPartKind.Stem -> stemStyle
-                            ConjugationPartKind.Ending -> endingStyle
-                        }
-                    withStyle(style) { append(part.text) }
-                }
+        buildAnnotatedString {
+            parts.forEach { part ->
+                val style =
+                    when (part.kind) {
+                        ConjugationPartKind.Context -> contextStyle
+                        ConjugationPartKind.Stem -> stemStyle
+                        ConjugationPartKind.Ending -> endingStyle
+                    }
+                withStyle(style) { append(part.text) }
             }
         }
     Text(
@@ -73,17 +68,15 @@ fun ConjugationRow(parts: List<ConjugationPart>, modifier: Modifier = Modifier) 
 @Preview(widthDp = 329)
 @Composable
 private fun ConjugationRowWithEndingLightPreview() {
-    VerbeClairTheme(darkTheme = false) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            ConjugationRow(
-                parts =
-                    listOf(
-                        ConjugationPart("je ", ConjugationPartKind.Context),
-                        ConjugationPart("termin", ConjugationPartKind.Stem),
-                        ConjugationPart("e", ConjugationPartKind.Ending),
-                    ),
-            )
-        }
+    ComponentPreview(darkTheme = false) {
+        ConjugationRow(
+            parts =
+                listOf(
+                    ConjugationPart("je ", ConjugationPartKind.Context),
+                    ConjugationPart("termin", ConjugationPartKind.Stem),
+                    ConjugationPart("e", ConjugationPartKind.Ending),
+                ),
+        )
     }
 }
 
@@ -91,17 +84,15 @@ private fun ConjugationRowWithEndingLightPreview() {
 @Preview(widthDp = 329)
 @Composable
 private fun ConjugationRowWithEndingDarkPreview() {
-    VerbeClairTheme(darkTheme = true) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            ConjugationRow(
-                parts =
-                    listOf(
-                        ConjugationPart("je ", ConjugationPartKind.Context),
-                        ConjugationPart("termin", ConjugationPartKind.Stem),
-                        ConjugationPart("e", ConjugationPartKind.Ending),
-                    ),
-            )
-        }
+    ComponentPreview(darkTheme = true) {
+        ConjugationRow(
+            parts =
+                listOf(
+                    ConjugationPart("je ", ConjugationPartKind.Context),
+                    ConjugationPart("termin", ConjugationPartKind.Stem),
+                    ConjugationPart("e", ConjugationPartKind.Ending),
+                ),
+        )
     }
 }
 
@@ -109,16 +100,14 @@ private fun ConjugationRowWithEndingDarkPreview() {
 @Preview(widthDp = 329)
 @Composable
 private fun ConjugationRowNoEndingLightPreview() {
-    VerbeClairTheme(darkTheme = false) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            ConjugationRow(
-                parts =
-                    listOf(
-                        ConjugationPart("je ", ConjugationPartKind.Context),
-                        ConjugationPart("vais", ConjugationPartKind.Stem),
-                    ),
-            )
-        }
+    ComponentPreview(darkTheme = false) {
+        ConjugationRow(
+            parts =
+                listOf(
+                    ConjugationPart("je ", ConjugationPartKind.Context),
+                    ConjugationPart("vais", ConjugationPartKind.Stem),
+                ),
+        )
     }
 }
 
@@ -126,16 +115,14 @@ private fun ConjugationRowNoEndingLightPreview() {
 @Preview(widthDp = 329)
 @Composable
 private fun ConjugationRowNoEndingDarkPreview() {
-    VerbeClairTheme(darkTheme = true) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            ConjugationRow(
-                parts =
-                    listOf(
-                        ConjugationPart("je ", ConjugationPartKind.Context),
-                        ConjugationPart("vais", ConjugationPartKind.Stem),
-                    ),
-            )
-        }
+    ComponentPreview(darkTheme = true) {
+        ConjugationRow(
+            parts =
+                listOf(
+                    ConjugationPart("je ", ConjugationPartKind.Context),
+                    ConjugationPart("vais", ConjugationPartKind.Stem),
+                ),
+        )
     }
 }
 
@@ -143,18 +130,16 @@ private fun ConjugationRowNoEndingDarkPreview() {
 @Preview(widthDp = 200)
 @Composable
 private fun ConjugationRowWrappingLightPreview() {
-    VerbeClairTheme(darkTheme = false) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            ConjugationRow(
-                parts =
-                    listOf(
-                        ConjugationPart("qu'il se soit ", ConjugationPartKind.Context),
-                        ConjugationPart("appelé", ConjugationPartKind.Stem),
-                        ConjugationPart(" / qu'elle se soit ", ConjugationPartKind.Context),
-                        ConjugationPart("appelée", ConjugationPartKind.Stem),
-                    ),
-            )
-        }
+    ComponentPreview(darkTheme = false) {
+        ConjugationRow(
+            parts =
+                listOf(
+                    ConjugationPart("qu'il se soit ", ConjugationPartKind.Context),
+                    ConjugationPart("appelé", ConjugationPartKind.Stem),
+                    ConjugationPart(" / qu'elle se soit ", ConjugationPartKind.Context),
+                    ConjugationPart("appelée", ConjugationPartKind.Stem),
+                ),
+        )
     }
 }
 
@@ -162,17 +147,15 @@ private fun ConjugationRowWrappingLightPreview() {
 @Preview(widthDp = 200)
 @Composable
 private fun ConjugationRowWrappingDarkPreview() {
-    VerbeClairTheme(darkTheme = true) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            ConjugationRow(
-                parts =
-                    listOf(
-                        ConjugationPart("qu'il se soit ", ConjugationPartKind.Context),
-                        ConjugationPart("appelé", ConjugationPartKind.Stem),
-                        ConjugationPart(" / qu'elle se soit ", ConjugationPartKind.Context),
-                        ConjugationPart("appelée", ConjugationPartKind.Stem),
-                    ),
-            )
-        }
+    ComponentPreview(darkTheme = true) {
+        ConjugationRow(
+            parts =
+                listOf(
+                    ConjugationPart("qu'il se soit ", ConjugationPartKind.Context),
+                    ConjugationPart("appelé", ConjugationPartKind.Stem),
+                    ConjugationPart(" / qu'elle se soit ", ConjugationPartKind.Context),
+                    ConjugationPart("appelée", ConjugationPartKind.Stem),
+                ),
+        )
     }
 }

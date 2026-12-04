@@ -440,6 +440,8 @@ verbeclair:
     active: true
     # YOUR theme composable -- the one every preview must wrap its content in.
     themeName: 'VerbeClairTheme'
+    # Shared preview frames in another file: a call to one counts as wrapping in the theme.
+    themedPreviewHelpers: ['ComponentPreview']
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/iosTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**']
   # Hex literals belong in the theme package, where they are the token definitions.
   RawColorLiteral:

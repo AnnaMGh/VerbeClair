@@ -76,6 +76,45 @@ class PreviewMustWrapInThemeTest {
     }
 
     @Test
+    fun `does not report a preview using a configured shared preview helper`() {
+        val configured =
+            PreviewMustWrapInTheme(TestConfig("themeName" to "AppTheme", "themedPreviewHelpers" to listOf("PreviewFrame")))
+
+        val findings =
+            configured.lint(
+                """
+                @Preview
+                @Composable
+                private fun ChipPreview() {
+                    PreviewFrame(darkTheme = false) {
+                        Chip(text = "Kotlin")
+                    }
+                }
+                """.trimIndent(),
+            )
+
+        assertThat(findings).isEmpty()
+    }
+
+    @Test
+    fun `reports a preview using a helper that is not configured`() {
+        val findings =
+            rule.lint(
+                """
+                @Preview
+                @Composable
+                private fun ChipPreview() {
+                    PreviewFrame(darkTheme = false) {
+                        Chip(text = "Kotlin")
+                    }
+                }
+                """.trimIndent(),
+            )
+
+        assertThat(findings).hasSize(1)
+    }
+
+    @Test
     fun `reports a preview delegating to a helper that never themes`() {
         val findings =
             rule.lint(

@@ -1,9 +1,7 @@
 package com.vamvisions.verbeclair.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,10 +57,8 @@ fun TenseCard(
 @Preview(widthDp = 175)
 @Composable
 private fun TenseCardOneRowLightPreview() {
-    VerbeClairTheme(darkTheme = false) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            TenseCard(tense = "Présent", rows = listOf(previewRow("", "termin", "er")))
-        }
+    ComponentPreview(darkTheme = false) {
+        TenseCard(tense = "Présent", rows = listOf(previewRow("", "termin", "er")))
     }
 }
 
@@ -70,10 +66,8 @@ private fun TenseCardOneRowLightPreview() {
 @Preview(widthDp = 175)
 @Composable
 private fun TenseCardOneRowDarkPreview() {
-    VerbeClairTheme(darkTheme = true) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            TenseCard(tense = "Présent", rows = listOf(previewRow("", "termin", "er")))
-        }
+    ComponentPreview(darkTheme = true) {
+        TenseCard(tense = "Présent", rows = listOf(previewRow("", "termin", "er")))
     }
 }
 
@@ -81,21 +75,19 @@ private fun TenseCardOneRowDarkPreview() {
 @Preview(widthDp = 361)
 @Composable
 private fun TenseCardSixRowsLightPreview() {
-    VerbeClairTheme(darkTheme = false) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            TenseCard(
-                tense = "Présent",
-                rows =
-                    listOf(
-                        "je " to "e",
-                        "tu " to "es",
-                        "il/elle " to "e",
-                        "nous " to "ons",
-                        "vous " to "ez",
-                        "ils/elles " to "ent",
-                    ).map { (pronoun, ending) -> previewRow(pronoun, "termin", ending) },
-            )
-        }
+    ComponentPreview(darkTheme = false) {
+        TenseCard(
+            tense = "Présent",
+            rows =
+                listOf(
+                    "je " to "e",
+                    "tu " to "es",
+                    "il/elle " to "e",
+                    "nous " to "ons",
+                    "vous " to "ez",
+                    "ils/elles " to "ent",
+                ).map { (pronoun, ending) -> previewRow(pronoun, "termin", ending) },
+        )
     }
 }
 
@@ -103,21 +95,19 @@ private fun TenseCardSixRowsLightPreview() {
 @Preview(widthDp = 361)
 @Composable
 private fun TenseCardSixRowsDarkPreview() {
-    VerbeClairTheme(darkTheme = true) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            TenseCard(
-                tense = "Présent",
-                rows =
-                    listOf(
-                        "je " to "e",
-                        "tu " to "es",
-                        "il/elle " to "e",
-                        "nous " to "ons",
-                        "vous " to "ez",
-                        "ils/elles " to "ent",
-                    ).map { (pronoun, ending) -> previewRow(pronoun, "termin", ending) },
-            )
-        }
+    ComponentPreview(darkTheme = true) {
+        TenseCard(
+            tense = "Présent",
+            rows =
+                listOf(
+                    "je " to "e",
+                    "tu " to "es",
+                    "il/elle " to "e",
+                    "nous " to "ons",
+                    "vous " to "ez",
+                    "ils/elles " to "ent",
+                ).map { (pronoun, ending) -> previewRow(pronoun, "termin", ending) },
+        )
     }
 }
 
@@ -125,17 +115,15 @@ private fun TenseCardSixRowsDarkPreview() {
 @Preview(widthDp = 240)
 @Composable
 private fun TenseCardWrappingLightPreview() {
-    VerbeClairTheme(darkTheme = false) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            TenseCard(
-                tense = "Passé composé",
-                rows =
-                    listOf(
-                        previewRow("il s'est appelé / elle s'est ", "appel", "ée"),
-                        previewRow("ils se sont appelés / elles se sont ", "appel", "ées"),
-                    ),
-            )
-        }
+    ComponentPreview(darkTheme = false) {
+        TenseCard(
+            tense = "Passé composé",
+            rows =
+                listOf(
+                    previewRow("il s'est appelé / elle s'est ", "appel", "ée"),
+                    previewRow("ils se sont appelés / elles se sont ", "appel", "ées"),
+                ),
+        )
     }
 }
 
@@ -143,17 +131,15 @@ private fun TenseCardWrappingLightPreview() {
 @Preview(widthDp = 240)
 @Composable
 private fun TenseCardWrappingDarkPreview() {
-    VerbeClairTheme(darkTheme = true) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-            TenseCard(
-                tense = "Passé composé",
-                rows =
-                    listOf(
-                        previewRow("il s'est appelé / elle s'est ", "appel", "ée"),
-                        previewRow("ils se sont appelés / elles se sont ", "appel", "ées"),
-                    ),
-            )
-        }
+    ComponentPreview(darkTheme = true) {
+        TenseCard(
+            tense = "Passé composé",
+            rows =
+                listOf(
+                    previewRow("il s'est appelé / elle s'est ", "appel", "ée"),
+                    previewRow("ils se sont appelés / elles se sont ", "appel", "ées"),
+                ),
+        )
     }
 }
 
