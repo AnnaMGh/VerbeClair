@@ -111,7 +111,15 @@ class ListContentComponentsTest {
         runComposeUiTest {
             setContent {
                 VerbeClairTheme {
-                    VerbCell("aller", "3rd group", false, {}, {}, {}, Modifier.width(393.dp).testTag(TAG))
+                    VerbCell(
+                        infinitive = "aller",
+                        meta = "3rd group",
+                        isFavourite = false,
+                        onClick = {},
+                        onTestClick = {},
+                        onFavouriteClick = {},
+                        modifier = Modifier.width(393.dp).testTag(TAG),
+                    )
                 }
             }
             // 12 + 26 + 2 + 20 + 12 dp. Figma's 73 also counts the bottom line, which Compose draws inside the cell,
@@ -196,8 +204,23 @@ class ListContentComponentsTest {
             setContent {
                 VerbeClairTheme {
                     Column {
-                        VerbCell("terminer", "1st group", false, {}, {}, {}, selected = true)
-                        VerbCell("tenir", "3rd group", false, {}, {}, {})
+                        VerbCell(
+                            infinitive = "terminer",
+                            meta = "1st group",
+                            isFavourite = false,
+                            onClick = {},
+                            onTestClick = {},
+                            onFavouriteClick = {},
+                            selected = true,
+                        )
+                        VerbCell(
+                            infinitive = "tenir",
+                            meta = "3rd group",
+                            isFavourite = false,
+                            onClick = {},
+                            onTestClick = {},
+                            onFavouriteClick = {},
+                        )
                     }
                 }
             }
