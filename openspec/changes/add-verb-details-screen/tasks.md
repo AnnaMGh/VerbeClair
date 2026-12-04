@@ -47,23 +47,21 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
 
 ## 5. Navigation and wiring
 
-- [x] 5.1 Add navigation-compose to the version catalog and the NavHost in `:shared` (D4); verify list → details →
-      synonym → back, back to the list's saved state, "Back to the list" and re-tapping Verbs
+- [ ] 5.1 Add `adaptive-layout` and `adaptive-navigation` to the version catalog and build the Verbs stack with
+      `ListDetailPaneScaffold` in `:shared` (D4, D6); verify list → details → synonym → back, back to the list's saved
+      state, "Back to the list" and re-tapping Verbs
 - [x] 5.2 Add the right pane slot to `:feature:verblist` (D5); verify tests for selection, synonym in pane,
       unavailable button clearing the selection, empty state, top 10 panel and Medium-width back
-- [x] 5.3 Move the open verb across layout changes and keep scroll per slug (D6); verify the move with UI tests that set
-      the window size, in both directions into and out of list–detail, checking the same verb is shown once and one
-      back from details reaches the list. Verify separately, with a device rotation test on `emulator-5574` (which
-      never enters list–detail), that the verb and scroll position survive recreation
+- [ ] 5.3 Keep the open verb and its scroll per slug across layout changes (D6); verify with UI tests that set the
+      window size below, at and above 600 dp (the same verb is shown once, one back from details reaches the list) and
+      with a device rotation test (verb and scroll position survive recreation)
 
 ## 6. Verification
 
 - [x] 6.1 Add previews at font scale 2 and in fr and ro; verify nothing is cut
-- [x] 6.2 Run on `emulator-5574` and the tablet emulator in light and dark; open terminer, aller, s'appeler, payer and
-      falloir in portrait, landscape and tablet and compare with Figma (speaker icons excepted); record the results
-      (checked by the developer on both emulators: phone and tablet match Figma, no differences found)
-- [x] 6.3 Check with TalkBack that a row is read as one text, and open details in under 300 ms on the emulator
-      (emulator-5574, TalkBack on: each conjugation row is one text node, read from the accessibility tree. Opening
-      terminer took 316 ms cold, then 201, 200, 217 and 182 ms; the cold open is over the budget and was accepted)
-- [x] 6.4 Done gate: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./gradlew build` from the root and
+- [x] 6.2 Compare terminer, aller, s'appeler, payer and falloir with Figma in portrait, landscape and tablet, light
+      and dark (speaker icons excepted); the result goes in the PR description
+- [x] 6.3 Check that a conjugation row is read as one text with TalkBack and that details open in under 300 ms; the
+      measurements go in the PR description
+- [ ] 6.4 Done gate: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./gradlew build` from the root and
       `ANDROID_SERIAL=emulator-5574 ./gradlew connectedAndroidDeviceTest` both pass

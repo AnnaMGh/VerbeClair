@@ -32,18 +32,26 @@ is caught and emitted as `DataError.Local`; confirm the shape against the Konsis
 Root, Screen, Koin module). The ViewModel takes the slug and is keyed by it. It combines `observeVerb`, favourite slugs
 and `observeScores`.
 
-**D4. Navigation Compose with type-safe routes** (list, details(slug)) in `:shared`, inside `AppShell`, Verbs stack
-only. Pick the JetBrains multiplatform version that works with Compose Multiplatform 1.12.1 and add it to the version
-catalog. Alternatives: Navigation 3 (newer on iOS); a hand-made stack (would redo saved state per entry).
+**D4. The Verbs stack is a `ListDetailPaneScaffold`** in `:shared`, inside `AppShell`. One
+`rememberListDetailPaneScaffoldNavigator<String>()` (the content key is the verb slug) holds the list/details history:
+a list tap, or a synonym in the details, calls `navigateTo(Detail, slug)`; back calls `navigateBack()`. Add
+`adaptive-layout` and `adaptive-navigation` to the version catalog next to the `adaptive` artifact already used by
+`:core:presentation` (same `material3-adaptive` version; check that the multiplatform artifacts exist for Android and iOS
+at that version before wiring). No NavHost and no route types are needed for this stack.
+Library considered: Navigation Compose with type-safe routes plus a hand-written move of the open verb when the layout
+changes (the first version of this design). Rejected because the scaffold already decides, per window size, whether to
+show the list, the details or both, so there is nothing to move. Other alternatives: Navigation 3, a hand-made stack.
 
-**D5. Tablet pane is a slot.** `VerbListRoot` takes a composable for the selected slug, supplied by `:shared`;
-`:feature:verblist` keeps the empty state and top 10 panel. The selected slug is not list state: `VerbListRoot` takes
-`selectedSlug`, `onSelectVerb` and `onClearSelection` as parameters, and a synonym in the pane calls `onSelectVerb`. The list
-reports a tap for navigation only outside list–detail.
+**D5. The panes are slots.** `listPane` shows `VerbListRoot` and `detailPane` shows `VerbDetailsRoot(slug)`, both supplied
+by `:shared`; `:feature:verblist` keeps the empty state and top 10 panel. The selected slug is not list state:
+`VerbListRoot` takes `selectedSlug` and `onSelectVerb` as parameters, and a synonym in the pane calls `onSelectVerb`.
+The list pane is 360 dp wide and the split starts at 600 dp; both are set through the scaffold's pane directive, so
+they match the tablet frames. On Medium width, back first clears the selection, as the navigator does.
 
-**D6. One owner per layout.** `:shared` owns the open verb (saved, above the NavHost): in list–detail its selected slug, otherwise the top navigation
-route. On a layout change `:shared` moves it across: route → pop to list and select; selection → navigate to
-details. Scroll state is saved per slug above the layout switch.
+**D6. One navigator holds the open verb.** The navigator is saved (it survives rotation, resizing and process death), so
+the open verb is the same object in every layout: phone, landscape phone and list–detail only differ in what the
+scaffold shows. There is no move across layouts. Scroll state is saved per slug above the scaffold, so a verb keeps its
+place when the layout changes and when it is reopened.
 
 **D7. Adaptive card flow.** The screen takes `WindowLayout` and measures its conjugation width.
 - Multi-row cards: 1 column on phone portrait, 2 on phone landscape, and in the tablet pane
@@ -93,10 +101,9 @@ app bar, 16 dp above the header. Light and dark come from the theme only.
 
 ## Risks / Trade-offs
 
-- [Layout switching can lose or duplicate the open verb] → one function does the move (D6). The move happens only when
-  the window crosses into or out of list–detail (folding, split-screen resizing, rotating some in-between sizes). UI
-  tests that set the window size cover it in both directions. Rotating a `pixel_6` only switches between the two phone
-  layouts, so the device rotation test covers keeping the verb and scroll position across recreation, not the move.
+- [The scaffold's directive may not match our split] → set the pane directive to the 360 dp list pane and the 600 dp
+  split, and cover it with UI tests that set the window size (below, at and above 600 dp, including Medium width where
+  back clears the selection). A device rotation test covers keeping the verb and scroll position across recreation.
 - [Details may open slower than 300 ms (N-2)] → measure on the emulator (task 6.3) and optimise only if it misses.
 - [Screens differ from Figma by the missing speaker icons] → expected until the speech change; note it in the PR.
 - [The new strings are not in Notion] → the user approved the table in the verb-details spec (*Languages*).

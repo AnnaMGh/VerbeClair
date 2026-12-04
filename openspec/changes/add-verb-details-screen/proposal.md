@@ -45,7 +45,7 @@ Not in this change:
 - `:core:designsystem`: new components; its resources become public. The theme's text styles now keep their full line height, so text on the existing
   verb list screen is a few dp taller. `:core:presentation`: labels shared by both features.
 - `:feature:verblist`: right pane content is supplied from outside; labels move out.
-- `:shared`: navigation graph and Koin wiring. New dependency: JetBrains navigation-compose.
+- `:shared`: the Verbs stack as a list-detail scaffold, and Koin wiring. New dependencies: the material3 adaptive layout and navigation artifacts.
 
 Figma screens (preview comments use these URLs):
 
