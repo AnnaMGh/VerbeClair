@@ -50,6 +50,14 @@ context: |
   ── SUPPORTED CONFIGURATIONS ─────────────────────────────────────────────────
     Phone portrait, phone landscape, tablet — each in light mode and dark mode.
 
+  ── PR SLICING (general rule R1 on the Notion Rules page) ───
+    - A feature ships as several small PRs, each about 500 changed lines (added + removed, tests included).
+    - Slice by BEHAVIOUR, not by layer: each PR is one small, working part of the feature and touches
+      every layer it needs: presentation (UI), domain, data and tests. Never a "data-only" or "UI-only" PR.
+    - Each PR must be testable on its own: when it is merged, the behaviour it adds can be exercised
+      and its tests pass.
+    - If a slice grows well past ~500 lines, split it by behaviour again before opening the PR.
+
   ── DEFINITION OF DONE ───────────────────────────────────────────────────────
     A task is done only when:
       1. All tests pass.
@@ -71,6 +79,7 @@ rules:
     - "Reference the Notion requirement(s) this change implements (link to the requirements page or sub-page)."
     - "If the requirement is not specified in Notion, stop and ask the user before writing the proposal."
     - "List the Figma screens/components (with node URLs) affected by the change."
+    - "Outline how the change splits into behaviour-based PR slices of about 500 changed lines each, every slice touching UI, domain, data and tests."
   specs:
     - "Derive requirements and scenarios from Notion; derive API contracts only from the Notion API page."
     - "UI requirements must include scenarios for phone portrait, phone landscape and tablet, in both light and dark mode."
@@ -82,10 +91,13 @@ rules:
     - "Describe the adaptive layout for phone portrait, phone landscape and tablet, and how light/dark theming is applied."
     - "Icons come from the Figma App Icons node (23:2) as SVG converted via the figma-to-android-vector skill; Material 3 icons only when the icon is absent from Figma."
     - "Base the design on Figma metadata (get_metadata / get_design_context / get_variable_defs), never on screenshots."
+    - "Before designing a hand-built mechanism, check the libraries already in gradle/libs.versions.toml and the official docs; name the library considered and why it was or was not used (Notion rule R16)."
   tasks:
     - "Every component and screen task must include one @Preview per Figma state, with all states covered."
     - "Each @Preview must be preceded by a comment with the Figma URL of that exact state, e.g. `// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/...?node-id=<state-node-id>`."
     - "Include preview/verification tasks for phone portrait, phone landscape, tablet, light and dark mode."
+    - "Group tasks into PR slices of about 500 changed lines each (tests included). A slice is one small behaviour of the feature and covers presentation (UI), domain, data and tests together; never slice by layer. Each slice must be testable once merged."
+    - "Keep tasks.md short: say what is covered and which test covers it; no working notes (who checked, timings, device settings). Put manual-check evidence in the PR description (Notion rule R17)."
     - "The final task of every change is the done gate: all tests pass and `./gradlew build` passes for every affected module (or the whole project from the root)."
 
 # Per-operation guidance

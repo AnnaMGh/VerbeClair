@@ -5,6 +5,7 @@ It is the single, authoritative source for project context, sources of truth (Fi
 per-artifact rules and the definition of done. If anything here disagrees with it, `config.yaml` wins.
 
 @openspec/config.yaml
+@openspec/RULES.md
 
 ## Non-negotiables (summary — details in `openspec/config.yaml`)
 
@@ -62,6 +63,10 @@ per-artifact rules and the definition of done. If anything here disagrees with i
    `/finalize`, not after: the archive is a commit, so one made after the pass would make it stale. The PR then ships
    the archived change and the synced specs. `/finalize` is an extra review gate and does not replace the build and
    tests; if it forces code fixes, re-run them and edit the archived change only when its artifacts became wrong.
+
+10. **Work rules** — the general rules (PR slicing, architecture, MVI, tests, CI tiers, agent gates, how rules change)
+    are on the Notion Rules page, <https://app.notion.com/p/Rules-42cd02620bc180179bf6eefbc6ff64e9>, and apply to
+    every project. What is specific to VerbeClair is in [`openspec/RULES.md`](openspec/RULES.md). Read both before any work.
 
 ## Running builds and tests
 
