@@ -41,8 +41,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":core:domain"))
-            implementation(project(":core:database"))
+            api(projects.core.domain)
+            implementation(projects.core.database)
             implementation(libs.compose.runtime)
             implementation(libs.compose.components.resources)
             implementation(libs.kotlinx.coroutines.core)

@@ -50,7 +50,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(project(":core:domain"))
+            implementation(projects.core.domain)
             api(libs.room.runtime)
             api(libs.room.paging)
             api(libs.sqlite.bundled)
