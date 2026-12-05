@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -55,6 +56,7 @@ class ConjugationListTest {
                         moods = moods,
                         // The list takes its columns from its width: 753 dp gives three in a tablet pane.
                         layout = layout,
+                        scrollAnchor = remember { ScrollAnchorHolder() },
                         modifier = Modifier.requiredWidth(width).requiredHeight(700.dp),
                     )
                 }
@@ -163,6 +165,7 @@ class ConjugationListTest {
                         ConjugationList(
                             moods = listOf(MoodUi("M", "Mood", tenses)),
                             layout = layout,
+                            scrollAnchor = remember { ScrollAnchorHolder() },
                             modifier = Modifier.requiredWidth(393.dp).requiredHeight(700.dp),
                             // Portrait scrolls the header with the list; landscape keeps it in its own column.
                             header = if (layout == WindowLayout.Compact) ({ Box(Modifier.requiredHeight(200.dp)) }) else null,

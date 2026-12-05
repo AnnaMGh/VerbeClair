@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
@@ -31,6 +32,7 @@ import com.vamvisions.verbeclair.core.designsystem.component.TenseCard
 import com.vamvisions.verbeclair.core.designsystem.theme.Spacing
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
+import com.vamvisions.verbeclair.core.presentation.window.currentWindowLayout
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.MoodUi
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.PreviewData
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.TenseUi
@@ -182,15 +184,17 @@ internal fun conjugationItems(moods: List<MoodUi>, columns: Int): List<Conjugati
 
 /**
  * The conjugation of [moods], after the [header] when it scrolls with it. The columns follow the list's own width.
+ * The list reads the [layout] of the window itself; previews and tests pass one. [scrollAnchor] has no default: it
+ * has to be kept by the caller to survive a rotation (see [ScrollAnchorHolder]).
  * The items are lazy: a verb has up to about 130 rows and must open quickly (N-2).
  */
 @Composable
 internal fun ConjugationList(
     moods: List<MoodUi>,
-    layout: WindowLayout,
+    scrollAnchor: ScrollAnchorHolder,
     modifier: Modifier = Modifier,
+    layout: WindowLayout = currentWindowLayout(),
     listState: LazyListState = rememberLazyListState(),
-    scrollAnchor: ScrollAnchorHolder = remember { ScrollAnchorHolder() },
     contentPadding: PaddingValues = PaddingValues(),
     header: (@Composable () -> Unit)? = null,
 ) {
@@ -232,18 +236,19 @@ private fun KeepThePlaceAcrossLayouts(
     hasHeader: Boolean,
 ) {
     val headerCount = if (hasHeader) 1 else 0
-    // Read here, so only this small composable recomposes when the first line changes.
-    val firstIndex = listState.firstVisibleItemIndex
 
-    LaunchedEffect(items, signature, firstIndex) {
+    LaunchedEffect(items, signature) {
         val saved = scrollAnchor.anchor
         if (saved != null && scrollAnchor.signature != signature) {
             listState.scrollToItem(items.indexToRestore(saved, headerCount))
         }
-
-        // The header has no anchor of its own: it is saved as an empty mood.
-        scrollAnchor.anchor = items.anchorAt(listState.firstVisibleItemIndex - headerCount) ?: ScrollAnchor("", null)
         scrollAnchor.signature = signature
+
+        // Followed with a flow, so scrolling does not restart this effect.
+        snapshotFlow { listState.firstVisibleItemIndex }.collect { index ->
+            // The header has no anchor of its own: it is saved as an empty mood.
+            scrollAnchor.anchor = items.anchorAt(index - headerCount) ?: ScrollAnchor("", null)
+        }
     }
 }
 
@@ -351,6 +356,7 @@ private fun ConjugationSharedLineLightPreview() {
                         .first(),
                 ),
             layout = WindowLayout.Compact,
+            scrollAnchor = remember { ScrollAnchorHolder() },
         )
     }
 }
@@ -369,6 +375,7 @@ private fun ConjugationSharedLineDarkPreview() {
                         .first(),
                 ),
             layout = WindowLayout.Compact,
+            scrollAnchor = remember { ScrollAnchorHolder() },
         )
     }
 }
@@ -385,6 +392,7 @@ private fun ConjugationStackedPairLightPreview() {
                     .moods
                     .takeLast(1),
             layout = WindowLayout.Compact,
+            scrollAnchor = remember { ScrollAnchorHolder() },
         )
     }
 }
@@ -401,6 +409,7 @@ private fun ConjugationStackedPairDarkPreview() {
                     .moods
                     .takeLast(1),
             layout = WindowLayout.Compact,
+            scrollAnchor = remember { ScrollAnchorHolder() },
         )
     }
 }
@@ -410,7 +419,11 @@ private fun ConjugationStackedPairDarkPreview() {
 @Composable
 private fun ConjugationThreeColumnsLightPreview() {
     PreviewFrame(darkTheme = false) {
-        ConjugationList(moods = PreviewData.terminer.toUi().moods, layout = WindowLayout.ListDetail)
+        ConjugationList(
+            moods = PreviewData.terminer.toUi().moods,
+            layout = WindowLayout.ListDetail,
+            scrollAnchor = remember { ScrollAnchorHolder() },
+        )
     }
 }
 
@@ -419,7 +432,11 @@ private fun ConjugationThreeColumnsLightPreview() {
 @Composable
 private fun ConjugationThreeColumnsDarkPreview() {
     PreviewFrame(darkTheme = true) {
-        ConjugationList(moods = PreviewData.terminer.toUi().moods, layout = WindowLayout.ListDetail)
+        ConjugationList(
+            moods = PreviewData.terminer.toUi().moods,
+            layout = WindowLayout.ListDetail,
+            scrollAnchor = remember { ScrollAnchorHolder() },
+        )
     }
 }
 
@@ -428,7 +445,11 @@ private fun ConjugationThreeColumnsDarkPreview() {
 @Composable
 private fun ConjugationAlternativeSpellingsLightPreview() {
     PreviewFrame(darkTheme = false) {
-        ConjugationList(moods = PreviewData.payer.toUi().moods, layout = WindowLayout.Compact)
+        ConjugationList(
+            moods = PreviewData.payer.toUi().moods,
+            layout = WindowLayout.Compact,
+            scrollAnchor = remember { ScrollAnchorHolder() },
+        )
     }
 }
 
@@ -437,7 +458,11 @@ private fun ConjugationAlternativeSpellingsLightPreview() {
 @Composable
 private fun ConjugationAlternativeSpellingsDarkPreview() {
     PreviewFrame(darkTheme = true) {
-        ConjugationList(moods = PreviewData.payer.toUi().moods, layout = WindowLayout.Compact)
+        ConjugationList(
+            moods = PreviewData.payer.toUi().moods,
+            layout = WindowLayout.Compact,
+            scrollAnchor = remember { ScrollAnchorHolder() },
+        )
     }
 }
 
