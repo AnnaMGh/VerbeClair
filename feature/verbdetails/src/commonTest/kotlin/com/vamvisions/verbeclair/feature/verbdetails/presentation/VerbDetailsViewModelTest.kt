@@ -10,13 +10,12 @@ import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.vamvisions.verbeclair.core.designsystem.component.ConjugationPart
 import com.vamvisions.verbeclair.core.designsystem.component.ConjugationPartKind
-import com.vamvisions.verbeclair.core.domain.result.DataError
-import com.vamvisions.verbeclair.core.domain.result.Result
 import com.vamvisions.verbeclair.core.domain.verb.Auxiliary
 import com.vamvisions.verbeclair.core.domain.verb.VerbGroup
 import com.vamvisions.verbeclair.core.presentation.verb.verbMetaLabels
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -43,7 +42,12 @@ class VerbDetailsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = VerbDetailsViewModel("terminer", catalog, favourites, scores)
+    /** The state is only built while it is collected, so the tests collect it like the screen does. */
+    private fun TestScope.viewModel(): VerbDetailsViewModel {
+        val viewModel = VerbDetailsViewModel("terminer", catalog, favourites, scores)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+        return viewModel
+    }
 
     private fun VerbDetailsViewModel.loaded() = (state.value.content as VerbDetailsContent.Loaded).verb
 
@@ -61,7 +65,7 @@ class VerbDetailsViewModelTest {
         runViewModelTest {
             val viewModel = viewModel()
 
-            catalog.verb.value = Result.Success(PreviewData.terminer)
+            catalog.emit(PreviewData.terminer)
 
             val verb = viewModel.loaded()
             assertThat(verb.infinitive).isEqualTo("terminer")
@@ -85,7 +89,7 @@ class VerbDetailsViewModelTest {
         runViewModelTest {
             val viewModel = viewModel()
 
-            catalog.verb.value = Result.Success(PreviewData.terminer)
+            catalog.emit(PreviewData.terminer)
 
             val verb = viewModel.loaded()
             assertThat(verb.meta).hasSize(4)
@@ -100,7 +104,7 @@ class VerbDetailsViewModelTest {
         runViewModelTest {
             val viewModel = viewModel()
 
-            catalog.verb.value = Result.Success(null)
+            catalog.emit(null)
 
             assertThat(viewModel.state.value.content).isEqualTo(VerbDetailsContent.Unavailable)
         }
@@ -109,9 +113,9 @@ class VerbDetailsViewModelTest {
     fun aVerbDeletedWhileOpenBecomesUnavailable() =
         runViewModelTest {
             val viewModel = viewModel()
-            catalog.verb.value = Result.Success(PreviewData.terminer)
+            catalog.emit(PreviewData.terminer)
 
-            catalog.verb.value = Result.Success(null)
+            catalog.emit(null)
 
             assertThat(viewModel.state.value.content).isEqualTo(VerbDetailsContent.Unavailable)
         }
@@ -121,7 +125,7 @@ class VerbDetailsViewModelTest {
         runViewModelTest {
             val viewModel = viewModel()
 
-            catalog.verb.value = Result.Error(DataError.Local.UNKNOWN)
+            catalog.fail()
 
             assertThat(viewModel.state.value.content).isEqualTo(VerbDetailsContent.Unavailable)
         }
@@ -130,9 +134,9 @@ class VerbDetailsViewModelTest {
     fun changedVerbDataIsShown() =
         runViewModelTest {
             val viewModel = viewModel()
-            catalog.verb.value = Result.Success(PreviewData.terminer)
+            catalog.emit(PreviewData.terminer)
 
-            catalog.verb.value = Result.Success(PreviewData.terminer.copy(translation = "to finish"))
+            catalog.emit(PreviewData.terminer.copy(translation = "to finish"))
 
             assertThat(viewModel.loaded().translation).isEqualTo("to finish")
         }
@@ -141,7 +145,7 @@ class VerbDetailsViewModelTest {
     fun theFavouriteButtonAddsAndRemovesTheVerb() =
         runViewModelTest {
             val viewModel = viewModel()
-            catalog.verb.value = Result.Success(PreviewData.terminer)
+            catalog.emit(PreviewData.terminer)
             assertThat(viewModel.state.value.isFavourite).isFalse()
 
             viewModel.onAction(VerbDetailsAction.OnToggleFavourite)
@@ -160,7 +164,7 @@ class VerbDetailsViewModelTest {
         runViewModelTest {
             favourites.failing = true
             val viewModel = viewModel()
-            catalog.verb.value = Result.Success(PreviewData.terminer)
+            catalog.emit(PreviewData.terminer)
 
             viewModel.events.test {
                 viewModel.onAction(VerbDetailsAction.OnToggleFavourite)
@@ -174,23 +178,11 @@ class VerbDetailsViewModelTest {
     fun theScoreFollowsTheLastTest() =
         runViewModelTest {
             val viewModel = viewModel()
-            catalog.verb.value = Result.Success(PreviewData.terminer)
+            catalog.emit(PreviewData.terminer)
             assertThat(viewModel.state.value.score).isNull()
 
             scores.scores.value = mapOf("terminer" to 80, "aller" to 10)
 
             assertThat(viewModel.state.value.score).isEqualTo(80)
-        }
-
-    @Test
-    fun theTestButtonAsksForTheTestSetupOfThisVerb() =
-        runViewModelTest {
-            val viewModel = viewModel()
-
-            viewModel.events.test {
-                viewModel.onAction(VerbDetailsAction.OnTestClick)
-
-                assertThat(awaitItem()).isEqualTo(VerbDetailsEvent.OpenTestSetup("terminer"))
-            }
         }
 }

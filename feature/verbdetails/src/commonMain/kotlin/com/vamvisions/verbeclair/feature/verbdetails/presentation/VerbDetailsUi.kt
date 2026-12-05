@@ -56,7 +56,7 @@ fun VerbDetails.toUi(): VerbDetailsUi =
                             TenseUi(
                                 code = tense.code,
                                 name = tense.name,
-                                rows = tense.forms.map { formText(it, mood.code).toParts() },
+                                rows = tense.forms.map { formText(it, mood).toParts() },
                             )
                         },
                 )

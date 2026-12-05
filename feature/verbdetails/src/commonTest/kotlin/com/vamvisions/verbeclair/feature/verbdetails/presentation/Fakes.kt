@@ -16,14 +16,35 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 
-/** Only reads one verb. Nothing is emitted until [verb] is set, like a database that is still reading. */
+/** Only reads one verb. Nothing is emitted until [emit] or [fail] is called, like a database that is still reading. */
 class FakeDetailsCatalog : VerbCatalog {
-    val verb = MutableStateFlow<Result<VerbDetails?, DataError.Local>?>(null)
+    private val reads = MutableStateFlow<Read?>(null)
     val observed = mutableListOf<String>()
 
-    override fun observeVerb(slug: String): Flow<Result<VerbDetails?, DataError.Local>> {
+    /** The database now holds [verb], or no verb when it is null. */
+    fun emit(verb: VerbDetails?) {
+        reads.value = Read.Verb(verb)
+    }
+
+    /** Reading the database now throws. */
+    fun fail() {
+        reads.value = Read.Failure
+    }
+
+    override fun observeVerb(slug: String): Flow<VerbDetails?> {
         observed += slug
-        return verb.filterNotNull()
+        return reads.filterNotNull().map { read ->
+            when (read) {
+                is Read.Verb -> read.verb
+                Read.Failure -> error("The database could not be read")
+            }
+        }
+    }
+
+    private sealed interface Read {
+        data class Verb(val verb: VerbDetails?) : Read
+
+        data object Failure : Read
     }
 
     override fun pagedList(query: ListQuery): Flow<PagingData<VerbListItem>> = emptyFlow()

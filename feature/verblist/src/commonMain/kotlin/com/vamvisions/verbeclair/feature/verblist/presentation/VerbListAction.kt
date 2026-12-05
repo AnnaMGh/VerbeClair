@@ -40,12 +40,10 @@ sealed interface VerbListAction {
 
     data object OnClearSelection : VerbListAction
 
-    /** The three actions of the first steps card (OB-1), handled together by the view model. */
+    /** The two actions of the first steps card (OB-1) that the view model handles; "Test être" goes to the navigation callback. */
     sealed interface FirstStepsAction : VerbListAction
 
     data object OnFirstStepsClose : FirstStepsAction
-
-    data object OnFirstStepsTestEtre : FirstStepsAction
 
     data object OnFirstStepsMostCommon : FirstStepsAction
 }

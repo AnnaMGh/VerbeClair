@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -35,6 +34,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -55,7 +55,14 @@ class VerbListViewModel(
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(VerbListState())
-    val state: StateFlow<VerbListState> = _state.asStateFlow()
+
+    /** Starts the initial loads when the screen first collects it, not when the view model is built. */
+    val state: StateFlow<VerbListState> =
+        _state
+            .onStart { loadInitialData() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), _state.value)
+
+    private var hasLoadedInitialData = false
 
     private val _events = Channel<VerbListEvent>(Channel.BUFFERED)
     val events: Flow<VerbListEvent> = _events.receiveAsFlow()
@@ -67,7 +74,7 @@ class VerbListViewModel(
     private val favouriteSlugs: StateFlow<Set<String>?> =
         favourites
             .observeSlugs()
-            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     /** Slugs of the rows loaded so far, so the last scores are read only for them (D6). */
     private val loadedSlugs = MutableStateFlow<Set<String>>(emptySet())
@@ -138,15 +145,30 @@ class VerbListViewModel(
                     val section = after?.section ?: return@insertSeparators null
                     if (before?.section == section) null else VerbListRowUi.Header(section)
                 }
-        }
+        }.onStart { loadInitialData() }
 
-    init {
+    /** Runs once, whichever of [state] and [verbs] is collected first. */
+    private fun loadInitialData() {
+        if (hasLoadedInitialData) return
+        hasLoadedInitialData = true
+
+        restoreChoicesAndTab()
+        observeCounts()
+
+        observeFirstStepsInputs()
+        observeCatalog()
+    }
+
+    private fun restoreChoicesAndTab() {
         viewModelScope.launch {
             val choices = preferences.choices.first()
             val tab = preferences.tab.first()
             _state.update { it.copy(choices = choices, tab = tab) }
             restored.value = true
         }
+    }
+
+    private fun observeCounts() {
         favourites
             .observeCount()
             .onEach { count -> _state.update { it.copy(favouritesCount = count) } }
@@ -154,7 +176,9 @@ class VerbListViewModel(
         syncTrigger.isSyncing
             .onEach { syncing -> _state.update { it.copy(isSyncing = syncing) } }
             .launchIn(viewModelScope)
-        observeFirstStepsInputs()
+    }
+
+    private fun observeCatalog() {
         catalog
             .isEmpty()
             .distinctUntilChanged()
@@ -209,10 +233,6 @@ class VerbListViewModel(
                 viewModelScope.launch { firstSteps.close() }
             }
 
-            VerbListAction.OnFirstStepsTestEtre -> {
-                viewModelScope.launch { _events.send(VerbListEvent.OpenTestSetup(FIRST_STEPS_TEST_SLUG)) }
-            }
-
             VerbListAction.OnFirstStepsMostCommon -> {
                 onAction(VerbListAction.OnSortSelect(SortOrder.MOST_FREQUENT))
             }
@@ -232,7 +252,14 @@ class VerbListViewModel(
     private fun toggleFavourite(slug: String) {
         viewModelScope.launch {
             // The favourites flow re-emits on success, so the star updates by itself.
-            val result = if (slug in favouriteSlugs.value.orEmpty()) favourites.remove(slug) else favourites.add(slug)
+            val result =
+                if (slug in
+                    favourites.observeSlugs().first()
+                ) {
+                    favourites.remove(slug)
+                } else {
+                    favourites.add(slug)
+                }
             result.onFailure { _events.send(VerbListEvent.FavouriteUpdateFailed) }
         }
     }
@@ -249,8 +276,6 @@ class VerbListViewModel(
     private data class SectionedItem(val item: VerbListItem, val section: VerbSection?)
 
     private companion object {
-        /** The verb the first steps card tests (OB-1), checked in the bundled dataset. */
-        const val FIRST_STEPS_TEST_SLUG = "etre"
         const val TOP_VERBS_COUNT = 10
         const val SEARCH_DEBOUNCE_MILLIS = 300L
         const val SCORES_DEBOUNCE_MILLIS = 50L
