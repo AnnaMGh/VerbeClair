@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -109,9 +107,14 @@ internal fun VerbHeader(
         Text(text = meta, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
 
         if (verb.definition != null) {
-            // Figma's spacer: with the column's gaps, 16 dp above the definition.
-            Spacer(Modifier.height(spacing.space8))
-            TaggedLine(verb.definition, MaterialTheme.typography.bodyLarge, colors.onSurface, showsTag)
+            // Figma puts 16 dp above the definition: the column's 4 dp gap plus this padding.
+            TaggedLine(
+                text = verb.definition,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.onSurface,
+                showsTag = showsTag,
+                modifier = Modifier.padding(top = spacing.space12),
+            )
         }
         if (verb.synonyms.isNotEmpty()) {
             Synonyms(verb.synonyms, onSynonymClick)
@@ -162,8 +165,10 @@ private fun TaggedLine(
     style: TextStyle,
     color: Color,
     showsTag: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     Row(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(VerbeClairTheme.spacing.space8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
