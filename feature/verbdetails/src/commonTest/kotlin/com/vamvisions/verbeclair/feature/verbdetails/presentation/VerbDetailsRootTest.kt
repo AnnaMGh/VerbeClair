@@ -76,7 +76,7 @@ class VerbDetailsRootTest {
         }
     }
 
-    private fun viewModel() = VerbDetailsViewModel("terminer", catalog, favourites, scores)
+    private fun viewModel() = VerbDetailsViewModel(catalog, favourites, scores)
 
     private fun ComposeUiTest.show(viewModel: VerbDetailsViewModel) {
         setContent {

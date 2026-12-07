@@ -6,24 +6,28 @@ import com.vamvisions.verbeclair.core.domain.favourite.FavouritesRepository
 import com.vamvisions.verbeclair.core.domain.result.onFailure
 import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Screen 2 for the verb [slug] (design D3). The verb, its star and its last score are observed, so the screen
+ * Screen 2 (design D3). It shows the verb it was last told to open ([VerbDetailsAction.OnOpenVerb]), so one ViewModel
+ * serves the pane whatever verb is selected. The verb, its star and its last score are observed, so the screen
  * follows every change without being reopened (SY-11).
  */
 class VerbDetailsViewModel(
-    private val slug: String,
     catalog: VerbCatalog,
     private val favourites: FavouritesRepository,
     scores: TestScoreRepository,
@@ -32,16 +36,23 @@ class VerbDetailsViewModel(
     private val _events = Channel<VerbDetailsEvent>(Channel.BUFFERED)
     val events: Flow<VerbDetailsEvent> = _events.receiveAsFlow()
 
-    /** Built from the three observed sources, so nothing is read until the screen collects it. */
-    val state: StateFlow<VerbDetailsState> =
-        combine(
-            observeContent(catalog),
-            favourites.observeSlugs().map { slug in it }.distinctUntilChanged(),
-            scores.observeScores(setOf(slug)).map { it[slug] }.distinctUntilChanged(),
-        ) { content, isFavourite, score -> VerbDetailsState(content, isFavourite, score) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), VerbDetailsState())
+    private val openSlug = MutableStateFlow<String?>(null)
 
-    private fun observeContent(catalog: VerbCatalog): Flow<VerbDetailsContent> =
+    /** Built from the three observed sources of the open verb, so nothing is read until the screen collects it. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val state: StateFlow<VerbDetailsState> =
+        openSlug
+            .filterNotNull()
+            .distinctUntilChanged()
+            .flatMapLatest { slug ->
+                combine(
+                    observeContent(catalog, slug),
+                    favourites.observeSlugs().map { slug in it }.distinctUntilChanged(),
+                    scores.observeScores(setOf(slug)).map { it[slug] }.distinctUntilChanged(),
+                ) { content, isFavourite, score -> VerbDetailsState(content, isFavourite, score, slug) }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), VerbDetailsState())
+
+    private fun observeContent(catalog: VerbCatalog, slug: String): Flow<VerbDetailsContent> =
         catalog
             .observeVerb(slug)
             .map { verb ->
@@ -50,11 +61,13 @@ class VerbDetailsViewModel(
 
     fun onAction(action: VerbDetailsAction) {
         when (action) {
+            is VerbDetailsAction.OnOpenVerb -> openSlug.value = action.slug
             VerbDetailsAction.OnToggleFavourite -> toggleFavourite()
         }
     }
 
     private fun toggleFavourite() {
+        val slug = openSlug.value ?: return
         viewModelScope.launch {
             // The favourites flow re-emits on success, so the star updates by itself.
             val result = if (state.value.isFavourite) favourites.remove(slug) else favourites.add(slug)

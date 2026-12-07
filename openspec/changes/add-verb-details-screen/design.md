@@ -31,8 +31,9 @@ ViewModel handles it once with `catch` (Unavailable state); wrapping each emissi
 channels and break `catch` and `retry`.
 
 **D3. New `:feature:verbdetails`,** with the same structure as `:feature:verblist` (State, Action, Event, ViewModel,
-Root, Screen, Koin module). The ViewModel takes the slug and is keyed by it. It combines `observeVerb`, favourite slugs
-and `observeScores`.
+Root, Screen, Koin module). One ViewModel serves the pane whatever verb is open: the Root sends it `OnOpenVerb(slug)` when
+the slug changes, and the state follows with `flatMapLatest`, combining `observeVerb`, favourite slugs and `observeScores`
+of that slug. The state carries its slug, so the Root shows Loading until the state is the one for its slug.
 
 **D4. The Verbs stack is a `ListDetailPaneScaffold`** in `:shared`, inside `AppShell`. One
 `rememberListDetailPaneScaffoldNavigator<String>()` (the content key is the verb slug) holds the list/details history:

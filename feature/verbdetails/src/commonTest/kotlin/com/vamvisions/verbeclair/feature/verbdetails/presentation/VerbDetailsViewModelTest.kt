@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNull
@@ -44,7 +45,8 @@ class VerbDetailsViewModelTest {
 
     /** The state is only built while it is collected, so the tests collect it like the screen does. */
     private fun TestScope.viewModel(): VerbDetailsViewModel {
-        val viewModel = VerbDetailsViewModel("terminer", catalog, favourites, scores)
+        val viewModel = VerbDetailsViewModel(catalog, favourites, scores)
+        viewModel.onAction(VerbDetailsAction.OnOpenVerb("terminer"))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         return viewModel
     }
@@ -184,5 +186,42 @@ class VerbDetailsViewModelTest {
             scores.scores.value = mapOf("terminer" to 80, "aller" to 10)
 
             assertThat(viewModel.state.value.score).isEqualTo(80)
+        }
+
+    @Test
+    fun itIsLoadingUntilItIsToldWhichVerbToOpen() =
+        runViewModelTest {
+            val viewModel = VerbDetailsViewModel(catalog, favourites, scores)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+
+            assertThat(viewModel.state.value).isEqualTo(VerbDetailsState())
+            assertThat(catalog.observed).isEmpty()
+        }
+
+    @Test
+    fun anotherVerbReplacesTheOpenOneAndItsStarAndScore() =
+        runViewModelTest {
+            favourites.slugs.value = setOf("finir")
+            scores.scores.value = mapOf("terminer" to 80, "finir" to 55)
+            val viewModel = viewModel()
+            catalog.emit(PreviewData.terminer)
+
+            viewModel.onAction(VerbDetailsAction.OnOpenVerb("finir"))
+
+            assertThat(catalog.observed).containsExactly("terminer", "finir")
+            assertThat(viewModel.state.value.slug).isEqualTo("finir")
+            assertThat(viewModel.state.value.isFavourite).isTrue()
+            assertThat(viewModel.state.value.score).isEqualTo(55)
+        }
+
+    @Test
+    fun theFavouriteButtonActsOnTheVerbOpenedLast() =
+        runViewModelTest {
+            val viewModel = viewModel()
+            viewModel.onAction(VerbDetailsAction.OnOpenVerb("finir"))
+
+            viewModel.onAction(VerbDetailsAction.OnToggleFavourite)
+
+            assertThat(favourites.slugs.value).isEqualTo(setOf("finir"))
         }
 }

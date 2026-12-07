@@ -28,7 +28,6 @@ import okio.FileSystem
 import okio.Path.Companion.toPath
 import okio.SYSTEM
 import org.koin.core.KoinApplication
-import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.test.AfterTest
@@ -141,14 +140,14 @@ class AppKoinGraphTest {
         }
     }
 
-    /** The slug is a parameter; the ViewModel is cleared before the temp directory is deleted, as above. */
+    /** The ViewModel is cleared before the temp directory is deleted, as above. */
     @Test
     fun resolvesTheVerbDetailsViewModel() {
         val store = ViewModelStore()
         try {
             ViewModelProvider.create(
                 store,
-                viewModelFactory { initializer { app.koin.get<VerbDetailsViewModel> { parametersOf("etre") } } },
+                viewModelFactory { initializer { app.koin.get<VerbDetailsViewModel>() } },
             )[VerbDetailsViewModel::class]
         } finally {
             store.clear()

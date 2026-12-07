@@ -139,10 +139,7 @@ internal fun VerbsPanes(
     )
 }
 
-/**
- * The details of [slug] in a pane. No back-stack entry owns the pane, so its ViewModel gets its own store: otherwise
- * every verb opened would stay alive in the activity's store for the session.
- */
+/** The details of [slug] in a pane: one ViewModel serves whatever verb is open, and is told the new slug. */
 @Composable
 private fun VerbDetailsPane(
     slug: String,
@@ -152,19 +149,17 @@ private fun VerbDetailsPane(
     onSynonymClick: (String) -> Unit,
     onBackToListClick: () -> Unit,
 ) {
-    PaneViewModelStore(slug) {
-        VerbDetailsRoot(
-            slug = slug,
-            onBackClick = onBackClick,
-            onSynonymClick = onSynonymClick,
-            onBackToListClick = onBackToListClick,
-            onTestClick = {},
-            layout = layout,
-            listState = scrolls.list(slug),
-            headerScrollState = scrolls.header(slug),
-            scrollAnchor = scrolls.anchor(slug),
-        )
-    }
+    VerbDetailsRoot(
+        slug = slug,
+        onBackClick = onBackClick,
+        onSynonymClick = onSynonymClick,
+        onBackToListClick = onBackToListClick,
+        onTestClick = {},
+        layout = layout,
+        listState = scrolls.list(slug),
+        headerScrollState = scrolls.header(slug),
+        scrollAnchor = scrolls.anchor(slug),
+    )
 }
 
 /** Back: to the previous verb, then the list, on a phone; clears the open verb on Medium width in list–detail (N-15). */
