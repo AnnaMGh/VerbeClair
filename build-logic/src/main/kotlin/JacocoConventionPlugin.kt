@@ -10,9 +10,7 @@ import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.testing.jacoco.plugins.JacocoPluginExtension
-import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 import org.gradle.testing.jacoco.tasks.JacocoReport
-import java.math.BigDecimal
 
 /**
  * Sets up JaCoCo coverage for whichever module applies this plugin:
@@ -32,7 +30,7 @@ import java.math.BigDecimal
  * That one path is what a coverage gate reads for every module.
  *
  * Every measured module also gets `jacocoCoverageVerification`, which fails when line coverage is below
- * the module's floor. The floor is set in the module's build file (`coverageFloor { linePercent = 58 }`)
+ * the module's floor. A `@Preview` function is not counted (see [PreviewAwareCoverageVerification]). The floor is set in the module's build file (`coverageFloor { linePercent = 58 }`)
  * and only goes up: lowering it shows in the diff and needs a reason in the pull request. The
  * target percent is the same for every module. Modules in the exempt list have nothing to measure yet.
  *
@@ -188,45 +186,63 @@ class JacocoConventionPlugin : Plugin<Project> {
         onDevice: Provider<Boolean>,
         deviceTask: Boolean,
     ) {
-        tasks.register(name, JacocoCoverageVerification::class.java) {
+        // The report is the measured data; the verification reads it, leaving the preview functions out.
+        val reportFile = layout.buildDirectory.file("reports/jacoco/$name.xml")
+        val report =
+            tasks.register("${name}Report", JacocoReport::class.java) {
+                group = "verification"
+                description = "The JaCoCo XML report that $name reads."
+
+                // Each module has one of the two tasks active: the one that matches how its coverage is measured.
+                onlyIf { onDevice.get() == deviceTask }
+                if (!deviceTask) dependsOn(hostTestTasks)
+                sourceDirectories.setFrom(files(SOURCE_DIRS))
+                classDirectories.setFrom(classDirs)
+                executionData.setFrom(execData)
+                reports {
+                    xml.required.set(true)
+                    html.required.set(false)
+                    csv.required.set(false)
+                    xml.outputLocation.set(reportFile)
+                }
+                if (deviceTask) {
+                    dependsOn(DEVICE_DATA_CHECK)
+                    // Order only, never a dependency: the gate that owns the emulator runs the device tests itself.
+                    mustRunAfter(
+                        provider {
+                            listOf("connectedAndroidDeviceTest").filter { name ->
+                                tasks.names.contains(name)
+                            }
+                        },
+                    )
+                    // It reads the compiled classes, so Gradle needs the compile task in the graph.
+                    dependsOn(provider { listOf("compileAndroidMain").filter { name -> tasks.names.contains(name) } })
+                }
+            }
+        tasks.register(name, PreviewAwareCoverageVerification::class.java) {
             group = "verification"
             description =
                 if (deviceTask) {
                     "For a module measured from its device tests: fails when line coverage is below the floor " +
-                        "(target $TARGET_PERCENT %). Run connectedAndroidDeviceTest first; it is not started here."
+                        "(target $TARGET_PERCENT %), without the @Preview functions. Run connectedAndroidDeviceTest " +
+                        "first; it is not started here."
                 } else {
                     "Fails when line coverage of the measured variant is below the module's floor " +
-                        "(target $TARGET_PERCENT %). Skips a module measured from device tests."
+                        "(target $TARGET_PERCENT %), without the @Preview functions. Skips a module measured from " +
+                        "device tests."
                 }
 
-            // Each module has one of the two tasks active: the one that matches how its coverage is measured.
-            onlyIf { onDevice.get() == deviceTask }
-            if (!deviceTask) dependsOn(hostTestTasks)
-            classDirectories.setFrom(classDirs)
-            executionData.setFrom(execData)
-            if (deviceTask) {
-                dependsOn(DEVICE_DATA_CHECK)
-                // Order only, never a dependency: the gate that owns the emulator runs the device tests itself.
-                mustRunAfter(
-                    provider {
-                        listOf("connectedAndroidDeviceTest").filter { name ->
-                            tasks.names.contains(name)
-                        }
-                    },
-                )
-                // It reads the compiled classes, so Gradle needs the compile task in the graph.
-                dependsOn(provider { listOf("compileAndroidMain").filter { name -> tasks.names.contains(name) } })
+            // No report means JaCoCo found nothing to measure (a module with no tests), as before.
+            onlyIf {
+                onDevice.get() == deviceTask &&
+                    this.report
+                        .get()
+                        .asFile
+                        .exists()
             }
-
-            violationRules {
-                rule {
-                    limit {
-                        counter = "LINE"
-                        value = "COVEREDRATIO"
-                        minimum = BigDecimal(floor.linePercent.getOrElse(0)).movePointLeft(2)
-                    }
-                }
-            }
+            dependsOn(report)
+            this.report.set(reportFile)
+            minimumPercent.set(floor.linePercent.orElse(0))
         }
     }
 
