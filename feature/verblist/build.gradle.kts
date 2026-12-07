@@ -45,9 +45,9 @@ kotlin {
             implementation(libs.compose.uiTooling)
         }
         commonMain.dependencies {
-            implementation(project(":core:domain"))
-            implementation(project(":core:presentation"))
-            implementation(project(":core:designsystem"))
+            implementation(projects.core.domain)
+            implementation(projects.core.presentation)
+            implementation(projects.core.designsystem)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
@@ -63,8 +63,8 @@ kotlin {
         }
         commonTest.dependencies {
             // The real catalogue over an in-memory verb database, for the Root integration test (task 7.5).
-            implementation(project(":core:data"))
-            implementation(project(":core:database"))
+            implementation(projects.core.data)
+            implementation(projects.core.database)
             implementation(libs.kotlin.test)
             implementation(libs.assertk)
             implementation(libs.compose.uiTest)

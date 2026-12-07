@@ -63,10 +63,10 @@ kotlin {
             implementation(libs.koin.android)
         }
         commonMain.dependencies {
-            implementation(project(":core:designsystem"))
-            implementation(project(":core:data"))
-            implementation(project(":core:presentation"))
-            implementation(project(":feature:verblist"))
+            implementation(projects.core.designsystem)
+            implementation(projects.core.data)
+            implementation(projects.core.presentation)
+            implementation(projects.feature.verblist)
             implementation(libs.koin.core)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

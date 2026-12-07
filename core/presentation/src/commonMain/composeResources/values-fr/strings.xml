@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Drafted by the implementer: to be reviewed by the user before merge -->
+    <string name="label_group_1">1er groupe</string>
+    <string name="label_group_2">2e groupe</string>
+    <string name="label_group_3">3e groupe</string>
+    <string name="label_auxiliary_avoir">avoir</string>
+    <string name="label_auxiliary_etre">être</string>
+    <string name="label_auxiliary_both">avoir ou être</string>
+    <string name="label_reflexive">pronominal</string>
+    <string name="label_non_reflexive">non pronominal</string>
+    <string name="label_frequency_very_common">très courant</string>
+    <string name="label_frequency_common">courant</string>
+    <string name="label_frequency_uncommon">peu courant</string>
+    <string name="label_frequency_rare">rare</string>
+    <string name="score_percent">%1$d %</string>
+    <string name="favourite_update_failed">Impossible de mettre à jour les favoris. Réessayez.</string>
+</resources>
