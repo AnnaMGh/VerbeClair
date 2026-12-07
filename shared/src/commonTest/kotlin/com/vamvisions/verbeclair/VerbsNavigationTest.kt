@@ -34,6 +34,14 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.OnBackCompletedFallback
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import assertk.assertThat
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
 import com.vamvisions.verbeclair.core.data.di.PlatformPaths
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
@@ -102,24 +110,57 @@ class VerbsNavigationTest {
         }
     }
 
+    /** System back, sent by the test; [backFellThrough] is set when no handler took it and it went to the system. */
+    private val systemBack = DirectNavigationEventInput()
+    private var backFellThrough = false
+    private val backOwner =
+        object : NavigationEventDispatcherOwner {
+            override val navigationEventDispatcher =
+                NavigationEventDispatcher(
+                    object : OnBackCompletedFallback {
+                        override fun onBackCompletedFallback() {
+                            backFellThrough = true
+                        }
+                    },
+                ).also { it.addInput(systemBack) }
+        }
+
     private var layout by mutableStateOf(WindowLayout.Compact)
     private var navigator: ThreePaneScaffoldNavigator<String>? = null
     private var scope: CoroutineScope? = null
 
-    private fun ComposeUiTest.show(initial: WindowLayout = WindowLayout.Compact) {
+    /** Shows the app at [initial]; the test window is phone-wide, so [isMediumWidth] stands in for the window's width. */
+    private fun ComposeUiTest.show(initial: WindowLayout = WindowLayout.Compact, isMediumWidth: Boolean = false) {
         layout = initial
         setContent {
             KoinContext(app.koin) {
-                CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides owner,
+                    LocalNavigationEventDispatcherOwner provides backOwner,
+                ) {
                     VerbeClairTheme {
                         val verbsNavigator = rememberVerbsNavigator(layout)
                         navigator = verbsNavigator
                         scope = rememberCoroutineScope()
-                        Box(windowSize(layout)) { AppShell(layout = layout, navigator = verbsNavigator) }
+                        Box(windowSize(layout)) {
+                            AppShell(layout = layout, navigator = verbsNavigator) { contentModifier ->
+                                VerbsPanes(
+                                    navigator = verbsNavigator,
+                                    layout = layout,
+                                    modifier = contentModifier,
+                                    isMediumWidth = isMediumWidth,
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+
+    private fun ComposeUiTest.pressSystemBack() {
+        runOnUiThread { systemBack.backCompleted() }
+        waitForIdle()
     }
 
     private fun ComposeUiTest.waitForNode(matcher: SemanticsMatcher) =
@@ -324,5 +365,51 @@ class VerbsNavigationTest {
             waitForIdle()
             waitForNode(hasTestTag(VerbDetailsTestTags.LIST))
             onNodeWithText("Synonyms").assertDoesNotExist()
+        }
+
+    // Task 5.2, N-15: system back walks the history on a phone; in list–detail it clears the open verb on Medium width
+    // only, and on Expanded width it is left to the system.
+
+    @Test
+    fun systemBackOnAPhoneGoesToThePreviousVerbThenTheList() =
+        navigationTest {
+            show()
+            openTerminerFromTheList()
+            onNodeWithText("finir").performClick()
+            waitForNode(titleIs("finir"))
+
+            pressSystemBack()
+            waitForNode(titleIs("terminer"))
+            pressSystemBack()
+
+            waitForNode(listCell("terminer"))
+            onNode(title).assertDoesNotExist()
+            assertThat(backFellThrough).isFalse()
+        }
+
+    @Test
+    fun systemBackClearsTheOpenVerbOnMediumWidth() =
+        navigationTest {
+            show(WindowLayout.ListDetail, isMediumWidth = true)
+            openTerminerFromTheList()
+
+            pressSystemBack()
+
+            waitUntil(timeoutMillis = 30_000) { onAllNodes(title).fetchSemanticsNodes().isEmpty() }
+            onAllNodes(listCell("terminer") and selected).assertCountEquals(0)
+            assertThat(backFellThrough).isFalse()
+        }
+
+    @Test
+    fun systemBackLeavesTheOpenVerbToTheSystemOnExpandedWidth() =
+        navigationTest {
+            show(WindowLayout.ListDetail, isMediumWidth = false)
+            openTerminerFromTheList()
+
+            pressSystemBack()
+
+            onAllNodes(titleIs("terminer")).assertCountEquals(1)
+            onAllNodes(listCell("terminer") and selected).assertCountEquals(1)
+            assertThat(backFellThrough).isTrue()
         }
 }

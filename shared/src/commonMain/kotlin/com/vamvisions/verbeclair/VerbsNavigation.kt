@@ -67,13 +67,15 @@ internal suspend fun ThreePaneScaffoldNavigator<String>.backToList() {
  * above the scaffold, and the list's grid state too, as the list leaves the composition while a verb fills a phone.
  *
  * Back on a phone goes to the previous verb, then to the list. In the list–detail layout there is no history to walk:
- * opening a verb replaces the open one, and on Medium width back clears it (N-15).
+ * opening a verb replaces the open one, and on Medium width back clears it (N-15). [isMediumWidth] comes from the
+ * window; tests set it, as their window is phone-wide.
  */
 @Composable
 internal fun VerbsPanes(
     navigator: ThreePaneScaffoldNavigator<String>,
     layout: WindowLayout,
     modifier: Modifier = Modifier,
+    isMediumWidth: Boolean = currentWindowIsMediumWidth(),
 ) {
     val scope = rememberCoroutineScope()
     val scrolls = rememberSaveable(saver = DetailScrollStates.Saver) { DetailScrollStates() }
@@ -97,7 +99,7 @@ internal fun VerbsPanes(
         }
     }
 
-    VerbsBackHandler(navigator = navigator, inListDetail = inListDetail, onBack = goBack)
+    VerbsBackHandler(navigator = navigator, inListDetail = inListDetail, isMediumWidth = isMediumWidth, onBack = goBack)
 
     ListDetailPaneScaffold(
         directive = navigator.scaffoldDirective,
@@ -167,9 +169,9 @@ private fun VerbDetailsPane(
 private fun VerbsBackHandler(
     navigator: ThreePaneScaffoldNavigator<String>,
     inListDetail: Boolean,
+    isMediumWidth: Boolean,
     onBack: () -> Unit,
 ) {
-    val isMediumWidth = currentWindowIsMediumWidth()
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled =
