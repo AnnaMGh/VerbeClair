@@ -27,7 +27,7 @@ and this file in the same change.
 | R14 Review comments | Skill `superpowers:receiving-code-review` |
 | R18 Static analysis | `detekt.yml`, `.editorconfig`, custom rules in `tooling/detekt-rules` |
 | R19 Architecture tests | `tooling/konsist`: Structure, LayerPurity, DataLayer, MviContract, TestConvention, StringResourceCompleteness |
-| R20 Coverage | Floor per module in its `build.gradle.kts` (`coverageFloor { linePercent }`); PIT on `:core:domain` and `:core:database`; plugin `JacocoConventionPlugin` in `build-logic` |
+| R20 Coverage | Floor per module in its `build.gradle.kts` (`coverageFloor { linePercent }`); PIT on `:core:domain` and `:core:database`; plugin `JacocoConventionPlugin` in `build-logic`. `PreviewAwareCoverageVerification` leaves the `@Preview` functions out of the floor: every method whose name contains `Preview`, and the classes the compiler makes for them |
 | R21 CI tiers | `.github/workflows/ci.yml`, task list `scripts/ci/fast-tasks.txt`, `scripts/ci/decide-jobs.sh`, `scripts/ci/task-drift.sh` |
 | R22 Agent gates | Hooks in `.claude/hooks`, `scripts/finalize.sh`, `/finalize`, `/verify`, spec `agent-quality-gates` |
 | R23 Design | Figma file and Notion pages in `openspec/config.yaml`; icons via skill `figma-to-android-vector`; previews per state |
