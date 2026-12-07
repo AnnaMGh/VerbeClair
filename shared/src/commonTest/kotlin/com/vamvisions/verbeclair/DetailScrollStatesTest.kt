@@ -4,6 +4,7 @@ import androidx.compose.runtime.saveable.SaverScope
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import assertk.assertions.isSameInstanceAs
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.components.ScrollAnchor
 import kotlin.test.Test
 
@@ -39,4 +40,24 @@ class DetailScrollStatesTest {
         assertThat(restored.anchor("aller").anchor).isEqualTo(ScrollAnchor("INDICATIF", null))
         assertThat(restored.saved()?.toSet()).isEqualTo(saved.toSet())
     }
+
+    @Test
+    fun aVerbOnlyScrolledInItsHeaderOrAnchoredIsSavedToo() {
+        val states = DetailScrollStates()
+
+        states.header("finir")
+        states.anchor("aller").anchor = ScrollAnchor("INDICATIF", null)
+
+        assertThat(states.saved()?.map { it.first() }?.toSet()).isEqualTo(setOf("finir", "aller"))
+    }
+
+    @Test
+    fun aVerbKeepsTheSameStatesUntilItIsRestored() {
+        val states = DetailScrollStates()
+
+        assertThat(states.list("terminer")).isSameInstanceAs(states.list("terminer"))
+        assertThat(states.header("terminer")).isSameInstanceAs(states.header("terminer"))
+        assertThat(states.anchor("terminer")).isSameInstanceAs(states.anchor("terminer"))
+    }
 }
+

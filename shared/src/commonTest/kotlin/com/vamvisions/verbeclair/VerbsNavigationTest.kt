@@ -336,6 +336,26 @@ class VerbsNavigationTest {
             onAllNodes(titleIs("terminer")).assertCountEquals(0)
         }
 
+    /** The synonym replaced terminer in the history too: on a phone, one back reaches the list. */
+    @Test
+    fun aSynonymTappedInThePaneLeavesOneVerbForAPhone() =
+        navigationTest {
+            show(WindowLayout.ListDetail)
+            searchFor("terminer")
+            onNode(listCell("terminer")).performClick()
+            waitForNode(titleIs("terminer"))
+            onNodeWithText("finir").performSemanticsAction(SemanticsActions.OnClick)
+            waitForNode(titleIs("finir"))
+
+            layout = WindowLayout.Compact
+            waitForIdle()
+            waitForNode(hasContentDescription("Back"))
+            onNodeWithContentDescription("Back").performClick()
+
+            waitForNode(listCell("terminer"))
+            onNode(title).assertDoesNotExist()
+        }
+
     @Test
     fun aSynonymHistoryIsDroppedWhenTheVerbMovesIntoThePane() =
         navigationTest {

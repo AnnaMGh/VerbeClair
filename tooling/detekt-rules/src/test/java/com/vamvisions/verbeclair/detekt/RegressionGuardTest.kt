@@ -50,6 +50,11 @@ class RegressionGuardTest {
         }
 
         @Test
+        fun `does not report a sealed class or its open members`() {
+            assertThat(rule.lint("sealed class Result { open fun describe() = Unit }")).isEmpty()
+        }
+
+        @Test
         fun `fires in a main source and is excluded in test sources`(
             @TempDir root: Path,
         ) {
@@ -145,6 +150,13 @@ class RegressionGuardTest {
         fun `does not report ObserveAsEvents`() {
             assertThat(
                 rule.lint("@Composable fun Root() { ObserveAsEvents(viewModel.events) { handle(it) } }"),
+            ).isEmpty()
+        }
+
+        @Test
+        fun `does not report a collect outside a LaunchedEffect`() {
+            assertThat(
+                rule.lint("@Composable fun Root() { DisposableEffect(Unit) { flow.collect { handle(it) } } }"),
             ).isEmpty()
         }
 
