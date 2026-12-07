@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,7 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairSnackbar
+import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairSnackbarHost
 import com.vamvisions.verbeclair.core.designsystem.icon.VerbeClairIcons
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.event.ObserveAsEvents
@@ -32,7 +31,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import com.vamvisions.verbeclair.core.presentation.generated.resources.Res as CoreRes
 
 // Figma `Snackbar` (7:144) is 361 dp wide.
-private val SnackbarMaxWidth = 361.dp
 
 /** Test tag of the snackbar host, for UI tests. */
 const val VERB_LIST_SNACKBAR_TAG = "verbList.snackbar"
@@ -77,25 +75,19 @@ fun VerbListRoot(
             gridState = gridState,
             isMediumWidth = isMediumWidth,
         )
-        SnackbarHost(
+        VerbeClairSnackbarHost(
             hostState = snackbarHostState,
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
                     // The bottom bar (Compact) already sits below this box and takes the navigation inset.
                     .then(
-                        if (layout ==
-                            WindowLayout.Compact
-                        ) {
+                        if (layout == WindowLayout.Compact) {
                             Modifier
                         } else {
                             Modifier.windowInsetsPadding(WindowInsets.navigationBars)
                         },
-                    ).padding(VerbeClairTheme.spacing.space16)
-                    .widthIn(max = SnackbarMaxWidth)
-                    .testTag(VERB_LIST_SNACKBAR_TAG),
-        ) { data ->
-            VerbeClairSnackbar(message = data.visuals.message, icon = VerbeClairIcons.Alert)
-        }
+                    ).testTag(VERB_LIST_SNACKBAR_TAG),
+        )
     }
 }

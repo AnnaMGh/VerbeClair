@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,7 +29,7 @@ import com.vamvisions.verbeclair.core.designsystem.theme.elevation
 // Figma `Snackbar` (7:144) sizes.
 private val SnackbarMinHeight = 48.dp
 private val SnackbarIconSize = 20.dp
-private val SnackbarPreviewWidth = 361.dp
+private val SnackbarMaxWidth = 361.dp
 
 /**
  * Snackbar (Figma 7:144): a transient message on `inverse-surface` with a 20 dp [icon] and the [message] in
@@ -88,8 +90,22 @@ private fun SnackbarPreviewFrame(darkTheme: Boolean, snackbar: @Composable (Modi
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            snackbar(Modifier.padding(VerbeClairTheme.spacing.space16).widthIn(max = SnackbarPreviewWidth))
+            snackbar(Modifier.padding(VerbeClairTheme.spacing.space16).widthIn(max = SnackbarMaxWidth))
         }
+    }
+}
+
+/**
+ * The host that shows the [VerbeClairSnackbar] for [hostState]: 16 dp from the edges and at most 361 dp wide. The
+ * screen decides where it sits and which insets it keeps clear, through [modifier].
+ */
+@Composable
+fun VerbeClairSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
+    SnackbarHost(
+        hostState = hostState,
+        modifier = modifier.padding(VerbeClairTheme.spacing.space16).widthIn(max = SnackbarMaxWidth),
+    ) { data ->
+        VerbeClairSnackbar(message = data.visuals.message, icon = VerbeClairIcons.Alert)
     }
 }
 

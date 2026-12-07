@@ -24,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -47,7 +46,7 @@ import com.vamvisions.verbeclair.core.designsystem.component.EmptyState
 import com.vamvisions.verbeclair.core.designsystem.component.EmptyStateTone
 import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairAppBar
 import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairButton
-import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairSnackbar
+import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairSnackbarHost
 import com.vamvisions.verbeclair.core.designsystem.flag.flagScreenBackground
 import com.vamvisions.verbeclair.core.designsystem.icon.VerbeClairIcons
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
@@ -72,7 +71,6 @@ import com.vamvisions.verbeclair.core.presentation.generated.resources.Res as Co
 private val HeaderColumnWidth = 300.dp
 
 // Figma `Snackbar` (7:144) is 361 dp wide.
-private val SnackbarMaxWidth = 361.dp
 
 // The item D-02 is scrolled to: past the header, so the app bar has the title.
 private const val ALLER_SCROLLED_ITEM = 3
@@ -133,17 +131,10 @@ fun VerbDetailsRoot(
             } else {
                 Modifier.windowInsetsPadding(WindowInsets.navigationBars)
             }
-        SnackbarHost(
+        VerbeClairSnackbarHost(
             hostState = snackbarHostState,
-            modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .then(insets)
-                    .padding(VerbeClairTheme.spacing.space16)
-                    .widthIn(max = SnackbarMaxWidth),
-        ) { data ->
-            VerbeClairSnackbar(message = data.visuals.message, icon = VerbeClairIcons.Alert)
-        }
+            modifier = Modifier.align(Alignment.BottomCenter).then(insets),
+        )
     }
 }
 
