@@ -7,6 +7,7 @@ import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
 import com.vamvisions.verbeclair.core.domain.verb.VerbForm
 import com.vamvisions.verbeclair.core.domain.verb.VerbGroup
 import com.vamvisions.verbeclair.core.domain.verb.VerbMood
+import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
 import com.vamvisions.verbeclair.core.domain.verb.VerbPerson
 import com.vamvisions.verbeclair.core.domain.verb.VerbSynonym
 import com.vamvisions.verbeclair.core.domain.verb.VerbTense
@@ -28,7 +29,7 @@ fun VerbDetailsRecord.toDetails(): VerbDetails =
         moods =
             mood.map { mood ->
                 VerbMood(
-                    code = mood.code,
+                    code = VerbMoodCode.valueOf(mood.code),
                     name = mood.name,
                     tenses = mood.tense.map { VerbTense(it.code, it.name, it.form.map { form -> form.toForm() }) },
                 )

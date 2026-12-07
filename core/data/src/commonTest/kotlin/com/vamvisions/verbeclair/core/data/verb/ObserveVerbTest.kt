@@ -22,6 +22,7 @@ import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
 import com.vamvisions.verbeclair.core.domain.verb.VerbForm
 import com.vamvisions.verbeclair.core.domain.verb.VerbGroup
 import com.vamvisions.verbeclair.core.domain.verb.VerbMood
+import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
 import com.vamvisions.verbeclair.core.domain.verb.VerbPerson
 import com.vamvisions.verbeclair.core.domain.verb.VerbSynonym
 import com.vamvisions.verbeclair.core.domain.verb.VerbTense
@@ -281,7 +282,7 @@ class ObserveVerbTest {
                 moods =
                     listOf(
                         VerbMood(
-                            "INFINITIF",
+                            VerbMoodCode.INFINITIF,
                             "Infinitif",
                             listOf(
                                 VerbTense(
@@ -306,7 +307,7 @@ class ObserveVerbTest {
                             ),
                         ),
                         VerbMood(
-                            "INDICATIF",
+                            VerbMoodCode.INDICATIF,
                             "Indicatif",
                             listOf(
                                 VerbTense("PRESENT", "Présent", listOf(JE_FORM, TU_FORM)),
@@ -314,7 +315,7 @@ class ObserveVerbTest {
                             ),
                         ),
                         VerbMood(
-                            "CONDITIONNEL",
+                            VerbMoodCode.CONDITIONNEL,
                             "Conditionnel",
                             listOf(VerbTense("PRESENT", "Présent", listOf(TU_FORM))),
                         ),

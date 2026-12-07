@@ -47,12 +47,12 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
 
 ## 5. Navigation and wiring
 
-- [ ] 5.1 Add `adaptive-layout` and `adaptive-navigation` to the version catalog and build the Verbs stack with
+- [x] 5.1 Add `adaptive-layout` and `adaptive-navigation` to the version catalog and build the Verbs stack with
       `ListDetailPaneScaffold` in `:shared` (D4, D6); verify list → details → synonym → back, back to the list's saved
       state, "Back to the list" and re-tapping Verbs
-- [x] 5.2 Add the right pane slot to `:feature:verblist` (D5); verify tests for selection, synonym in pane,
-      unavailable button clearing the selection, empty state, top 10 panel and Medium-width back
-- [ ] 5.3 Keep the open verb and its scroll per slug across layout changes (D6); verify with UI tests that set the
+- [x] 5.2 Make `:feature:verblist` draw the list pane and the no-verb right pane (D5); verify tests for the marked cell,
+      the tap report, empty state, top 10 panel and Medium-width back
+- [x] 5.3 Keep the open verb and its scroll per slug across layout changes (D6); verify with UI tests that set the
       window size below, at and above 600 dp (the same verb is shown once, one back from details reaches the list) and
       with a device rotation test (verb and scroll position survive recreation)
 
@@ -63,5 +63,5 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
       and dark (speaker icons excepted); the result goes in the PR description
 - [x] 6.3 Check that a conjugation row is read as one text with TalkBack and that details open in under 300 ms; the
       measurements go in the PR description
-- [ ] 6.4 Done gate: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./gradlew build` from the root and
+- [x] 6.4 Done gate: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./gradlew build` from the root and
       `ANDROID_SERIAL=emulator-5574 ./gradlew connectedAndroidDeviceTest` both pass

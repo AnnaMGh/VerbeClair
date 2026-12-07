@@ -26,21 +26,28 @@ class FormTextTest {
             regular("appel", "er", pronoun = listOf("je"), reflexivePronoun = "m'")
                 .copy(semiAuxiliary = "viens", infinitivePreposition = "de")
 
-        assertThat(write(form, "CONSTRUCTIONS_VERBALES")).isEqualTo("je viens de m'appeler")
+        assertThat(write(form, VerbMoodCode.CONSTRUCTIONS_VERBALES)).isEqualTo("je viens de m'appeler")
     }
 
     @Test
     fun conjunctionComesBeforeThePronoun() {
         val form = regular("termin", "e", pronoun = listOf("je")).copy(conjunction = "que")
 
-        assertThat(write(form, "SUBJONCTIF")).isEqualTo("que je termine")
+        assertThat(write(form, VerbMoodCode.SUBJONCTIF)).isEqualTo("que je termine")
     }
 
     @Test
     fun prepositionComesFirst() {
         val form = VerbForm(listOf("eu"), preposition = "en", auxiliary = "ayant")
 
-        assertThat(write(form, "GERONDIF")).isEqualTo("en ayant eu")
+        assertThat(write(form, VerbMoodCode.GERONDIF)).isEqualTo("en ayant eu")
+    }
+
+    @Test
+    fun thePrepositionComesBeforeTheConjunctionAndThePronoun() {
+        val form = VerbForm(listOf("eu"), preposition = "en", conjunction = "que", pronoun = listOf("il"))
+
+        assertThat(write(form)).isEqualTo("en que il eu")
     }
 
     @Test
@@ -54,7 +61,7 @@ class FormTextTest {
     fun imperativePresentAttachesTheReflexivePronounToTheVerb() {
         val form = regular("appell", "e", reflexivePronoun = "toi")
 
-        assertThat(write(form, "IMPERATIF")).isEqualTo("appelle-toi")
+        assertThat(write(form, VerbMoodCode.IMPERATIF)).isEqualTo("appelle-toi")
     }
 
     @Test
@@ -62,14 +69,14 @@ class FormTextTest {
         val form =
             regular("appel", "é", "ée", auxiliary = "sois", reflexivePronoun = "toi")
 
-        assertThat(write(form, "IMPERATIF")).isEqualTo("sois-toi appelé / appelée")
+        assertThat(write(form, VerbMoodCode.IMPERATIF)).isEqualTo("sois-toi appelé / appelée")
     }
 
     @Test
     fun imperativeWithoutAReflexivePronounHasNoHyphen() {
         val form = VerbForm(listOf("allé", "allée"), auxiliary = "sois")
 
-        assertThat(write(form, "IMPERATIF")).isEqualTo("sois allé / allée")
+        assertThat(write(form, VerbMoodCode.IMPERATIF)).isEqualTo("sois allé / allée")
     }
 
     @Test
@@ -78,7 +85,7 @@ class FormTextTest {
             regular("appel", "é", "ée", "és", "ées", auxiliary = "étant", reflexivePronoun = "s'")
                 .copy(preposition = "en")
 
-        assertThat(write(form, "GERONDIF")).isEqualTo("en s'étant appelé, appelée, appelés, appelées")
+        assertThat(write(form, VerbMoodCode.GERONDIF)).isEqualTo("en s'étant appelé, appelée, appelés, appelées")
     }
 
     @Test
@@ -100,7 +107,7 @@ class FormTextTest {
         val form =
             VerbForm(listOf("allé", "allée"), pronoun = listOf("il", "elle"), auxiliary = "soit", conjunction = "qu'")
 
-        assertThat(write(form, "SUBJONCTIF")).isEqualTo("qu'il soit allé / qu'elle soit allée")
+        assertThat(write(form, VerbMoodCode.SUBJONCTIF)).isEqualTo("qu'il soit allé / qu'elle soit allée")
     }
 
     @Test
@@ -124,16 +131,16 @@ class FormTextTest {
     fun fourSpellingsAreSeparatedByCommas() {
         val spellings = listOf("allé", "allée", "allés", "allées")
 
-        assertThat(write(VerbForm(spellings), "PARTICIPE")).isEqualTo("allé, allée, allés, allées")
-        assertThat(write(VerbForm(spellings, auxiliary = "être"), "INFINITIF"))
+        assertThat(write(VerbForm(spellings), VerbMoodCode.PARTICIPE)).isEqualTo("allé, allée, allés, allées")
+        assertThat(write(VerbForm(spellings, auxiliary = "être"), VerbMoodCode.INFINITIF))
             .isEqualTo("être allé, allée, allés, allées")
-        assertThat(write(VerbForm(spellings, auxiliary = "étant", preposition = "en"), "GERONDIF"))
+        assertThat(write(VerbForm(spellings, auxiliary = "étant", preposition = "en"), VerbMoodCode.GERONDIF))
             .isEqualTo("en étant allé, allée, allés, allées")
     }
 
     @Test
     fun threeSpellingsAreSeparatedByCommasToo() {
-        assertThat(write(VerbForm(listOf("allé", "allée", "allés")), "PARTICIPE")).isEqualTo("allé, allée, allés")
+        assertThat(write(VerbForm(listOf("allé", "allée", "allés")), VerbMoodCode.PARTICIPE)).isEqualTo("allé, allée, allés")
     }
 
     @Test
@@ -142,7 +149,7 @@ class FormTextTest {
         val paie = VerbForm(listOf("paie"), pronoun = listOf("je"))
 
         assertThat(listOf(paye, paie).map { write(it) }).containsExactly("je paye", "je paie")
-        assertThat(formText(paie, mood("INDICATIF")).parts).containsExactly(context("je "), stem("paie"))
+        assertThat(formText(paie, mood(VerbMoodCode.INDICATIF)).parts).containsExactly(context("je "), stem("paie"))
     }
 
     // ── Highlighting ────────────────────────────────────────────────────────────
@@ -151,7 +158,7 @@ class FormTextTest {
     fun onlyTheEndingOfARegularFormIsAnEnding() {
         val form = regular("termin", "e", pronoun = listOf("je"))
 
-        assertThat(formText(form, mood("INDICATIF")).parts)
+        assertThat(formText(form, mood(VerbMoodCode.INDICATIF)).parts)
             .containsExactly(context("je "), stem("termin"), ending("e"))
     }
 
@@ -159,21 +166,21 @@ class FormTextTest {
     fun anIrregularFormHasNoEnding() {
         val form = VerbForm(listOf("vais"), pronoun = listOf("je"))
 
-        assertThat(formText(form, mood("INDICATIF")).parts).containsExactly(context("je "), stem("vais"))
+        assertThat(formText(form, mood(VerbMoodCode.INDICATIF)).parts).containsExactly(context("je "), stem("vais"))
     }
 
     @Test
     fun anEmptyEndingAddsNoPart() {
         val form = regular("appel", "", pronoun = listOf("il"))
 
-        assertThat(formText(form, mood("INDICATIF")).parts).containsExactly(context("il "), stem("appel"))
+        assertThat(formText(form, mood(VerbMoodCode.INDICATIF)).parts).containsExactly(context("il "), stem("appel"))
     }
 
     @Test
     fun everyEndingOfARepeatedFormIsAnEnding() {
         val form = regular("appel", "é", "ée", pronoun = listOf("il", "elle"), auxiliary = "est")
 
-        assertThat(formText(form, mood("INDICATIF")).parts).containsExactly(
+        assertThat(formText(form, mood(VerbMoodCode.INDICATIF)).parts).containsExactly(
             context("il est "),
             stem("appel"),
             ending("é"),
@@ -187,7 +194,7 @@ class FormTextTest {
     fun commasBetweenSpellingsAreContext() {
         val form = regular("appel", "é", "ée", "és", "ées")
 
-        assertThat(formText(form, mood("PARTICIPE")).parts).containsExactly(
+        assertThat(formText(form, mood(VerbMoodCode.PARTICIPE)).parts).containsExactly(
             stem("appel"),
             ending("é"),
             context(", "),
@@ -206,13 +213,13 @@ class FormTextTest {
     fun theHyphenatedPronounIsContext() {
         val form = regular("appell", "e", reflexivePronoun = "toi")
 
-        assertThat(formText(form, mood("IMPERATIF")).parts)
+        assertThat(formText(form, mood(VerbMoodCode.IMPERATIF)).parts)
             .containsExactly(stem("appell"), ending("e"), context("-toi"))
     }
 
-    private fun write(form: VerbForm, moodCode: String = "INDICATIF") = formText(form, mood(moodCode)).text
+    private fun write(form: VerbForm, moodCode: VerbMoodCode = VerbMoodCode.INDICATIF) = formText(form, mood(moodCode)).text
 
-    private fun mood(code: String) = VerbMood(code = code, name = code, tenses = emptyList())
+    private fun mood(code: VerbMoodCode) = VerbMood(code = code, name = code.name, tenses = emptyList())
 
     private fun regular(
         root: String,

@@ -134,6 +134,30 @@ class PreviewMustWrapInThemeTest {
     }
 
     @Test
+    fun `reports a preview delegating to helpers that call each other and never theme`() {
+        val findings =
+            rule.lint(
+                """
+                @Preview
+                @Composable
+                private fun ShellPreview() = ShellFrame(depth = 2)
+
+                @Composable
+                private fun ShellFrame(depth: Int) {
+                    if (depth > 0) ShellContent(depth) else Shell()
+                }
+
+                @Composable
+                private fun ShellContent(depth: Int) {
+                    ShellFrame(depth - 1)
+                }
+                """.trimIndent(),
+            )
+
+        assertThat(findings).hasSize(1)
+    }
+
+    @Test
     fun `honors a custom theme name`() {
         val configured = PreviewMustWrapInTheme(TestConfig("themeName" to "MyTheme"))
         val wrappedInMyTheme =

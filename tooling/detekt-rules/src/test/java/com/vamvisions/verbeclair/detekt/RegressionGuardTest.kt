@@ -126,6 +126,14 @@ class RegressionGuardTest {
         }
 
         @Test
+        fun `does not report a collect of snapshotFlow with several operators`() {
+            val code =
+                "@Composable fun List() { LaunchedEffect(Unit) { " +
+                    "snapshotFlow { state.index }.map { it / 2 }.distinctUntilChanged().collect { save(it) } } }"
+            assertThat(rule.lint(code)).isEmpty()
+        }
+
+        @Test
         fun `still reports an event flow collected next to a snapshotFlow`() {
             val code =
                 "@Composable fun Root() { LaunchedEffect(Unit) { " +

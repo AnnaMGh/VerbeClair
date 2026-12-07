@@ -49,7 +49,7 @@ fun VerbDetails.toUi(): VerbDetailsUi =
         moods =
             moods.map { mood ->
                 MoodUi(
-                    code = mood.code,
+                    code = mood.code.name,
                     name = mood.name,
                     tenses =
                         mood.tenses.map { tense ->
