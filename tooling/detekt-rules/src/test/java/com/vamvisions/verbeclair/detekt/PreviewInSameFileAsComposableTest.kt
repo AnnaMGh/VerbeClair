@@ -105,6 +105,79 @@ class PreviewInSameFileAsComposableTest {
     }
 
     @Test
+    fun `does not report a preview that calls a private helper that calls a composable of its file`() {
+        val findings =
+            rule.lint(
+                """
+                @Composable
+                fun Chip(label: String, onClick: () -> Unit) {}
+
+                @Composable
+                private fun PreviewChip(label: String) {
+                    AppTheme { Chip(label = label, onClick = {}) }
+                }
+
+                @Preview
+                @Composable
+                private fun ChipPreview() {
+                    PreviewChip(label = "Terminer")
+                }
+                """.trimIndent(),
+            )
+
+        assertThat(findings).isEmpty()
+    }
+
+    @Test
+    fun `does not report a preview that reaches a composable through a chain of private helpers`() {
+        val findings =
+            rule.lint(
+                """
+                @Composable
+                fun Chip() {}
+
+                @Composable
+                private fun Inner() { Chip() }
+
+                @Composable
+                private fun Outer() { Inner() }
+
+                @Preview
+                @Composable
+                private fun ChipPreview() {
+                    Outer()
+                }
+                """.trimIndent(),
+            )
+
+        assertThat(findings).isEmpty()
+    }
+
+    @Test
+    fun `reports a preview whose private helper calls only another file and a lambda`() {
+        val findings =
+            rule.lint(
+                """
+                @Composable
+                fun Chip() {}
+
+                @Composable
+                private fun Frame(content: @Composable () -> Unit) {
+                    AppTheme { Background { content() } }
+                }
+
+                @Preview
+                @Composable
+                private fun ChipPreview() {
+                    Frame { Other() }
+                }
+                """.trimIndent(),
+            )
+
+        assertThat(findings).hasSize(1)
+    }
+
+    @Test
     fun `does not report a preview of a private composable that production code uses`() {
         val findings =
             rule.lint(

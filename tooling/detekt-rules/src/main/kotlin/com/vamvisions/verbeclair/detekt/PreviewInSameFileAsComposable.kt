@@ -17,8 +17,11 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * file nobody opens does not. The preview must call at least one non-preview
  * composable that this file declares; calling only wrappers and helpers from
  * other files (a theme, a preview frame) does not count, and neither does a
- * private helper that only previews call: that is a preview frame kept in the
- * same file, not the composable being previewed.
+ * private helper that only previews call and that calls no such composable: that
+ * is a preview frame kept in the same file, not the composable being previewed.
+ * A private helper that does call a composable of this file, directly or through
+ * another helper, counts: the preview shows that composable, and the helper only
+ * saves repeating its arguments.
  */
 class PreviewInSameFileAsComposable(config: Config) :
     Rule(
@@ -38,16 +41,16 @@ class PreviewInSameFileAsComposable(config: Config) :
                 .flatMap { it.collectDescendantsOfType<KtCallExpression>() }
                 .mapNotNull { it.calleeExpression?.text }
                 .toSet()
-        val declaredHere =
+        val declaredHere = production.filter { !it.isPrivate() || it.name in calledByProduction }
+        val previewed = declaredHere.mapNotNull { it.name }.toMutableSet()
+        // A private helper joins them once it calls one of them, so a chain of helpers reaches the composable too.
+        do {
+            val before = previewed.size
             production
-                .filter { !it.hasModifier(KtTokens.PRIVATE_KEYWORD) || it.name in calledByProduction }
-                .mapNotNull { it.name }
-                .toSet()
-        val called =
-            function
-                .collectDescendantsOfType<KtCallExpression>()
-                .mapNotNull { it.calleeExpression?.text }
-        if (called.any { it in declaredHere }) return
+                .filter { helper -> helper.isPrivate() && helper.callNames().any { it in previewed } }
+                .mapNotNullTo(previewed) { it.name }
+        } while (previewed.size > before)
+        if (function.callNames().any { it in previewed }) return
 
         report(
             Finding(
@@ -57,4 +60,9 @@ class PreviewInSameFileAsComposable(config: Config) :
             ),
         )
     }
+
+    private fun KtNamedFunction.isPrivate() = hasModifier(KtTokens.PRIVATE_KEYWORD)
+
+    private fun KtNamedFunction.callNames(): List<String> =
+        collectDescendantsOfType<KtCallExpression>().mapNotNull { it.calleeExpression?.text }
 }
