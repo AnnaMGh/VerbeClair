@@ -5,6 +5,7 @@ import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
 import com.vamvisions.verbeclair.core.domain.verb.VerbForm
 import com.vamvisions.verbeclair.core.domain.verb.VerbGroup
 import com.vamvisions.verbeclair.core.domain.verb.VerbMood
+import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
 import com.vamvisions.verbeclair.core.domain.verb.VerbSynonym
 import com.vamvisions.verbeclair.core.domain.verb.VerbTense
 
@@ -27,7 +28,7 @@ internal object PreviewData {
                 listOf(
                     infinitive(regular("", "termin", "er"), regular("", "termin", "é", auxiliary = "avoir")),
                     mood(
-                        "INDICATIF",
+                        VerbMoodCode.INDICATIF,
                         "Indicatif",
                         sixRows("Présent", "termin", listOf("e", "es", "e", "ons", "ez", "ent")),
                         sixRows("Imparfait", "termin", listOf("ais", "ais", "ait", "ions", "iez", "aient")),
@@ -58,7 +59,7 @@ internal object PreviewData {
                         irregular("", "allé", "allée", "allés", "allées", auxiliary = "être"),
                     ),
                     mood(
-                        "INDICATIF",
+                        VerbMoodCode.INDICATIF,
                         "Indicatif",
                         tense(
                             "Présent",
@@ -75,7 +76,7 @@ internal object PreviewData {
                         ),
                     ),
                     mood(
-                        "PARTICIPE",
+                        VerbMoodCode.PARTICIPE,
                         "Participe",
                         tense("Présent", listOf(irregular("", "allant"))),
                         tense("Passé", listOf(irregular("", "allé", "allée", "allés", "allées"))),
@@ -100,7 +101,7 @@ internal object PreviewData {
                         regular("", "appel", "é", auxiliary = "être", reflexivePronoun = "s'"),
                     ),
                     mood(
-                        "INDICATIF",
+                        VerbMoodCode.INDICATIF,
                         "Indicatif",
                         tense(
                             "Présent",
@@ -131,7 +132,7 @@ internal object PreviewData {
                 listOf(
                     infinitive(regular("", "pay", "er"), regular("", "pay", "é", auxiliary = "avoir")),
                     mood(
-                        "INDICATIF",
+                        VerbMoodCode.INDICATIF,
                         "Indicatif",
                         tense(
                             "Présent",
@@ -159,7 +160,7 @@ internal object PreviewData {
                 listOf(
                     infinitive(irregular("", "falloir"), irregular("", "fallu", auxiliary = "avoir")),
                     mood(
-                        "INDICATIF",
+                        VerbMoodCode.INDICATIF,
                         "Indicatif",
                         tense("Présent", listOf(irregular("il", "faut"))),
                         tense("Imparfait", listOf(irregular("il", "fallait"))),
@@ -197,13 +198,13 @@ internal object PreviewData {
     )
 
     private fun mood(
-        code: String,
+        code: VerbMoodCode,
         name: String,
         vararg tenses: VerbTense,
     ) = VerbMood(code, name, tenses.toList())
 
     private fun infinitive(present: VerbForm, past: VerbForm) =
-        mood("INFINITIF", "Infinitif", tense("Présent", listOf(present)), tense("Passé", listOf(past)))
+        mood(VerbMoodCode.INFINITIF, "Infinitif", tense("Présent", listOf(present)), tense("Passé", listOf(past)))
 
     private fun tense(name: String, forms: List<VerbForm>) = VerbTense(name, name, forms)
 

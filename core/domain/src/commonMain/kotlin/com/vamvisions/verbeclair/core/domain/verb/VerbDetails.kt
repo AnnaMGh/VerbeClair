@@ -24,10 +24,22 @@ data class VerbSynonym(val slug: String, val infinitive: String)
 
 /** [code] is for logic, [name] is the French label to display. */
 data class VerbMood(
-    val code: String,
+    val code: VerbMoodCode,
     val name: String,
     val tenses: List<VerbTense>,
 )
+
+/** The API's mood codes, in display order. */
+enum class VerbMoodCode {
+    INFINITIF,
+    INDICATIF,
+    CONDITIONNEL,
+    SUBJONCTIF,
+    IMPERATIF,
+    PARTICIPE,
+    GERONDIF,
+    CONSTRUCTIONS_VERBALES,
+}
 
 /** A tense is identified by its mood's code and its own [code] together. */
 data class VerbTense(

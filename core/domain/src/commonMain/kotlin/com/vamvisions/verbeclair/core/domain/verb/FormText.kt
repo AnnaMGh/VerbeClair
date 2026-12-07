@@ -50,7 +50,7 @@ private fun VerbForm.phrase(
     spellings: List<Word>,
 ): Word {
     // In the Impératif the reflexive pronoun follows the conjugated verb word: the auxiliary, if any.
-    val attached = reflexivePronoun?.takeIf { mood.code == IMPERATIVE }?.let { context("-$it") }
+    val attached = reflexivePronoun?.takeIf { mood.code == VerbMoodCode.IMPERATIF }?.let { context("-$it") }
     val leading =
         listOf(
             preposition,
@@ -104,7 +104,6 @@ private fun Word.merged(): Word =
         }
     }
 
-private const val IMPERATIVE = "IMPERATIF"
 private const val PRONOUN_SEPARATOR = "/"
 private const val ALTERNATIVE_SEPARATOR = " / "
 private const val LIST_SEPARATOR = ", "
