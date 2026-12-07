@@ -23,12 +23,19 @@ import com.vamvisions.verbeclair.core.database.dataset.TenseRecord
 import com.vamvisions.verbeclair.core.database.dataset.VerbDetailsRecord
 import com.vamvisions.verbeclair.core.database.verb.VerbDatabase
 import com.vamvisions.verbeclair.core.database.verb.toEntities
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.app_bar_back
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.favourite_add
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.test_start
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.domain.favourite.FavouritesRepository
 import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
+import com.vamvisions.verbeclair.core.presentation.generated.resources.score_percent
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import com.vamvisions.verbeclair.feature.verbdetails.di.verbDetailsPresentationModule
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.Res
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_back_to_list
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_title
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.runBlocking
@@ -36,6 +43,8 @@ import org.koin.compose.KoinApplication
 import org.koin.dsl.koinConfiguration
 import org.koin.dsl.module
 import kotlin.test.Test
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.Res as DsRes
+import com.vamvisions.verbeclair.core.presentation.generated.resources.Res as CpRes
 
 /** The real ViewModel and catalogue over an in-memory verb database (task 4.8). */
 @OptIn(ExperimentalTestApi::class)
@@ -90,19 +99,49 @@ class VerbDetailsRootTest {
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
     @Test
-    fun theStoredVerbIsShownAndItsTapsReachTheCallbacks() =
+    fun theStoredVerbIsShownWithItsScore() =
         runRootTest {
             show(viewModel())
             waitForText("to end")
+
             onNodeWithText("je termine").assertExists()
-            onNodeWithText("80%").assertExists()
+            onNodeWithText(string(CpRes.string.score_percent, 80)).assertExists()
+        }
+
+    @Test
+    fun aSynonymTapReachesTheCallback() =
+        runRootTest {
+            show(viewModel())
+            waitForText("to end")
 
             onNodeWithText("finir").performClick()
-            onNodeWithContentDescription("Start a test").performClick()
-            onNodeWithContentDescription("Back").performClick()
             waitForIdle()
 
-            assertThat(events).containsExactly("synonym finir", "test terminer", "back")
+            assertThat(events).containsExactly("synonym finir")
+        }
+
+    @Test
+    fun theTestTapReachesTheCallbackWithTheSlug() =
+        runRootTest {
+            show(viewModel())
+            waitForText("to end")
+
+            onNodeWithContentDescription(string(DsRes.string.test_start)).performClick()
+            waitForIdle()
+
+            assertThat(events).containsExactly("test terminer")
+        }
+
+    @Test
+    fun theBackTapReachesTheCallback() =
+        runRootTest {
+            show(viewModel())
+            waitForText("to end")
+
+            onNodeWithContentDescription(string(DsRes.string.app_bar_back)).performClick()
+            waitForIdle()
+
+            assertThat(events).containsExactly("back")
         }
 
     @Test
@@ -113,8 +152,8 @@ class VerbDetailsRootTest {
 
             runBlocking { database.verbDao().deleteVerbs(listOf("terminer")) }
 
-            waitForText("This verb is no longer available")
-            onNodeWithText("Back to the list").performClick()
+            waitForText(string(Res.string.unavailable_title))
+            onNodeWithText(string(Res.string.unavailable_back_to_list)).performClick()
             assertThat(events).containsExactly("list")
         }
 
@@ -125,10 +164,10 @@ class VerbDetailsRootTest {
             show(viewModel())
             waitForText("to end")
 
-            onNodeWithContentDescription("Add to favourites").performClick()
+            onNodeWithContentDescription(string(DsRes.string.favourite_add)).performClick()
 
             waitForText("Couldn’t update favourites. Try again.")
-            onNodeWithContentDescription("Add to favourites").assertExists()
+            onNodeWithContentDescription(string(DsRes.string.favourite_add)).assertExists()
         }
 
     /** D3: one ViewModel per slug, so the tablet pane follows a new selection. */
@@ -162,7 +201,7 @@ class VerbDetailsRootTest {
 
             waitForText("to finish")
             onAllNodes(hasText("to end")).assertCountEquals(0)
-            onAllNodes(hasContentDescription("Back")).assertCountEquals(0)
+            onAllNodes(hasContentDescription(string(DsRes.string.app_bar_back))).assertCountEquals(0)
         }
 
     private fun record(

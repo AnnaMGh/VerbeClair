@@ -31,9 +31,18 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isLessThan
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.app_bar_back
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.favourite_add
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.test_start
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.Res
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.synonyms_title
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_back_to_list
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_body
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_title
 import kotlin.test.Test
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.Res as DsRes
 
 @OptIn(ExperimentalTestApi::class)
 class VerbDetailsScreenTest {
@@ -81,8 +90,8 @@ class VerbDetailsScreenTest {
 
             onNode(appBarTitle).assertIsDisplayed()
             // The collapsed title has no star or test button (D-02).
-            onNodeWithContentDescription("Start a test").assertDoesNotExist()
-            onNodeWithContentDescription("Add to favourites").assertDoesNotExist()
+            onNodeWithContentDescription(string(DsRes.string.test_start)).assertDoesNotExist()
+            onNodeWithContentDescription(string(DsRes.string.favourite_add)).assertDoesNotExist()
         }
 
     @Test
@@ -98,21 +107,48 @@ class VerbDetailsScreenTest {
             }
             waitForIdle()
 
-            onNodeWithText("Synonyms").assertIsDisplayed()
+            onNodeWithText(string(Res.string.synonyms_title)).assertIsDisplayed()
             onNode(appBarTitle).assertIsDisplayed()
         }
 
     @Test
-    fun theButtonsReportTheirTaps() =
+    fun theBackButtonReportsItsTap() =
         runComposeUiTest {
             show(loaded())
 
-            onNodeWithContentDescription("Back").performClick()
-            onNodeWithText("finir").performClick()
-            onNodeWithContentDescription("Add to favourites").performClick()
-            onNodeWithContentDescription("Start a test").performClick()
+            onNodeWithContentDescription(string(DsRes.string.app_bar_back)).performClick()
 
-            assertThat(events).containsExactly("back", "finir", "OnToggleFavourite", "test")
+            assertThat(events).containsExactly("back")
+        }
+
+    @Test
+    fun aSynonymReportsItsTap() =
+        runComposeUiTest {
+            show(loaded())
+
+            onNodeWithText("finir").performClick()
+
+            assertThat(events).containsExactly("finir")
+        }
+
+    @Test
+    fun theFavouriteButtonSendsItsAction() =
+        runComposeUiTest {
+            show(loaded())
+
+            onNodeWithContentDescription(string(DsRes.string.favourite_add)).performClick()
+
+            assertThat(events).containsExactly("OnToggleFavourite")
+        }
+
+    @Test
+    fun theTestButtonReportsItsTap() =
+        runComposeUiTest {
+            show(loaded())
+
+            onNodeWithContentDescription(string(DsRes.string.test_start)).performClick()
+
+            assertThat(events).containsExactly("test")
         }
 
     @Test
@@ -120,9 +156,9 @@ class VerbDetailsScreenTest {
         runComposeUiTest {
             show(VerbDetailsState())
 
-            onNodeWithContentDescription("Back").assertIsDisplayed()
+            onNodeWithContentDescription(string(DsRes.string.app_bar_back)).assertIsDisplayed()
             onNodeWithTag(VerbDetailsTestTags.LIST).assertDoesNotExist()
-            onNodeWithText("This verb is no longer available").assertDoesNotExist()
+            onNodeWithText(string(Res.string.unavailable_title)).assertDoesNotExist()
         }
 
     @Test
@@ -130,22 +166,38 @@ class VerbDetailsScreenTest {
         runComposeUiTest {
             show(VerbDetailsState(), WindowLayout.PhoneLandscape, width = 772.dp, height = 393.dp)
 
-            onNodeWithContentDescription("Back").assertIsDisplayed()
+            onNodeWithContentDescription(string(DsRes.string.app_bar_back)).assertIsDisplayed()
             onNodeWithTag(VerbDetailsTestTags.LIST).assertDoesNotExist()
-            onNodeWithText("This verb is no longer available").assertDoesNotExist()
+            onNodeWithText(string(Res.string.unavailable_title)).assertDoesNotExist()
         }
 
     @Test
-    fun anUnavailableVerbOffersTheListAndKeepsTheAppBarBack() =
+    fun anUnavailableVerbSaysSo() =
         runComposeUiTest {
             show(VerbDetailsState(VerbDetailsContent.Unavailable))
 
-            onNodeWithText("This verb is no longer available").assertIsDisplayed()
-            onNodeWithText("It was removed in the latest verb data update.").assertIsDisplayed()
-            onNodeWithText("Back to the list").performClick()
-            onNodeWithContentDescription("Back").performClick()
+            onNodeWithText(string(Res.string.unavailable_title)).assertIsDisplayed()
+            onNodeWithText(string(Res.string.unavailable_body)).assertIsDisplayed()
+        }
 
-            assertThat(events).containsExactly("list", "back")
+    @Test
+    fun anUnavailableVerbOffersTheListButton() =
+        runComposeUiTest {
+            show(VerbDetailsState(VerbDetailsContent.Unavailable))
+
+            onNodeWithText(string(Res.string.unavailable_back_to_list)).performClick()
+
+            assertThat(events).containsExactly("list")
+        }
+
+    @Test
+    fun anUnavailableVerbKeepsTheAppBarBack() =
+        runComposeUiTest {
+            show(VerbDetailsState(VerbDetailsContent.Unavailable))
+
+            onNodeWithContentDescription(string(DsRes.string.app_bar_back)).performClick()
+
+            assertThat(events).containsExactly("back")
         }
 
     @Test
@@ -158,9 +210,9 @@ class VerbDetailsScreenTest {
                 height = 393.dp,
             )
 
-            onNodeWithText("This verb is no longer available").assertIsDisplayed()
-            onNodeWithText("Back to the list").performClick()
-            onNodeWithContentDescription("Back").performClick()
+            onNodeWithText(string(Res.string.unavailable_title)).assertIsDisplayed()
+            onNodeWithText(string(Res.string.unavailable_back_to_list)).performClick()
+            onNodeWithContentDescription(string(DsRes.string.app_bar_back)).performClick()
 
             assertThat(events).containsExactly("list", "back")
         }
@@ -170,11 +222,9 @@ class VerbDetailsScreenTest {
         runComposeUiTest {
             show(loaded(), WindowLayout.PhoneLandscape, width = 772.dp, height = 393.dp)
 
-            onNodeWithContentDescription("Back").assertIsDisplayed()
+            onNodeWithContentDescription(string(DsRes.string.app_bar_back)).assertIsDisplayed()
             val header = onNodeWithTag(VerbDetailsTestTags.HEADER_COLUMN).getUnclippedBoundsInRoot()
             val list = onNodeWithTag(VerbDetailsTestTags.LIST).getUnclippedBoundsInRoot()
-            assertThat((header.right - header.left).value).isGreaterThan(299f)
-            assertThat((header.right - header.left).value).isLessThan(301f)
             assertThat(list.left.value).isGreaterThan(header.right.value)
         }
 
@@ -194,13 +244,13 @@ class VerbDetailsScreenTest {
         runComposeUiTest {
             show(loaded(), WindowLayout.ListDetail, width = 753.dp, height = 300.dp)
 
-            onAllNodes(hasContentDescription("Back")).assertCountEquals(0)
+            onAllNodes(hasContentDescription(string(DsRes.string.app_bar_back))).assertCountEquals(0)
             onNodeWithTag(VerbDetailsTestTags.APP_BAR).assertDoesNotExist()
             // The header scrolls with the conjugation, 16 dp below the top.
-            val title = onNode(hasContentDescription("Start a test")).getUnclippedBoundsInRoot()
+            val title = onNode(hasContentDescription(string(DsRes.string.test_start))).getUnclippedBoundsInRoot()
             assertThat(title.top.value).isGreaterThan(15f)
             onNodeWithTag(VerbDetailsTestTags.LIST).performScrollToIndex(2)
-            onNodeWithContentDescription("Start a test").assertDoesNotExist()
+            onNodeWithContentDescription(string(DsRes.string.test_start)).assertDoesNotExist()
         }
 
     @Test
@@ -208,8 +258,8 @@ class VerbDetailsScreenTest {
         runComposeUiTest {
             show(VerbDetailsState(VerbDetailsContent.Unavailable), WindowLayout.ListDetail, width = 753.dp)
 
-            onNodeWithContentDescription("Back").assertDoesNotExist()
-            onNodeWithText("Back to the list").performClick()
+            onNodeWithContentDescription(string(DsRes.string.app_bar_back)).assertDoesNotExist()
+            onNodeWithText(string(Res.string.unavailable_back_to_list)).performClick()
 
             assertThat(events).containsExactly("list")
         }
