@@ -1,8 +1,13 @@
 package com.vamvisions.verbeclair.feature.verblist.presentation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
@@ -15,6 +20,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import assertk.assertThat
+import assertk.assertions.containsExactly
 import com.vamvisions.verbeclair.core.database.verb.VerbDatabase
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
@@ -44,6 +52,7 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = {},
                         onTestClick = {},
+                        gridState = rememberLazyGridState(),
                         viewModel = viewModel,
                         layout = WindowLayout.Compact,
                     )
@@ -60,6 +69,18 @@ class VerbListRootTest {
         }
 
     @Test
+    fun theVerbListEmptyDetailScreenShowsWhileNoVerbIsOpen() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme {
+                    VerbListEmptyDetailRoot(onVerbClick = {}, viewModel = viewModel)
+                }
+            }
+
+            onNodeWithTag(VerbListTestTags.DETAIL_PANE).assertExists()
+        }
+
+    @Test
     fun aFailedFavouriteChangeShowsTheSnackbar() =
         runComposeUiTest {
             val failing = FakeFavouritesRepository(failing = true)
@@ -68,6 +89,7 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = {},
                         onTestClick = {},
+                        gridState = rememberLazyGridState(),
                         viewModel = verbListViewModel(database, failing),
                         layout = WindowLayout.Compact,
                     )
@@ -92,21 +114,46 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = { opened += it },
                         onTestClick = { tested += it },
+                        gridState = rememberLazyGridState(),
                         viewModel = viewModel,
                         layout = WindowLayout.ListDetail,
                     )
                 }
             }
             waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isNotEmpty() }
-            onNodeWithTag(VerbListTestTags.DETAIL_PANE).assertExists()
 
             // The first steps card and the top 10 panel also show "être"; the tap goes to the cell in the list.
             val etreCell = hasText("être") and hasAnyAncestor(hasTestTag(VerbListTestTags.GRID))
             onNode(etreCell).performClick()
             onNode(hasContentDescription("Start a test") and hasAnyAncestor(etreCell)).performClick()
 
+            // The caller decides what opening a verb means in this layout; the list only reports it.
             assertEquals(listOf("etre"), opened)
             assertEquals(listOf("etre"), tested)
+        }
+
+    @Test
+    fun tappingACellOutsideListDetailOpensItsDetails() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            setContent {
+                VerbeClairTheme {
+                    VerbListRoot(
+                        onVerbClick = { opened += it },
+                        onTestClick = {},
+                        gridState = rememberLazyGridState(),
+                        viewModel = viewModel,
+                        layout = WindowLayout.Compact,
+                    )
+                }
+            }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isNotEmpty() }
+
+            // The first steps card also shows "être"; the tap goes to the cell in the list.
+            onNode(hasText("être") and hasAnyAncestor(hasTestTag(VerbListTestTags.GRID))).performClick()
+
+            waitForIdle()
+            assertThat(opened).containsExactly("etre")
         }
 
     @Test
@@ -119,6 +166,7 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = { opened += it },
                         onTestClick = { tested += it },
+                        gridState = rememberLazyGridState(),
                         viewModel = viewModel,
                         layout = WindowLayout.Compact,
                     )
@@ -143,7 +191,13 @@ class VerbListRootTest {
             var layout by mutableStateOf(WindowLayout.Compact)
             setContent {
                 VerbeClairTheme {
-                    VerbListRoot(onVerbClick = {}, onTestClick = {}, viewModel = viewModel, layout = layout)
+                    VerbListRoot(
+                        onVerbClick = {},
+                        onTestClick = {},
+                        gridState = rememberLazyGridState(),
+                        viewModel = viewModel,
+                        layout = layout,
+                    )
                 }
             }
             waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("verb00")).fetchSemanticsNodes().isNotEmpty() }

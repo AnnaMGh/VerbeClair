@@ -52,14 +52,24 @@ class FirstStepsLanguageTest {
             CompositionLocalProvider(LocalConfiguration provides configuration) {
                 VerbeClairTheme {
                     Box(Modifier.requiredSize(754.dp, 1150.dp)) {
-                        VerbListScreen(
-                            state = state,
-                            verbs = previewItems(PreviewData.tablet),
-                            layout = layout,
-                            onAction = {},
-                            onVerbClick = {},
-                            onTestClick = {},
-                        )
+                        if (layout == WindowLayout.ListDetail) {
+                            TabletVerbListScreen(
+                                state = state,
+                                verbs = previewItems(PreviewData.tablet),
+                                onAction = {},
+                                onVerbClick = {},
+                                onTestClick = {},
+                            )
+                        } else {
+                            VerbListScreen(
+                                state = state,
+                                verbs = previewItems(PreviewData.tablet),
+                                layout = layout,
+                                onAction = {},
+                                onVerbClick = {},
+                                onTestClick = {},
+                            )
+                        }
                     }
                 }
             }

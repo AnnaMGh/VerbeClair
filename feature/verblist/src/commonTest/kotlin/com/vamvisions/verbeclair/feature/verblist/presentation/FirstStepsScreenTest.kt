@@ -50,12 +50,14 @@ class FirstStepsScreenTest {
 
     /** The screen state, kept here like the ViewModel does, so a tap changes the right pane and a test can clear it. */
     private var current by mutableStateOf(VerbListState())
+    private var selectedSlug by mutableStateOf<String?>(null)
 
     private fun ComposeUiTest.show(
         state: VerbListState,
         layout: WindowLayout = WindowLayout.Compact,
         rows: List<VerbListRowUi>? = PreviewData.default,
         fontScale: Float = 1f,
+        selected: String? = null,
     ) {
         val (width, height) =
             when (layout) {
@@ -64,26 +66,33 @@ class FirstStepsScreenTest {
                 else -> 754.dp to 1150.dp
             }
         current = state
+        selectedSlug = selected
         setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 VerbeClairTheme {
+                    val verbs = if (rows == null) previewLoadingItems() else previewItems(rows)
                     Box(Modifier.requiredSize(width, height)) {
-                        VerbListScreen(
-                            state = current,
-                            verbs = if (rows == null) previewLoadingItems() else previewItems(rows),
-                            layout = layout,
-                            onAction = { action ->
-                                actions += action
-                                when (action) {
-                                    is VerbListAction.OnSelectVerb -> current = current.copy(selectedSlug = action.slug)
-                                    VerbListAction.OnClearSelection -> current = current.copy(selectedSlug = null)
-                                    else -> Unit
-                                }
-                            },
-                            onVerbClick = { opened += it },
-                            onTestClick = { tested += it },
-                        )
+                        if (layout == WindowLayout.ListDetail) {
+                            // In list–detail a verb is opened by selecting it, as the app does.
+                            TabletVerbListScreen(
+                                state = current,
+                                verbs = verbs,
+                                onAction = { action -> actions += action },
+                                onVerbClick = { selectedSlug = it },
+                                onTestClick = { tested += it },
+                                selectedSlug = selectedSlug,
+                            )
+                        } else {
+                            VerbListScreen(
+                                state = current,
+                                verbs = verbs,
+                                layout = layout,
+                                onAction = { action -> actions += action },
+                                onVerbClick = { opened += it },
+                                onTestClick = { tested += it },
+                            )
+                        }
                     }
                 }
             }
@@ -245,14 +254,15 @@ class FirstStepsScreenTest {
         }
 
     @Test
-    fun tappingAPanelVerbSelectsItAndOpensItsDetails() =
+    fun tappingAPanelVerbSelectsItForThePane() =
         runComposeUiTest {
             show(tabletShown, layout = WindowLayout.ListDetail, rows = PreviewData.tablet)
 
             onNode(hasTestTag(FirstStepsTestTags.panelVerb("aller"))).performClick()
 
-            assertThat(opened).isEqualTo(listOf("aller"))
-            assertThat(actions).isEqualTo(listOf<VerbListAction>(VerbListAction.OnSelectVerb("aller")))
+            // In list–detail the selection is the open verb; navigation is not reported.
+            assertThat(opened).isEqualTo(emptyList<String>())
+            assertThat(selectedSlug).isEqualTo("aller")
             onNode(hasTestTag(FirstStepsTestTags.PANEL)).assertDoesNotExist()
             onNodeWithText("Choose a verb to see its conjugation").assertExists()
         }
@@ -271,10 +281,10 @@ class FirstStepsScreenTest {
     @Test
     fun clearingTheSelectionBringsThePanelBack() =
         runComposeUiTest {
-            show(tabletShown.copy(selectedSlug = "terminer"), layout = WindowLayout.ListDetail, rows = PreviewData.tablet)
+            show(tabletShown, layout = WindowLayout.ListDetail, rows = PreviewData.tablet, selected = "terminer")
             onNode(hasTestTag(FirstStepsTestTags.PANEL)).assertDoesNotExist()
 
-            runOnIdle { current = current.copy(selectedSlug = null) }
+            runOnIdle { selectedSlug = null }
 
             onNode(hasTestTag(FirstStepsTestTags.PANEL)).assertExists()
         }
