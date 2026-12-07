@@ -63,5 +63,5 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
       and dark (speaker icons excepted); the result goes in the PR description
 - [x] 6.3 Check that a conjugation row is read as one text with TalkBack and that details open in under 300 ms; the
       measurements go in the PR description
-- [ ] 6.4 Done gate: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./gradlew build` from the root and
+- [x] 6.4 Done gate: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./gradlew build` from the root and
       `ANDROID_SERIAL=emulator-5574 ./gradlew connectedAndroidDeviceTest` both pass
