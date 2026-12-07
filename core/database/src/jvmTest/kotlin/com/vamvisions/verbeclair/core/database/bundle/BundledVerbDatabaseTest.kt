@@ -6,6 +6,9 @@ import androidx.room.useReaderConnection
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import assertk.assertThat
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
 import com.vamvisions.verbeclair.core.database.dataset.BundledFiles
 import com.vamvisions.verbeclair.core.database.dataset.BundledMetadata
 import com.vamvisions.verbeclair.core.database.dataset.DatasetJson
@@ -14,13 +17,19 @@ import com.vamvisions.verbeclair.core.database.verb.BUNDLE_BUILD
 import com.vamvisions.verbeclair.core.database.verb.VERB_SCHEMA_VERSION
 import com.vamvisions.verbeclair.core.database.verb.VerbDatabase
 import com.vamvisions.verbeclair.core.database.verb.entity.MetadataKeys
+import com.vamvisions.verbeclair.core.database.verb.toDetails
+import com.vamvisions.verbeclair.core.database.verb.toEntities
+import com.vamvisions.verbeclair.core.database.verb.toRecord
+import com.vamvisions.verbeclair.core.domain.verb.formText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.util.zip.GZIPInputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 /** Checks the output of `buildBundledVerbDatabase` (design D3), which Gradle runs before this test. */
 class BundledVerbDatabaseTest {
@@ -60,6 +69,19 @@ class BundledVerbDatabaseTest {
             } finally {
                 database.close()
             }
+        }
+
+    /** Every form the app can show, read and written as the app does it (design D1, D2). */
+    @Test
+    fun everyFormOfTheDatasetIsWrittenCleanly() =
+        runTest(timeout = 5.minutes) {
+            val slugs = bundledStrings("SELECT slug FROM verbs")
+            val storedForms = bundledStrings("SELECT COUNT(*) FROM forms").single().toInt()
+
+            val written = writeEveryForm(slugs)
+
+            assertThat(written.filterNot { (_, text) -> text.isClean() }.take(BAD_ROWS_SHOWN)).isEmpty()
+            assertThat(written.size).isEqualTo(storedForms)
         }
 
     @Test
@@ -112,6 +134,40 @@ class BundledVerbDatabaseTest {
         assertEquals("https://creativecommons.org/licenses/by-sa/4.0/", metadata.datasetLicenseUrl)
     }
 
+    /** Each form of [slugs] as "slug mood" to its written text. */
+    private suspend fun writeEveryForm(slugs: List<String>): List<Pair<String, String>> {
+        val database =
+            Room
+                .databaseBuilder<VerbDatabase>(name = databaseFile.absolutePath)
+                .setDriver(BundledSQLiteDriver())
+                .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+                .setQueryCoroutineContext(Dispatchers.IO)
+                .build()
+
+        return try {
+            slugs.flatMap { database.writtenForms(it) }
+        } finally {
+            database.close()
+        }
+    }
+
+    private suspend fun VerbDatabase.writtenForms(slug: String): List<Pair<String, String>> {
+        val rows = requireNotNull(verbDao().observeVerbWithRows(slug).first()) { "$slug is not stored" }
+
+        return rows.toEntities().toRecord().toDetails().moods.flatMap { mood ->
+            mood.tenses.flatMap { it.forms }.map { "$slug ${mood.code}" to formText(it, mood).text }
+        }
+    }
+
+    private fun String.isClean() = isNotBlank() && this == trim() && "  " !in this && "' " !in this && "’ " !in this
+
+    private fun bundledStrings(query: String): List<String> =
+        BundledSQLiteDriver().open(databaseFile.absolutePath).use { connection ->
+            connection.prepare(query).use { statement ->
+                buildList { while (statement.step()) add(statement.getText(0)) }
+            }
+        }
+
     private fun SQLiteConnection.identityHash(): String =
         prepare(IDENTITY_HASH_QUERY).use {
             it.step()
@@ -119,6 +175,7 @@ class BundledVerbDatabaseTest {
         }
 
     private companion object {
+        const val BAD_ROWS_SHOWN = 20
         const val IDENTITY_HASH_QUERY = "SELECT identity_hash FROM room_master_table"
     }
 }

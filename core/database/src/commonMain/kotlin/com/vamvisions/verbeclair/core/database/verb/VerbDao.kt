@@ -48,6 +48,14 @@ interface VerbDao {
     @Query("SELECT * FROM form_search WHERE slug = :slug ORDER BY display_order")
     suspend fun formSearch(slug: String): List<FormSearchEntity>
 
+    /**
+     * One verb with every row that *Get verb details* needs, again after a change to any of the tables it reads,
+     * read in one transaction so a [replace] is never seen half done; null when the verb is not stored.
+     */
+    @Transaction
+    @Query("SELECT * FROM verbs WHERE slug = :slug")
+    fun observeVerbWithRows(slug: String): Flow<VerbWithRows?>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertVerbs(verbs: List<VerbEntity>)
 

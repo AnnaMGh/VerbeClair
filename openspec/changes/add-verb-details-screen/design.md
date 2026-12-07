@@ -23,10 +23,12 @@ verb is open" per layout.
 styles and uses the plain string for accessibility. Alternative: build `AnnotatedString` in the feature. Rejected: the
 rules would need Compose to test and could not be reused. Spec: *Form text*, *Agreement variants*.
 
-**D2. Observed read.** `VerbCatalog.observeVerb(slug)` is a `Flow` of a typed result holding the details or nothing.
-It is driven by an observed query on the verb row, and each emission loads all rows in one transaction, so a replace is
-never seen half done. No `distinctUntilChanged` on the verb row alone, which would drop child-only changes. A failure
-is caught and emitted as `DataError.Local`; confirm the shape against the Konsist repository rule.
+**D2. Observed read.** `VerbCatalog.observeVerb(slug)` is a `Flow<VerbDetails?>`: the details, or null when the verb
+is not stored. It is one Room `@Transaction` query returning the verb with its forms, translation and synonyms as
+`@Relation` fields, so Room watches every table it reads and a replace is never seen half done. The relation rows come
+back in no set order, so the mapper restores the display order. A read failure ends the flow with its exception and the
+ViewModel handles it once with `catch` (Unavailable state); wrapping each emission in a `Result` would give two failure
+channels and break `catch` and `retry`.
 
 **D3. New `:feature:verbdetails`,** with the same structure as `:feature:verblist` (State, Action, Event, ViewModel,
 Root, Screen, Koin module). The ViewModel takes the slug and is keyed by it. It combines `observeVerb`, favourite slugs

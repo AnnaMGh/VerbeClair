@@ -14,6 +14,12 @@ interface VerbCatalog {
     /** The [limit] most frequent verbs that are not reflexive, most frequent first (OB-1). */
     suspend fun topVerbs(limit: Int): List<VerbListItem>
 
+    /**
+     * The verb [slug] with its full conjugation, again after every change of it; null while it is not
+     * stored. A read failure ends the flow with its exception, for the collector to handle once.
+     */
+    fun observeVerb(slug: String): Flow<VerbDetails?>
+
     /** The subset of [slugs] that exist in the local verb database. */
     fun existingSlugs(slugs: Set<String>): Flow<Set<String>>
 }

@@ -6,12 +6,16 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import com.vamvisions.verbeclair.core.database.verb.VerbDatabase
 import com.vamvisions.verbeclair.core.database.verb.VerbRow
+import com.vamvisions.verbeclair.core.database.verb.toDetails
+import com.vamvisions.verbeclair.core.database.verb.toEntities
+import com.vamvisions.verbeclair.core.database.verb.toRecord
 import com.vamvisions.verbeclair.core.domain.verb.Auxiliary
 import com.vamvisions.verbeclair.core.domain.verb.ListChoices
 import com.vamvisions.verbeclair.core.domain.verb.ListFilters
 import com.vamvisions.verbeclair.core.domain.verb.ListQuery
 import com.vamvisions.verbeclair.core.domain.verb.SortOrder
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
+import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
 import com.vamvisions.verbeclair.core.domain.verb.VerbGroup
 import com.vamvisions.verbeclair.core.domain.verb.VerbListItem
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +53,10 @@ class RoomVerbCatalog(private val database: suspend () -> VerbDatabase) : VerbCa
             )
         return database().verbDao().list(ListQueryBuilder.build(query, limit)).map { it.toListItem() }
     }
+
+    override fun observeVerb(slug: String): Flow<VerbDetails?> =
+        flow { emitAll(database().verbDao().observeVerbWithRows(slug)) }
+            .map { rows -> rows?.toEntities()?.toRecord()?.toDetails() }
 
     override fun isEmpty(): Flow<Boolean> = flow { emitAll(database().verbDao().observeIsEmpty()) }
 
