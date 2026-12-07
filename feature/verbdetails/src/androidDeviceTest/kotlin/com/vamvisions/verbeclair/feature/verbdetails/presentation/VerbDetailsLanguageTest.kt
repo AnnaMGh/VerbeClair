@@ -33,7 +33,7 @@ class VerbDetailsLanguageTest {
         try {
             val catalog = FakeDetailsCatalog().apply { emit(verb) }
             val viewModel =
-                VerbDetailsViewModel("terminer", catalog, FakeFavouritesRepository(), FakeTestScoreRepository())
+                VerbDetailsViewModel(catalog, FakeFavouritesRepository(), FakeTestScoreRepository())
             runAndroidComposeUiTest<ComponentActivity> {
                 // Set once the activity is up: launching it resets the default locale to the device's.
                 val locale = Locale.forLanguageTag(language)

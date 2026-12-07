@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
@@ -19,7 +21,7 @@ import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import com.vamvisions.verbeclair.core.presentation.window.currentWindowLayout
 import com.vamvisions.verbeclair.feature.verblist.presentation.VerbListPreviewContent
-import com.vamvisions.verbeclair.feature.verblist.presentation.VerbListRoot
+import kotlinx.coroutines.launch
 
 /** Test tags of the shell's navigation, for UI tests. */
 object AppShellTestTags {
@@ -41,22 +43,25 @@ object AppShellTestTags {
 fun AppShell(
     modifier: Modifier = Modifier,
     layout: WindowLayout = currentWindowLayout(),
+    navigator: ThreePaneScaffoldNavigator<String> = rememberVerbsNavigator(layout),
     content: @Composable (Modifier) -> Unit = { contentModifier ->
-        VerbListRoot(
-            onVerbClick = {},
-            onTestClick = {},
-            gridState = rememberLazyGridState(),
-            modifier = contentModifier,
-            layout = layout,
-        )
+        VerbsPanes(navigator = navigator, layout = layout, modifier = contentModifier)
     },
 ) {
+    val scope = rememberCoroutineScope()
+    // Verbs is the only destination built; selecting it again returns to the list (NV-2). The tablet has no
+    // details screen above the list, so there it does nothing.
+    val onSelect: (TopLevelDestination) -> Unit = { destination ->
+        if (destination == TopLevelDestination.Verbs && layout != WindowLayout.ListDetail) {
+            scope.launch { navigator.backToList() }
+        }
+    }
     val spacing = VerbeClairTheme.spacing
     Row(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (layout != WindowLayout.Compact) {
             VerbeClairNavigationRail(
                 selected = TopLevelDestination.Verbs,
-                onSelect = {},
+                onSelect = onSelect,
                 modifier = Modifier.testTag(AppShellTestTags.RAIL),
                 // Figma PL-01 (87:9534) has 16 dp above the items; TP-01 / TL-01 (88:759) 24 dp.
                 contentPadding =
@@ -71,7 +76,7 @@ fun AppShell(
             if (layout == WindowLayout.Compact) {
                 VerbeClairBottomBar(
                     selected = TopLevelDestination.Verbs,
-                    onSelect = {},
+                    onSelect = onSelect,
                     modifier = Modifier.testTag(AppShellTestTags.BOTTOM_BAR),
                 )
             }

@@ -6,6 +6,8 @@ data class VerbDetailsState(
     val isFavourite: Boolean = false,
     /** The last test score, in percent; null while the verb was never tested (D-15). */
     val score: Int? = null,
+    /** The verb this state is for; null until the ViewModel was told which verb to open. */
+    val slug: String? = null,
 )
 
 /** What the screen has to show. */

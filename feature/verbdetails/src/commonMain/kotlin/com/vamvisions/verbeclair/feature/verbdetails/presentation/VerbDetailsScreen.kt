@@ -27,6 +27,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,7 +65,6 @@ import com.vamvisions.verbeclair.feature.verbdetails.presentation.components.Scr
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.components.VerbHeader
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 import com.vamvisions.verbeclair.core.presentation.generated.resources.Res as CoreRes
 
 // Figma PL-02 (87:9840): the header column of phone landscape.
@@ -78,9 +78,9 @@ private const val ALLER_SCROLLED_ITEM = 3
 private val NoInsets = WindowInsets(0, 0, 0, 0)
 
 /**
- * Screen 2 for the verb [slug], wired to its ViewModel (design D3), which is keyed by the slug so a new slug in the
- * same place gets its own. The scroll states start over for another slug and are saved across recreation. A failed
- * favourite change is shown as a snackbar; the other callbacks are the caller's navigation.
+ * Screen 2 for the verb [slug], wired to its ViewModel (design D3), which is told the new slug when it changes. The
+ * scroll states start over for another slug and are saved across recreation. A failed favourite change is shown as a
+ * snackbar; the other callbacks are the caller's navigation.
  */
 @Composable
 fun VerbDetailsRoot(
@@ -91,13 +91,16 @@ fun VerbDetailsRoot(
     onTestClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     layout: WindowLayout = currentWindowLayout(),
-    viewModel: VerbDetailsViewModel = koinViewModel(key = slug) { parametersOf(slug) },
+    viewModel: VerbDetailsViewModel = koinViewModel(),
     appLanguage: String = Locale.current.language,
     listState: LazyListState = rememberSaveable(slug, saver = LazyListState.Saver) { LazyListState() },
     headerScrollState: ScrollState = rememberSaveable(slug, saver = ScrollState.Saver) { ScrollState(initial = 0) },
     scrollAnchor: ScrollAnchorHolder = remember(slug) { ScrollAnchorHolder() },
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(slug) { viewModel.onAction(VerbDetailsAction.OnOpenVerb(slug)) }
+    val viewModelState by viewModel.state.collectAsStateWithLifecycle()
+    // Until the ViewModel follows the new slug, the previous verb must not show: it is Loading, as for a first open.
+    val state = if (viewModelState.slug == slug) viewModelState else VerbDetailsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val favouriteFailedMessage = stringResource(CoreRes.string.favourite_update_failed)
