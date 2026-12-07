@@ -15,6 +15,9 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * collection to the lifecycle and drops nothing on the way. A bare
  * `LaunchedEffect` + `collect` keeps collecting while the screen is in the
  * background and delivers events no one is there to see.
+ *
+ * A flow built with `snapshotFlow` follows Compose state, such as a scroll position, and has no events to drop, so
+ * collecting it inside the effect is the usual way to react to that state and is not reported.
  */
 class ObserveAsEventsRequired(config: Config) :
     Rule(
@@ -28,7 +31,7 @@ class ObserveAsEventsRequired(config: Config) :
         val collects =
             expression.lambdaArguments
                 .flatMap { it.collectDescendantsOfType<KtDotQualifiedExpression>() }
-                .any { it.selectorExpression?.let(::isCollectCall) == true }
+                .any { it.selectorExpression?.let(::isCollectCall) == true && !it.isFlowOfComposeState() }
         if (!collects) return
 
         report(
@@ -40,11 +43,19 @@ class ObserveAsEventsRequired(config: Config) :
         )
     }
 
+    /** True when the flow being collected starts from `snapshotFlow { }`, however many operators follow it. */
+    private fun KtDotQualifiedExpression.isFlowOfComposeState(): Boolean {
+        var receiver = receiverExpression
+        while (receiver is KtDotQualifiedExpression) receiver = receiver.receiverExpression
+        return (receiver as? KtCallExpression)?.calleeExpression?.text == SNAPSHOT_FLOW
+    }
+
     private fun isCollectCall(selector: org.jetbrains.kotlin.psi.KtExpression): Boolean =
         (selector as? KtCallExpression)?.calleeExpression?.text in COLLECT_FUNCTIONS
 
     private companion object {
         const val LAUNCHED_EFFECT = "LaunchedEffect"
+        const val SNAPSHOT_FLOW = "snapshotFlow"
         val COLLECT_FUNCTIONS = setOf("collect", "collectLatest")
     }
 }

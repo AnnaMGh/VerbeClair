@@ -111,6 +111,29 @@ class RegressionGuardTest {
         }
 
         @Test
+        fun `does not report a collect of snapshotFlow`() {
+            assertThat(
+                rule.lint("@Composable fun List() { LaunchedEffect(Unit) { snapshotFlow { state.index }.collect { save(it) } } }"),
+            ).isEmpty()
+        }
+
+        @Test
+        fun `does not report a collect of snapshotFlow with operators`() {
+            val code =
+                "@Composable fun List() { LaunchedEffect(Unit) { " +
+                    "snapshotFlow { state.index }.distinctUntilChanged().collectLatest { save(it) } } }"
+            assertThat(rule.lint(code)).isEmpty()
+        }
+
+        @Test
+        fun `still reports an event flow collected next to a snapshotFlow`() {
+            val code =
+                "@Composable fun Root() { LaunchedEffect(Unit) { " +
+                    "snapshotFlow { state.index }.collect { save(it) }; viewModel.events.collect { handle(it) } } }"
+            assertThat(rule.lint(code)).hasSize(1)
+        }
+
+        @Test
         fun `does not report ObserveAsEvents`() {
             assertThat(
                 rule.lint("@Composable fun Root() { ObserveAsEvents(viewModel.events) { handle(it) } }"),
