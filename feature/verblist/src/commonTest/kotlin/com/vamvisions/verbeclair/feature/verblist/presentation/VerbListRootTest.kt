@@ -277,4 +277,3 @@ class VerbListRootTest {
             waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isEmpty() }
         }
 }
-

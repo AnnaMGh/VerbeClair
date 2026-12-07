@@ -60,4 +60,3 @@ class DetailScrollStatesTest {
         assertThat(states.anchor("terminer")).isSameInstanceAs(states.anchor("terminer"))
     }
 }
-
