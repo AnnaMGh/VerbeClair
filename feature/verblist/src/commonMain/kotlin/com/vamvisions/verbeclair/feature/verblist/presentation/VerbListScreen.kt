@@ -429,7 +429,7 @@ private fun ListContent(
                 modifier = Modifier.fillMaxSize().testTag(VerbListTestTags.GRID),
                 contentPadding = PaddingValues(bottom = bottomPadding),
             ) {
-                if (showFirstSteps) firstStepsItem(columns, onAction)
+                if (showFirstSteps) firstStepsItem(columns, onAction, onTestClick)
                 verbRows(verbs, columns, selectedSlug, skeletonDelay, onAction, onCellClick, onTestClick)
             }
         }
@@ -440,11 +440,16 @@ private fun ListContent(
  * The first steps card: a full-span item before the paged rows (design D1), so it spans both columns on phone
  * landscape and scrolls away with the list. Its actions are centred on phone landscape (Figma PL-07).
  */
-private fun LazyGridScope.firstStepsItem(columns: Int, onAction: (VerbListAction) -> Unit) {
+private fun LazyGridScope.firstStepsItem(
+    columns: Int,
+    onAction: (VerbListAction) -> Unit,
+    onTestClick: (String) -> Unit,
+) {
     item(key = FIRST_STEPS_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = ROW_FIRST_STEPS) {
         FirstStepsCardItem(
             alignment = if (columns > 1) CardActionsAlignment.Center else CardActionsAlignment.Start,
             onAction = onAction,
+            onTestClick = onTestClick,
         )
     }
 }

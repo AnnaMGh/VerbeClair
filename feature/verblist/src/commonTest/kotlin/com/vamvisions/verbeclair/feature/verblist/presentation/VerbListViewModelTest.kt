@@ -2,6 +2,9 @@ package com.vamvisions.verbeclair.feature.verblist.presentation
 
 import androidx.paging.testing.asSnapshot
 import app.cash.turbine.test
+import com.vamvisions.verbeclair.core.domain.favourite.FavouritesRepository
+import com.vamvisions.verbeclair.core.domain.preferences.FirstStepsPreferences
+import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
 import com.vamvisions.verbeclair.core.domain.verb.Auxiliary
 import com.vamvisions.verbeclair.core.domain.verb.AuxiliaryFilter
 import com.vamvisions.verbeclair.core.domain.verb.GroupBy
@@ -48,7 +51,17 @@ class VerbListViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = VerbListViewModel(catalog, favourites, scores, preferences, sync, firstSteps)
+    /** The initial loads start when the state is collected, so the tests collect it as the screen does. */
+    private fun TestScope.viewModel(
+        favouritesRepository: FavouritesRepository = favourites,
+        scoreRepository: TestScoreRepository = scores,
+        firstStepsPreferences: FirstStepsPreferences = firstSteps,
+    ): VerbListViewModel {
+        val viewModel =
+            VerbListViewModel(catalog, favouritesRepository, scoreRepository, preferences, sync, firstStepsPreferences)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+        return viewModel
+    }
 
     /** Collects the rows as the screen does, so the list query runs. */
     private fun TestScope.collectRows(viewModel: VerbListViewModel) {
@@ -403,7 +416,7 @@ class VerbListViewModelTest {
     fun firstStepsWaitForTheClosedFlagEvenWhenTheAttemptsHaveLoaded() =
         runTest {
             val slowFirstSteps = FakeFirstStepsPreferences(loaded = false)
-            val viewModel = VerbListViewModel(catalog, favourites, scores, preferences, sync, slowFirstSteps)
+            val viewModel = viewModel(firstStepsPreferences = slowFirstSteps)
             advanceUntilIdle()
             assertFalse(viewModel.state.value.showFirstSteps)
 
@@ -416,7 +429,7 @@ class VerbListViewModelTest {
     fun firstStepsWaitForTheAttemptsEvenWhenTheClosedFlagHasLoaded() =
         runTest {
             val slowScores = FakeTestScoreRepository(loaded = false)
-            val viewModel = VerbListViewModel(catalog, favourites, slowScores, preferences, sync, firstSteps)
+            val viewModel = viewModel(scoreRepository = slowScores)
             advanceUntilIdle()
             assertFalse(viewModel.state.value.showFirstSteps)
 
@@ -535,19 +548,6 @@ class VerbListViewModelTest {
 
             assertTrue(firstSteps.storedClosed.value)
             assertFalse(viewModel.state.value.showFirstSteps)
-        }
-
-    @Test
-    fun testEtreRaisesTheTestSetupEventForEtre() =
-        runTest {
-            val viewModel = viewModel()
-            advanceUntilIdle()
-
-            viewModel.events.test {
-                viewModel.onAction(VerbListAction.OnFirstStepsTestEtre)
-                assertEquals(VerbListEvent.OpenTestSetup("etre"), awaitItem())
-            }
-            assertNull(viewModel.state.value.selectedSlug)
         }
 
     @Test

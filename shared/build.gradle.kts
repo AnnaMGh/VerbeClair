@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
     id("verbeclair.ktlint")
     id("verbeclair.detekt")
     id("verbeclair.jacoco")
@@ -67,7 +68,8 @@ kotlin {
             implementation(projects.core.data)
             implementation(projects.core.presentation)
             implementation(projects.feature.verblist)
-            implementation(libs.koin.core)
+            implementation(projects.feature.verbdetails)
+            implementation(libs.bundles.koin.compose)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
@@ -76,6 +78,7 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+            implementation(libs.navigation.compose)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

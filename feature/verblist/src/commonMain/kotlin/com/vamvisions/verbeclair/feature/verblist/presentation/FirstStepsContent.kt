@@ -30,6 +30,9 @@ import org.jetbrains.compose.resources.stringResource
 // Figma TP-07 (195:18534): the top 10 rows are 14 dp above and below the infinitive.
 private val PanelRowPadding = 14.dp
 
+/** The verb the first steps card tests (OB-1), checked in the bundled dataset. */
+private const val FIRST_STEPS_TEST_SLUG = "etre"
+
 /** Test tags of the first steps card and the top 10 panel, for UI tests. */
 object FirstStepsTestTags {
 
@@ -47,6 +50,7 @@ object FirstStepsTestTags {
 internal fun FirstStepsCardItem(
     alignment: CardActionsAlignment,
     onAction: (VerbListAction) -> Unit,
+    onTestClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = VerbeClairTheme.spacing
@@ -56,7 +60,7 @@ internal fun FirstStepsCardItem(
         primaryLabel = stringResource(Res.string.first_steps_test_etre),
         secondaryLabel = stringResource(Res.string.first_steps_most_common),
         closeLabel = stringResource(Res.string.first_steps_close),
-        onPrimaryClick = { onAction(VerbListAction.OnFirstStepsTestEtre) },
+        onPrimaryClick = { onTestClick(FIRST_STEPS_TEST_SLUG) },
         onSecondaryClick = { onAction(VerbListAction.OnFirstStepsMostCommon) },
         onCloseClick = { onAction(VerbListAction.OnFirstStepsClose) },
         modifier =

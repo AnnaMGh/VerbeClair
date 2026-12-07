@@ -43,6 +43,7 @@ import kotlin.test.Test
 class FirstStepsScreenTest {
     private val actions = mutableListOf<VerbListAction>()
     private val opened = mutableListOf<String>()
+    private val tested = mutableListOf<String>()
 
     private val shown = VerbListState(favouritesCount = 12, firstStepsClosed = false, hasAnyAttempt = false)
     private val tabletShown = shown.copy(topVerbs = PreviewData.topVerbs)
@@ -81,7 +82,7 @@ class FirstStepsScreenTest {
                                 }
                             },
                             onVerbClick = { opened += it },
-                            onTestClick = {},
+                            onTestClick = { tested += it },
                         )
                     }
                 }
@@ -109,7 +110,7 @@ class FirstStepsScreenTest {
         }
 
     @Test
-    fun theButtonsAndTheCloseButtonSendTheirActions() =
+    fun theButtonsAndTheCloseButtonSendTheirActionsAndTestEtreOpensItsSetup() =
         runComposeUiTest {
             show(shown)
 
@@ -119,11 +120,11 @@ class FirstStepsScreenTest {
 
             assertThat(actions).isEqualTo(
                 listOf(
-                    VerbListAction.OnFirstStepsTestEtre,
                     VerbListAction.OnFirstStepsMostCommon,
                     VerbListAction.OnFirstStepsClose,
                 ),
             )
+            assertThat(tested).isEqualTo(listOf("etre"))
             assertThat(opened).isEmpty()
         }
 

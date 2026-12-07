@@ -27,6 +27,7 @@ internal val MODULE_PACKAGE_ROOTS =
         "core/data" to "com.vamvisions.verbeclair.core.data",
         "core/presentation" to "com.vamvisions.verbeclair.core.presentation",
         "feature/verblist" to "com.vamvisions.verbeclair.feature.verblist",
+        "feature/verbdetails" to "com.vamvisions.verbeclair.feature.verbdetails",
     )
 
 /**
