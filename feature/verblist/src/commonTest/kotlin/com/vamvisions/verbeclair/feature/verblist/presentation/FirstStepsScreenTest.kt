@@ -71,18 +71,28 @@ class FirstStepsScreenTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 VerbeClairTheme {
+                    val verbs = if (rows == null) previewLoadingItems() else previewItems(rows)
                     Box(Modifier.requiredSize(width, height)) {
-                        VerbListScreen(
-                            state = current,
-                            verbs = if (rows == null) previewLoadingItems() else previewItems(rows),
-                            layout = layout,
-                            onAction = { action -> actions += action },
-                            selectedSlug = selectedSlug,
-                            onSelectVerb = { selectedSlug = it },
-                            onClearSelection = { selectedSlug = null },
-                            onVerbClick = { opened += it },
-                            onTestClick = { tested += it },
-                        )
+                        if (layout == WindowLayout.ListDetail) {
+                            // In list–detail a verb is opened by selecting it, as the app does.
+                            TabletVerbListScreen(
+                                state = current,
+                                verbs = verbs,
+                                onAction = { action -> actions += action },
+                                onVerbClick = { selectedSlug = it },
+                                onTestClick = { tested += it },
+                                selectedSlug = selectedSlug,
+                            )
+                        } else {
+                            VerbListScreen(
+                                state = current,
+                                verbs = verbs,
+                                layout = layout,
+                                onAction = { action -> actions += action },
+                                onVerbClick = { opened += it },
+                                onTestClick = { tested += it },
+                            )
+                        }
                     }
                 }
             }

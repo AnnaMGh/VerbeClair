@@ -54,8 +54,6 @@ class VerbListScreenTest {
                     onAction = { actions += it },
                     onVerbClick = { opened += it },
                     onTestClick = { tested += it },
-                    onSelectVerb = {},
-                    onClearSelection = {},
                 )
             }
         }

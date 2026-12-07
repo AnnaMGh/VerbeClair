@@ -1,10 +1,7 @@
 package com.vamvisions.verbeclair.feature.verblist.presentation
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,37 +19,34 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import assertk.assertThat
+import assertk.assertions.isEqualTo
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
-import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
-import kotlin.math.abs
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
-/** The tablet list–detail structure (task 7.4, Figma TP-01 / TL-01). */
+/** The tablet list–detail structure (task 7.4, Figma TP-01 / TL-01): the list pane and the right pane beside it. */
 @OptIn(ExperimentalTestApi::class)
 class VerbListDetailLayoutTest {
     private val opened = mutableListOf<String>()
 
-    /** The selection lives in the test, as it does in the app, so a test pane can change it. */
+    /** The open verb lives in the test, as it does in the app, which marks its cell. */
     private var selectedSlug by mutableStateOf<String?>(null)
 
-    /** 834 × 1194 dp minus the 80 dp rail; selection is kept in local state like the ViewModel does. */
-    private fun ComposeUiTest.showTablet(detailPane: VerbDetailPane = PlaceholderDetailPane) {
+    /** 834 × 1194 dp minus the 80 dp rail. */
+    private fun ComposeUiTest.showTablet() {
         setContent {
             VerbeClairTheme {
                 Box(Modifier.requiredSize(754.dp, 1150.dp)) {
-                    VerbListScreen(
+                    TabletVerbListScreen(
                         state = VerbListState(),
-                        selectedSlug = selectedSlug,
-                        onSelectVerb = { selectedSlug = it },
-                        onClearSelection = { selectedSlug = null },
                         verbs = previewItems(PreviewData.tablet),
-                        layout = WindowLayout.ListDetail,
                         onAction = {},
-                        onVerbClick = { opened += it },
+                        onVerbClick = {
+                            opened += it
+                            selectedSlug = it
+                        },
                         onTestClick = {},
-                        detailPane = detailPane,
+                        selectedSlug = selectedSlug,
                     )
                 }
             }
@@ -62,7 +56,17 @@ class VerbListDetailLayoutTest {
     private val selected = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
 
     @Test
-    fun tappingACellOnlySelectsItAndLeavesNavigationToThePane() =
+    fun tappingACellReportsItToTheCaller() =
+        runComposeUiTest {
+            showTablet()
+
+            onNodeWithText("terminer").performClick()
+
+            assertThat(opened).isEqualTo(listOf("terminer"))
+        }
+
+    @Test
+    fun theOpenVerbsCellIsMarked() =
         runComposeUiTest {
             showTablet()
             onNode(hasText("terminer") and selected).assertDoesNotExist()
@@ -70,53 +74,10 @@ class VerbListDetailLayoutTest {
             onNodeWithText("terminer").performClick()
 
             onNode(hasText("terminer") and selected).assertExists()
-            assertEquals(emptyList(), opened)
-        }
-
-    private val showSlug: VerbDetailPane = { slug, modifier ->
-        Column(modifier) {
-            Text("details of $slug")
-            Text("select finir", Modifier.clickable { selectedSlug = "finir" })
-            Text("clear", Modifier.clickable { selectedSlug = null })
-        }
-    }
-
-    @Test
-    fun theSelectedVerbIsShownByThePaneSlot() =
-        runComposeUiTest {
-            showTablet(showSlug)
-
-            onNodeWithText("terminer").performClick()
-
-            onNodeWithText("details of terminer").assertExists()
         }
 
     @Test
-    fun aSynonymSelectedInThePaneReplacesThePaneAndSelectsTheCell() =
-        runComposeUiTest {
-            showTablet(showSlug)
-            onNodeWithText("terminer").performClick()
-
-            onNodeWithText("select finir").performClick()
-
-            onNodeWithText("details of finir").assertExists()
-            onNodeWithText("details of terminer").assertDoesNotExist()
-        }
-
-    @Test
-    fun clearingTheSelectionFromThePaneShowsTheEmptyState() =
-        runComposeUiTest {
-            showTablet(showSlug)
-            onNodeWithText("terminer").performClick()
-
-            onNodeWithText("clear").performClick()
-
-            onNodeWithText("Choose a verb to see its conjugation").assertExists()
-            onNode(hasText("terminer") and selected).assertDoesNotExist()
-        }
-
-    @Test
-    fun rightPaneShowsTheEmptyStateWhileNothingIsSelected() =
+    fun rightPaneShowsTheEmptyStateWhileNothingIsOpen() =
         runComposeUiTest {
             showTablet()
             val emptyState =
@@ -126,12 +87,13 @@ class VerbListDetailLayoutTest {
         }
 
     @Test
-    fun listPaneIs360DpWide() =
+    fun listPaneIsBesideTheRightPane() =
         runComposeUiTest {
             showTablet()
 
             val grid = onNodeWithTag(VerbListTestTags.GRID).getBoundsInRoot()
+            val pane = onNodeWithTag(VerbListTestTags.DETAIL_PANE).getBoundsInRoot()
 
-            assertTrue(abs((grid.right - grid.left - 360.dp).value) < 1f, "List pane width ${grid.right - grid.left}")
+            assertThat(grid.right <= pane.left).isEqualTo(true)
         }
 }

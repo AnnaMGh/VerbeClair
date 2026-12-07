@@ -59,7 +59,6 @@ kotlin {
             implementation(libs.bundles.koin.compose)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.paging.compose)
-            implementation(libs.navigationevent.compose)
         }
         commonTest.dependencies {
             // The real catalogue over an in-memory verb database, for the Root integration test (task 7.5).

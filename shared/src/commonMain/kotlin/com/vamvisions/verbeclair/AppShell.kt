@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -44,8 +45,7 @@ fun AppShell(
         VerbListRoot(
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
+            gridState = rememberLazyGridState(),
             modifier = contentModifier,
             layout = layout,
         )

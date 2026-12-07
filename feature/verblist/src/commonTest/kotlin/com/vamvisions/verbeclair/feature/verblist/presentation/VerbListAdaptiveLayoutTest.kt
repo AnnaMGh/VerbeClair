@@ -37,8 +37,6 @@ class VerbListAdaptiveLayoutTest {
                         onAction = {},
                         onVerbClick = {},
                         onTestClick = {},
-                        onSelectVerb = {},
-                        onClearSelection = {},
                     )
                 }
             }

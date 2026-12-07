@@ -2,6 +2,7 @@ package com.vamvisions.verbeclair.feature.verblist.presentation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,8 +52,7 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = {},
                         onTestClick = {},
-                        onSelectVerb = {},
-                        onClearSelection = {},
+                        gridState = rememberLazyGridState(),
                         viewModel = viewModel,
                         layout = WindowLayout.Compact,
                     )
@@ -69,30 +69,15 @@ class VerbListRootTest {
         }
 
     @Test
-    fun thePaneReceivesTheSelectionAndACellTapIsReported() =
+    fun theVerbListEmptyDetailScreenShowsWhileNoVerbIsOpen() =
         runComposeUiTest {
-            val calls = mutableListOf<String>()
             setContent {
                 VerbeClairTheme {
-                    Box(Modifier.requiredSize(754.dp, 1150.dp)) {
-                        VerbListRoot(
-                            onVerbClick = {},
-                            onTestClick = {},
-                            onSelectVerb = { calls += "select $it" },
-                            onClearSelection = { calls += "clear" },
-                            viewModel = viewModel,
-                            layout = WindowLayout.ListDetail,
-                            selectedSlug = "etre",
-                            detailPane = { slug, modifier -> Text("pane $slug", modifier) },
-                        )
-                    }
+                    VerbListEmptyDetailRoot(onVerbClick = {}, viewModel = viewModel)
                 }
             }
 
-            onNode(hasText("pane etre")).assertExists()
-            onNode(hasText("verb00") and hasAnyAncestor(hasTestTag(VerbListTestTags.GRID))).performClick()
-
-            assertEquals(listOf("select verb00"), calls)
+            onNodeWithTag(VerbListTestTags.DETAIL_PANE).assertExists()
         }
 
     @Test
@@ -104,8 +89,7 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = {},
                         onTestClick = {},
-                        onSelectVerb = {},
-                        onClearSelection = {},
+                        gridState = rememberLazyGridState(),
                         viewModel = verbListViewModel(database, failing),
                         layout = WindowLayout.Compact,
                     )
@@ -130,23 +114,21 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = { opened += it },
                         onTestClick = { tested += it },
-                        onSelectVerb = {},
-                        onClearSelection = {},
+                        gridState = rememberLazyGridState(),
                         viewModel = viewModel,
                         layout = WindowLayout.ListDetail,
                     )
                 }
             }
             waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isNotEmpty() }
-            onNodeWithTag(VerbListTestTags.DETAIL_PANE).assertExists()
 
             // The first steps card and the top 10 panel also show "être"; the tap goes to the cell in the list.
             val etreCell = hasText("être") and hasAnyAncestor(hasTestTag(VerbListTestTags.GRID))
             onNode(etreCell).performClick()
             onNode(hasContentDescription("Start a test") and hasAnyAncestor(etreCell)).performClick()
 
-            // The tap selects the verb for the pane; navigation is only reported outside list–detail.
-            assertEquals(emptyList(), opened)
+            // The caller decides what opening a verb means in this layout; the list only reports it.
+            assertEquals(listOf("etre"), opened)
             assertEquals(listOf("etre"), tested)
         }
 
@@ -159,8 +141,7 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = { opened += it },
                         onTestClick = {},
-                        onSelectVerb = {},
-                        onClearSelection = {},
+                        gridState = rememberLazyGridState(),
                         viewModel = viewModel,
                         layout = WindowLayout.Compact,
                     )
@@ -185,8 +166,7 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = { opened += it },
                         onTestClick = { tested += it },
-                        onSelectVerb = {},
-                        onClearSelection = {},
+                        gridState = rememberLazyGridState(),
                         viewModel = viewModel,
                         layout = WindowLayout.Compact,
                     )
@@ -214,8 +194,7 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = {},
                         onTestClick = {},
-                        onSelectVerb = {},
-                        onClearSelection = {},
+                        gridState = rememberLazyGridState(),
                         viewModel = viewModel,
                         layout = layout,
                     )

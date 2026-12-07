@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -24,7 +24,6 @@ import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.event.ObserveAsEvents
 import com.vamvisions.verbeclair.core.presentation.generated.resources.favourite_update_failed
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
-import com.vamvisions.verbeclair.core.presentation.window.currentWindowIsMediumWidth
 import com.vamvisions.verbeclair.core.presentation.window.currentWindowLayout
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -36,26 +35,25 @@ import com.vamvisions.verbeclair.core.presentation.generated.resources.Res as Co
 const val VERB_LIST_SNACKBAR_TAG = "verbList.snackbar"
 
 /**
- * Screen 1 wired to its ViewModel (design D10). The grid state is hoisted and saved here, so rotating
- * or resizing (which changes the screen's structure) keeps the scroll position. One-off [VerbListEvent]s
- * are shown as a snackbar at the bottom of the content, above the bottom bar on phones.
+ * Screen 1 wired to its ViewModel (design D10). The caller owns [gridState]: the list leaves the composition while a
+ * verb's details fill the window (phone), and a state created here would forget the scroll position. One-off
+ * [VerbListEvent]s are shown as a snackbar at the bottom of the content, above the bottom bar on phones.
+ *
+ * [selectedSlug] marks the open verb's cell in the list–detail layout; opening a verb is the caller's, through
+ * [onVerbClick] (design D5, D6).
  */
 @Composable
 fun VerbListRoot(
     onVerbClick: (String) -> Unit,
     onTestClick: (String) -> Unit,
-    onSelectVerb: (String) -> Unit,
-    onClearSelection: () -> Unit,
+    gridState: LazyGridState,
     modifier: Modifier = Modifier,
     viewModel: VerbListViewModel = koinViewModel(),
     layout: WindowLayout = currentWindowLayout(),
-    isMediumWidth: Boolean = currentWindowIsMediumWidth(),
-    detailPane: VerbDetailPane = PlaceholderDetailPane,
     selectedSlug: String? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val verbs = viewModel.verbs.collectAsLazyPagingItems()
-    val gridState = rememberLazyGridState()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val favouriteFailedMessage = stringResource(CoreRes.string.favourite_update_failed)
@@ -77,11 +75,7 @@ fun VerbListRoot(
             onVerbClick = onVerbClick,
             onTestClick = onTestClick,
             gridState = gridState,
-            isMediumWidth = isMediumWidth,
-            detailPane = detailPane,
             selectedSlug = selectedSlug,
-            onSelectVerb = onSelectVerb,
-            onClearSelection = onClearSelection,
         )
         VerbeClairSnackbarHost(
             hostState = snackbarHostState,
@@ -97,5 +91,39 @@ fun VerbListRoot(
                         },
                     ).testTag(VERB_LIST_SNACKBAR_TAG),
         )
+    }
+}
+
+/**
+ * The right pane of the list–detail layout while no verb is open (design D5): the top 10 panel while the first steps
+ * card is shown, otherwise the empty state. It reads the list's own ViewModel, so it has to be composed under the same
+ * owner as [VerbListRoot], and a tap in the panel opens the verb through [onVerbClick] like a tap in the list.
+ */
+@Composable
+fun VerbListEmptyDetailRoot(
+    onVerbClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: VerbListViewModel = koinViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    VerbListEmptyDetailScreen(
+        topVerbs = state.topVerbs.takeIf { state.showFirstSteps }.orEmpty(),
+        onVerbClick = onVerbClick,
+        modifier = modifier.testTag(VerbListTestTags.DETAIL_PANE),
+    )
+}
+
+/** The pane's content: the top 10 panel when [topVerbs] is not empty (TP-07), otherwise the Neutral empty state (N-15). */
+@Composable
+internal fun VerbListEmptyDetailScreen(
+    topVerbs: List<VerbUi>,
+    onVerbClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (topVerbs.isEmpty()) {
+        DetailPlaceholder(modifier)
+    } else {
+        // Figma TP-07 (195:18187): 16 dp above the panel.
+        TopVerbsPanel(topVerbs, onVerbClick, modifier.padding(top = VerbeClairTheme.spacing.space16))
     }
 }

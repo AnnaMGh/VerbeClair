@@ -1,6 +1,7 @@
 package com.vamvisions.verbeclair.feature.verblist.presentation
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -45,8 +46,7 @@ class VerbListRotationTest {
                     VerbListRoot(
                         onVerbClick = {},
                         onTestClick = {},
-                        onSelectVerb = {},
-                        onClearSelection = {},
+                        gridState = rememberLazyGridState(),
                         viewModel = viewModel,
                         layout = layout,
                     )

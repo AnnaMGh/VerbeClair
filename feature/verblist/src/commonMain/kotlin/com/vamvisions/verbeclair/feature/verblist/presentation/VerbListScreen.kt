@@ -45,9 +45,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.vamvisions.verbeclair.core.designsystem.component.BottomSheetHandle
@@ -90,8 +87,11 @@ import kotlin.time.Duration.Companion.milliseconds
 import com.vamvisions.verbeclair.core.designsystem.component.ListTab as TabUi
 import com.vamvisions.verbeclair.core.presentation.generated.resources.Res as CoreRes
 
-// Figma TP-01 / TL-01 (88:781): the list pane of the list–detail layout.
-private val ListPaneWidth = 360.dp
+/**
+ * Figma TP-01 / TL-01 (88:781): the width of the list pane of the list–detail layout, 360 dp of list and the 1 dp
+ * divider after it. The app gives the pane this width.
+ */
+val VerbListPaneWidth = 361.dp
 
 // Figma PL-01 (87:9563): the tabs in the single top row of phone landscape.
 private val LandscapeTabsWidth = 272.dp
@@ -115,10 +115,12 @@ object VerbListTestTags {
  * Screen 1, the verb list (design D9), in the structure of [layout] (D8):
  * - [WindowLayout.Compact]: top bar, tabs row, active choices row, 1 column;
  * - [WindowLayout.PhoneLandscape]: one top row (search · tabs · controls), active choices row, 2 columns;
- * - [WindowLayout.ListDetail]: a 360 dp list pane in the portrait structure, a divider and the right pane.
+ * - [WindowLayout.ListDetail]: the list pane of the list–detail layout, in the portrait structure, followed by a
+ *   divider. The right pane is the app's (see [VerbListEmptyDetailRoot] for the part this feature owns), so the app can
+ *   show one pane or two without moving the open verb.
  *
  * Cell taps report the slug to [onVerbClick] and test taps to [onTestClick]; the star only toggles the favourite.
- * In the list–detail layout on Medium width ([isMediumWidth]), back first clears the selection (N-15).
+ * [selectedSlug] only marks the open verb's cell.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,27 +131,11 @@ fun VerbListScreen(
     onAction: (VerbListAction) -> Unit,
     onVerbClick: (String) -> Unit,
     onTestClick: (String) -> Unit,
-    onSelectVerb: (String) -> Unit,
-    onClearSelection: () -> Unit,
     modifier: Modifier = Modifier,
     gridState: LazyGridState = rememberLazyGridState(),
-    isMediumWidth: Boolean = false,
     skeletonDelay: Duration = SkeletonDelay,
-    detailPane: VerbDetailPane = PlaceholderDetailPane,
     selectedSlug: String? = null,
 ) {
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = layout == WindowLayout.ListDetail && isMediumWidth && selectedSlug != null,
-        onBackCompleted = onClearSelection,
-    )
-
-    // One owner of "which verb is open" per layout (D6): the selection in the list–detail layout, the caller's
-    // navigation otherwise.
-    val onCellClick: (String) -> Unit = { slug ->
-        if (layout == WindowLayout.ListDetail) onSelectVerb(slug) else onVerbClick(slug)
-    }
-
     // The ViewModel's rules plus the loaded, non-empty first page; the card and the tablet panel share this value.
     val showFirstSteps = state.showFirstSteps && verbs.itemCount > 0
 
@@ -164,11 +150,18 @@ fun VerbListScreen(
         }
     }
 
+    // In the list–detail layout the rail is on the left and the details pane on the right, which takes the end inset.
+    val insetSides =
+        if (layout == WindowLayout.ListDetail) {
+            WindowInsetsSides.Top
+        } else {
+            WindowInsetsSides.Top + WindowInsetsSides.End
+        }
     val screenModifier =
         modifier
             .fillMaxSize()
             .flagScreenBackground()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End))
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(insetSides))
 
     when (layout) {
         WindowLayout.ListDetail -> {
@@ -185,18 +178,11 @@ fun VerbListScreen(
                     gridState = gridState,
                     skeletonDelay = skeletonDelay,
                     onAction = onAction,
-                    onCellClick = onCellClick,
+                    onCellClick = onVerbClick,
                     onTestClick = onTestClick,
-                    modifier = Modifier.width(ListPaneWidth).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
                 VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                DetailPane(
-                    selectedSlug = selectedSlug,
-                    topVerbs = state.topVerbs.takeIf { showFirstSteps && selectedSlug == null }.orEmpty(),
-                    onVerbClick = onCellClick,
-                    detailPane = detailPane,
-                    modifier = Modifier.weight(1f).fillMaxHeight().testTag(VerbListTestTags.DETAIL_PANE),
-                )
             }
         }
 
@@ -217,7 +203,7 @@ fun VerbListScreen(
                 gridState = gridState,
                 skeletonDelay = skeletonDelay,
                 onAction = onAction,
-                onCellClick = onCellClick,
+                onCellClick = onVerbClick,
                 onTestClick = onTestClick,
                 modifier = screenModifier,
                 aboveBottomBar = layout == WindowLayout.Compact,
@@ -603,42 +589,9 @@ private fun CentredEmptyState(aboveBottomBar: Boolean, content: @Composable () -
 /** The shell's bottom bar height (Figma 52:3195), which the Compact empty states are centred against. */
 private val BottomBarHeight = 80.dp
 
-/**
- * The content of the tablet right pane for a selected verb, supplied by the app (design D5): the selected slug and the
- * pane's modifier. The app owns the selection, so the pane's own callbacks (a synonym tapped, the unavailable state's
- * button) are wired where the app builds it, not handed back by the list. `:feature:verblist` does not depend on the
- * details feature.
- */
-typealias VerbDetailPane = @Composable (slug: String, modifier: Modifier) -> Unit
-
-/** The pane used when the app supplies none (previews and tests of the list alone): the empty state. */
-internal val PlaceholderDetailPane: VerbDetailPane = { _, modifier -> DetailPlaceholder(modifier) }
-
-/**
- * The tablet right pane: the selected verb's details through [detailPane]; with nothing selected, the top 10 panel
- * while the first steps card is shown ([topVerbs] not empty), otherwise the Neutral empty state (N-15).
- */
-@Composable
-private fun DetailPane(
-    selectedSlug: String?,
-    topVerbs: List<VerbUi>,
-    onVerbClick: (String) -> Unit,
-    detailPane: VerbDetailPane,
-    modifier: Modifier = Modifier,
-) {
-    if (selectedSlug != null) {
-        detailPane(selectedSlug, modifier)
-    } else if (topVerbs.isEmpty()) {
-        DetailPlaceholder(modifier)
-    } else {
-        // Figma TP-07 (195:18187): 16 dp above the panel.
-        TopVerbsPanel(topVerbs, onVerbClick, modifier.padding(top = VerbeClairTheme.spacing.space16))
-    }
-}
-
 /** The tablet right pane empty state: title only (N-15). */
 @Composable
-private fun DetailPlaceholder(modifier: Modifier = Modifier) {
+internal fun DetailPlaceholder(modifier: Modifier = Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         CentredEmptyState(aboveBottomBar = false) {
             EmptyState(
@@ -667,6 +620,28 @@ private fun ScreenPreview(darkTheme: Boolean, content: @Composable () -> Unit) {
 
 private val GroupedChoices = PreviewData.groupedChoices
 
+/** A tablet frame: the list pane and, where the app's scaffold puts it, the right pane (here with no verb open). */
+@Composable
+private fun TabletScreenPreview(state: VerbListState, selectedSlug: String? = null) {
+    Row(Modifier.fillMaxSize()) {
+        VerbListScreen(
+            state = state,
+            verbs = previewItems(PreviewData.tablet),
+            layout = WindowLayout.ListDetail,
+            onAction = {},
+            onVerbClick = {},
+            onTestClick = {},
+            modifier = Modifier.width(VerbListPaneWidth),
+            selectedSlug = selectedSlug,
+        )
+        VerbListEmptyDetailScreen(
+            topVerbs = state.topVerbs.takeIf { state.showFirstSteps && selectedSlug == null }.orEmpty(),
+            onVerbClick = {},
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+        )
+    }
+}
+
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=10-2
 @Preview(widthDp = 393, heightDp = 728)
 @Composable
@@ -679,8 +654,6 @@ private fun L01DefaultLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -697,8 +670,6 @@ private fun L01DefaultDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -715,8 +686,6 @@ private fun L02SearchSuLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -733,8 +702,6 @@ private fun L02SearchSuDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -751,8 +718,6 @@ private fun L03GroupedLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -769,8 +734,6 @@ private fun L03GroupedDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -787,8 +750,6 @@ private fun L05EmptyResultLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -805,8 +766,6 @@ private fun L05EmptyResultDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -823,8 +782,6 @@ private fun L06NoDataLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -841,8 +798,6 @@ private fun L06NoDataDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -859,8 +814,6 @@ private fun L07SkeletonLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
             skeletonDelay = Duration.ZERO,
         )
     }
@@ -878,8 +831,6 @@ private fun L07SkeletonDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
             skeletonDelay = Duration.ZERO,
         )
     }
@@ -897,8 +848,6 @@ private fun L08FavouritesLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -915,8 +864,6 @@ private fun L08FavouritesDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -933,8 +880,6 @@ private fun L09NoFavouritesLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -951,8 +896,6 @@ private fun L09NoFavouritesDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -969,8 +912,6 @@ private fun PL01LandscapeLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -987,8 +928,6 @@ private fun PL01LandscapeDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -998,17 +937,7 @@ private fun PL01LandscapeDarkPreview() {
 @Composable
 private fun TP01TabletPortraitLightPreview() {
     ScreenPreview(darkTheme = false) {
-        VerbListScreen(
-            state = VerbListState(favouritesCount = 12),
-            verbs = previewItems(PreviewData.tablet),
-            layout = WindowLayout.ListDetail,
-            onAction = {},
-            onVerbClick = {},
-            onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
-            selectedSlug = "terminer",
-        )
+        TabletScreenPreview(state = VerbListState(favouritesCount = 12), selectedSlug = "terminer")
     }
 }
 
@@ -1017,17 +946,7 @@ private fun TP01TabletPortraitLightPreview() {
 @Composable
 private fun TP01TabletPortraitDarkPreview() {
     ScreenPreview(darkTheme = true) {
-        VerbListScreen(
-            state = VerbListState(favouritesCount = 12),
-            verbs = previewItems(PreviewData.tablet),
-            layout = WindowLayout.ListDetail,
-            onAction = {},
-            onVerbClick = {},
-            onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
-            selectedSlug = "terminer",
-        )
+        TabletScreenPreview(state = VerbListState(favouritesCount = 12), selectedSlug = "terminer")
     }
 }
 
@@ -1036,17 +955,7 @@ private fun TP01TabletPortraitDarkPreview() {
 @Composable
 private fun TL01TabletLandscapeLightPreview() {
     ScreenPreview(darkTheme = false) {
-        VerbListScreen(
-            state = VerbListState(favouritesCount = 12),
-            verbs = previewItems(PreviewData.tablet),
-            layout = WindowLayout.ListDetail,
-            onAction = {},
-            onVerbClick = {},
-            onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
-            selectedSlug = "terminer",
-        )
+        TabletScreenPreview(state = VerbListState(favouritesCount = 12), selectedSlug = "terminer")
     }
 }
 
@@ -1055,17 +964,7 @@ private fun TL01TabletLandscapeLightPreview() {
 @Composable
 private fun TL01TabletLandscapeDarkPreview() {
     ScreenPreview(darkTheme = true) {
-        VerbListScreen(
-            state = VerbListState(favouritesCount = 12),
-            verbs = previewItems(PreviewData.tablet),
-            layout = WindowLayout.ListDetail,
-            onAction = {},
-            onVerbClick = {},
-            onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
-            selectedSlug = "terminer",
-        )
+        TabletScreenPreview(state = VerbListState(favouritesCount = 12), selectedSlug = "terminer")
     }
 }
 
@@ -1082,8 +981,6 @@ private fun PL01LandscapeGroupedLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -1101,8 +998,6 @@ private fun PL01LandscapeGroupedDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -1121,8 +1016,6 @@ private fun L01DefaultFontScale2Preview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -1139,8 +1032,6 @@ private fun L02SearchSuFontScale2Preview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -1159,8 +1050,6 @@ private fun L03GroupedFrenchPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -1177,8 +1066,6 @@ private fun L03GroupedRomanianPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -1200,8 +1087,6 @@ private fun L10FirstStepsLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -1218,8 +1103,6 @@ private fun L10FirstStepsDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -1236,8 +1119,6 @@ private fun PL07FirstStepsLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -1254,8 +1135,6 @@ private fun PL07FirstStepsDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
         )
     }
 }
@@ -1265,16 +1144,7 @@ private fun PL07FirstStepsDarkPreview() {
 @Composable
 private fun TP07FirstStepsLightPreview() {
     ScreenPreview(darkTheme = false) {
-        VerbListScreen(
-            state = FirstStepsTabletState,
-            verbs = previewItems(PreviewData.tablet),
-            layout = WindowLayout.ListDetail,
-            onAction = {},
-            onVerbClick = {},
-            onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
-        )
+        TabletScreenPreview(state = FirstStepsTabletState)
     }
 }
 
@@ -1283,16 +1153,7 @@ private fun TP07FirstStepsLightPreview() {
 @Composable
 private fun TP07FirstStepsDarkPreview() {
     ScreenPreview(darkTheme = true) {
-        VerbListScreen(
-            state = FirstStepsTabletState,
-            verbs = previewItems(PreviewData.tablet),
-            layout = WindowLayout.ListDetail,
-            onAction = {},
-            onVerbClick = {},
-            onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
-        )
+        TabletScreenPreview(state = FirstStepsTabletState)
     }
 }
 
@@ -1301,16 +1162,7 @@ private fun TP07FirstStepsDarkPreview() {
 @Composable
 private fun TL07FirstStepsLightPreview() {
     ScreenPreview(darkTheme = false) {
-        VerbListScreen(
-            state = FirstStepsTabletState,
-            verbs = previewItems(PreviewData.tablet),
-            layout = WindowLayout.ListDetail,
-            onAction = {},
-            onVerbClick = {},
-            onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
-        )
+        TabletScreenPreview(state = FirstStepsTabletState)
     }
 }
 
@@ -1319,15 +1171,6 @@ private fun TL07FirstStepsLightPreview() {
 @Composable
 private fun TL07FirstStepsDarkPreview() {
     ScreenPreview(darkTheme = true) {
-        VerbListScreen(
-            state = FirstStepsTabletState,
-            verbs = previewItems(PreviewData.tablet),
-            layout = WindowLayout.ListDetail,
-            onAction = {},
-            onVerbClick = {},
-            onTestClick = {},
-            onSelectVerb = {},
-            onClearSelection = {},
-        )
+        TabletScreenPreview(state = FirstStepsTabletState)
     }
 }

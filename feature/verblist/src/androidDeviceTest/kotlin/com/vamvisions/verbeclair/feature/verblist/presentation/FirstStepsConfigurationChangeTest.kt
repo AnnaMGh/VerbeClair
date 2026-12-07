@@ -64,8 +64,6 @@ class FirstStepsConfigurationChangeTest {
                                     },
                                     onVerbClick = {},
                                     onTestClick = {},
-                                    onSelectVerb = {},
-                                    onClearSelection = {},
                                 )
                             }
                         }
