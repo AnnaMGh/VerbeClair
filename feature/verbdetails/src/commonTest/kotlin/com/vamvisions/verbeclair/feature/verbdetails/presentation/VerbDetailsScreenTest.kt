@@ -33,6 +33,7 @@ import assertk.assertions.isGreaterThan
 import assertk.assertions.isLessThan
 import com.vamvisions.verbeclair.core.designsystem.generated.resources.app_bar_back
 import com.vamvisions.verbeclair.core.designsystem.generated.resources.favourite_add
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.favourite_remove
 import com.vamvisions.verbeclair.core.designsystem.generated.resources.test_start
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
@@ -139,6 +140,15 @@ class VerbDetailsScreenTest {
             onNodeWithContentDescription(string(DsRes.string.favourite_add)).performClick()
 
             assertThat(events).containsExactly("OnToggleFavourite")
+        }
+
+    @Test
+    fun aFavouriteVerbShowsTheRemoveButton() =
+        runComposeUiTest {
+            show(loaded().copy(isFavourite = true))
+
+            onNodeWithContentDescription(string(DsRes.string.favourite_remove)).assertExists()
+            onNodeWithContentDescription(string(DsRes.string.favourite_add)).assertDoesNotExist()
         }
 
     @Test
