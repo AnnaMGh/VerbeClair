@@ -10,11 +10,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEqualTo
 import com.vamvisions.verbeclair.core.database.verb.VerbDatabase
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
@@ -216,4 +219,62 @@ class VerbListRootTest {
             onNode(hasText("verb20")).assertIsDisplayed()
             onNode(hasText("verb00")).assertDoesNotExist()
         }
+
+    @Test
+    fun theLandscapeLayoutReachesTheScreenAsTwoColumns() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme {
+                    VerbListRoot(
+                        onVerbClick = {},
+                        onTestClick = {},
+                        gridState = rememberLazyGridState(),
+                        viewModel = viewModel,
+                        layout = WindowLayout.PhoneLandscape,
+                    )
+                }
+            }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("verb00")).fetchSemanticsNodes().isNotEmpty() }
+            onNode(hasSetTextAction()).performTextInput("verb")
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isEmpty() }
+
+            assertThat(onNode(hasText("verb01")).getBoundsInRoot().top)
+                .isEqualTo(onNode(hasText("verb00")).getBoundsInRoot().top)
+        }
+
+    @Test
+    fun theSelectedSlugMarksItsCell() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme {
+                    VerbListRoot(
+                        onVerbClick = {},
+                        onTestClick = {},
+                        gridState = rememberLazyGridState(),
+                        viewModel = viewModel,
+                        layout = WindowLayout.ListDetail,
+                        selectedSlug = "etre",
+                    )
+                }
+            }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isNotEmpty() }
+
+            onNode(hasText("être") and isSelected() and hasAnyAncestor(hasTestTag(VerbListTestTags.GRID))).assertExists()
+        }
+
+    @Test
+    fun closingTheFirstStepsTipReplacesTheTopTenPanel() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme {
+                    VerbListEmptyDetailRoot(onVerbClick = {}, viewModel = viewModel)
+                }
+            }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isNotEmpty() }
+
+            viewModel.onAction(VerbListAction.OnFirstStepsClose)
+
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isEmpty() }
+        }
 }
+

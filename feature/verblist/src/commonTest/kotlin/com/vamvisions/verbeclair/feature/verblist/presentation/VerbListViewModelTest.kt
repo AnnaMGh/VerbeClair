@@ -89,6 +89,36 @@ class VerbListViewModelTest {
         }
 
     @Test
+    fun theListIsNotQueriedBeforeTheStoredChoicesAreRead() =
+        runTest {
+            val stored = ListChoices(sort = SortOrder.MOST_FREQUENT, groupBy = GroupBy.REFLEXIVE)
+            preferences.storedChoices.value = stored
+            preferences.loaded.value = false
+            val viewModel = viewModel()
+            collectRows(viewModel)
+            advanceUntilIdle()
+            assertTrue(catalog.queries.isEmpty())
+
+            preferences.loaded.value = true
+            advanceUntilIdle()
+
+            assertEquals(listOf(stored), catalog.queries.map { it.choices })
+        }
+
+    @Test
+    fun theSyncingFlagFollowsTheSync() =
+        runTest {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            assertFalse(viewModel.state.value.isSyncing)
+
+            sync.syncing.value = true
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.isSyncing)
+        }
+
+    @Test
     fun clearingTheSearchAppliesAtOnce() =
         runTest {
             val viewModel = viewModel()

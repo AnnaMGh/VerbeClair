@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import assertk.assertThat
+import assertk.assertions.isCloseTo
 import assertk.assertions.isEqualTo
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import kotlin.test.Test
@@ -33,12 +34,12 @@ class VerbListDetailLayoutTest {
     private var selectedSlug by mutableStateOf<String?>(null)
 
     /** 834 × 1194 dp minus the 80 dp rail. */
-    private fun ComposeUiTest.showTablet() {
+    private fun ComposeUiTest.showTablet(state: VerbListState = VerbListState()) {
         setContent {
             VerbeClairTheme {
                 Box(Modifier.requiredSize(754.dp, 1150.dp)) {
                     TabletVerbListScreen(
-                        state = VerbListState(),
+                        state = state,
                         verbs = previewItems(PreviewData.tablet),
                         onAction = {},
                         onVerbClick = {
@@ -95,5 +96,29 @@ class VerbListDetailLayoutTest {
             val pane = onNodeWithTag(VerbListTestTags.DETAIL_PANE).getBoundsInRoot()
 
             assertThat(grid.right <= pane.left).isEqualTo(true)
+        }
+
+    @Test
+    fun theListPaneHasItsFixedWidth() =
+        runComposeUiTest {
+            showTablet()
+
+            // The 754 dp box is centred on a narrower device, so the width is measured from the list's left edge.
+            val listLeft = onNodeWithTag(VerbListTestTags.GRID).getBoundsInRoot().left
+            val paneLeft = onNodeWithTag(VerbListTestTags.DETAIL_PANE).getBoundsInRoot().left
+            assertThat((paneLeft - listLeft).value).isCloseTo(VerbListPaneWidth.value, 1f)
+        }
+
+    @Test
+    fun anOpenVerbHidesTheTopTenPanel() =
+        runComposeUiTest {
+            val firstSteps =
+                VerbListState(favouritesCount = 12, firstStepsClosed = false, hasAnyAttempt = false, topVerbs = PreviewData.topVerbs)
+            selectedSlug = "terminer"
+            showTablet(firstSteps)
+
+            onNode(
+                hasText("Choose a verb to see its conjugation") and hasAnyAncestor(hasTestTag(VerbListTestTags.DETAIL_PANE)),
+            ).assertExists()
         }
 }

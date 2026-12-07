@@ -22,6 +22,10 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
@@ -35,6 +39,7 @@ import com.vamvisions.verbeclair.core.domain.verb.ListChoices
 import com.vamvisions.verbeclair.core.domain.verb.ListTab
 import com.vamvisions.verbeclair.core.domain.verb.SortOrder
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
+import kotlinx.coroutines.flow.flowOf
 import kotlin.math.abs
 import kotlin.test.Test
 
@@ -160,6 +165,38 @@ class FirstStepsScreenTest {
             onNode(card).assertDoesNotExist()
         }
     }
+
+    /** A failed first page has no empty state of its own, so the grid is drawn with no verbs: still no card. */
+    @Test
+    fun theCardIsHiddenWhenTheFirstPageFailed() =
+        runComposeUiTest {
+            current = shown
+            setContent {
+                VerbeClairTheme {
+                    val failed =
+                        flowOf(
+                            PagingData.empty<VerbListRowUi>(
+                                LoadStates(LoadState.Error(IllegalStateException("read")), complete, complete),
+                            ),
+                        ).collectAsLazyPagingItems()
+                    Box(Modifier.requiredSize(393.dp, 728.dp)) {
+                        VerbListScreen(
+                            state = current,
+                            verbs = failed,
+                            layout = WindowLayout.Compact,
+                            onAction = {},
+                            onVerbClick = {},
+                            onTestClick = {},
+                        )
+                    }
+                }
+            }
+
+            onNodeWithTag(VerbListTestTags.GRID).assertExists()
+            onNode(card).assertDoesNotExist()
+        }
+
+    private val complete = LoadState.NotLoading(endOfPaginationReached = true)
 
     @Test
     fun theCardIsHiddenInTheFavouritesTab() =

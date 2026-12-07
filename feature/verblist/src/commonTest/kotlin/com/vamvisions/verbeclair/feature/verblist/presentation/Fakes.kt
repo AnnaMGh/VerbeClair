@@ -124,12 +124,20 @@ class FakeFirstStepsPreferences(closed: Boolean = false, loaded: Boolean = true)
     }
 }
 
-class FakeListPreferences(choices: ListChoices = ListChoices.Default, tab: ListTab = ListTab.ALL) : ListPreferences {
+/** With `loaded = false` the choices and the tab emit nothing until [loaded] is set, like a DataStore still reading. */
+class FakeListPreferences(
+    choices: ListChoices = ListChoices.Default,
+    tab: ListTab = ListTab.ALL,
+    loaded: Boolean = true,
+) : ListPreferences {
     val storedChoices = MutableStateFlow(choices)
     val storedTab = MutableStateFlow(tab)
+    val loaded = MutableStateFlow(loaded)
 
-    override val choices: Flow<ListChoices> = storedChoices
-    override val tab: Flow<ListTab> = storedTab
+    override val choices: Flow<ListChoices> =
+        combine(this.loaded, storedChoices) { isLoaded, value -> if (isLoaded) value else null }.filterNotNull()
+    override val tab: Flow<ListTab> =
+        combine(this.loaded, storedTab) { isLoaded, value -> if (isLoaded) value else null }.filterNotNull()
 
     override suspend fun setChoices(choices: ListChoices) {
         storedChoices.value = choices
@@ -142,7 +150,8 @@ class FakeListPreferences(choices: ListChoices = ListChoices.Default, tab: ListT
 
 class FakeDataSyncTrigger : DataSyncTrigger {
     var requests = 0
-    override val isSyncing: StateFlow<Boolean> = MutableStateFlow(false)
+    val syncing = MutableStateFlow(false)
+    override val isSyncing: StateFlow<Boolean> = syncing
 
     override fun requestSync() {
         requests++
