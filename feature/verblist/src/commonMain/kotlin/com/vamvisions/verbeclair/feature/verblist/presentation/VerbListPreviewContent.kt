@@ -18,6 +18,8 @@ fun VerbListPreviewContent(layout: WindowLayout, modifier: Modifier = Modifier) 
         onAction = {},
         onVerbClick = {},
         onTestClick = {},
+        onSelectVerb = {},
+        onClearSelection = {},
         modifier = modifier,
         selectedSlug = if (isListDetail) "terminer" else null,
     )

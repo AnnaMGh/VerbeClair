@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -35,10 +34,12 @@ import kotlin.test.assertTrue
 class VerbListDetailLayoutTest {
     private val opened = mutableListOf<String>()
 
+    /** The selection lives in the test, as it does in the app, so a test pane can change it. */
+    private var selectedSlug by mutableStateOf<String?>(null)
+
     /** 834 × 1194 dp minus the 80 dp rail; selection is kept in local state like the ViewModel does. */
     private fun ComposeUiTest.showTablet(detailPane: VerbDetailPane = PlaceholderDetailPane) {
         setContent {
-            var selectedSlug by remember { mutableStateOf<String?>(null) }
             VerbeClairTheme {
                 Box(Modifier.requiredSize(754.dp, 1150.dp)) {
                     VerbListScreen(
@@ -72,11 +73,11 @@ class VerbListDetailLayoutTest {
             assertEquals(emptyList(), opened)
         }
 
-    private val showSlug: VerbDetailPane = { slug, onSelectVerb, onClearSelection, modifier ->
+    private val showSlug: VerbDetailPane = { slug, modifier ->
         Column(modifier) {
             Text("details of $slug")
-            Text("select finir", Modifier.clickable { onSelectVerb("finir") })
-            Text("clear", Modifier.clickable { onClearSelection() })
+            Text("select finir", Modifier.clickable { selectedSlug = "finir" })
+            Text("clear", Modifier.clickable { selectedSlug = null })
         }
     }
 

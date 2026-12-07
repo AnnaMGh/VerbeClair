@@ -41,7 +41,14 @@ fun AppShell(
     modifier: Modifier = Modifier,
     layout: WindowLayout = currentWindowLayout(),
     content: @Composable (Modifier) -> Unit = { contentModifier ->
-        VerbListRoot(onVerbClick = {}, onTestClick = {}, modifier = contentModifier, layout = layout)
+        VerbListRoot(
+            onVerbClick = {},
+            onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
+            modifier = contentModifier,
+            layout = layout,
+        )
     },
 ) {
     val spacing = VerbeClairTheme.spacing

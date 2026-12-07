@@ -44,14 +44,14 @@ const val VERB_LIST_SNACKBAR_TAG = "verbList.snackbar"
 fun VerbListRoot(
     onVerbClick: (String) -> Unit,
     onTestClick: (String) -> Unit,
+    onSelectVerb: (String) -> Unit,
+    onClearSelection: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: VerbListViewModel = koinViewModel(),
     layout: WindowLayout = currentWindowLayout(),
     isMediumWidth: Boolean = currentWindowIsMediumWidth(),
     detailPane: VerbDetailPane = PlaceholderDetailPane,
     selectedSlug: String? = null,
-    onSelectVerb: (String) -> Unit = {},
-    onClearSelection: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val verbs = viewModel.verbs.collectAsLazyPagingItems()

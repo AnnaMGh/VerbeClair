@@ -1,8 +1,6 @@
 package com.vamvisions.verbeclair.feature.verblist.presentation
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -53,6 +51,8 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = {},
                         onTestClick = {},
+                        onSelectVerb = {},
+                        onClearSelection = {},
                         viewModel = viewModel,
                         layout = WindowLayout.Compact,
                     )
@@ -69,7 +69,7 @@ class VerbListRootTest {
         }
 
     @Test
-    fun thePaneReceivesTheSelectionAndTheRootsCallbacks() =
+    fun thePaneReceivesTheSelectionAndACellTapIsReported() =
         runComposeUiTest {
             val calls = mutableListOf<String>()
             setContent {
@@ -78,26 +78,21 @@ class VerbListRootTest {
                         VerbListRoot(
                             onVerbClick = {},
                             onTestClick = {},
+                            onSelectVerb = { calls += "select $it" },
+                            onClearSelection = { calls += "clear" },
                             viewModel = viewModel,
                             layout = WindowLayout.ListDetail,
                             selectedSlug = "etre",
-                            onSelectVerb = { calls += "select $it" },
-                            onClearSelection = { calls += "clear" },
-                            detailPane = { slug, onSelectVerb, onClearSelection, modifier ->
-                                Column(modifier) {
-                                    Text("pane $slug", Modifier.clickable { onSelectVerb("finir") })
-                                    Text("close", Modifier.clickable { onClearSelection() })
-                                }
-                            },
+                            detailPane = { slug, modifier -> Text("pane $slug", modifier) },
                         )
                     }
                 }
             }
 
-            onNode(hasText("pane etre")).performClick()
-            onNode(hasText("close")).performClick()
+            onNode(hasText("pane etre")).assertExists()
+            onNode(hasText("verb00") and hasAnyAncestor(hasTestTag(VerbListTestTags.GRID))).performClick()
 
-            assertEquals(listOf("select finir", "clear"), calls)
+            assertEquals(listOf("select verb00"), calls)
         }
 
     @Test
@@ -109,6 +104,8 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = {},
                         onTestClick = {},
+                        onSelectVerb = {},
+                        onClearSelection = {},
                         viewModel = verbListViewModel(database, failing),
                         layout = WindowLayout.Compact,
                     )
@@ -133,6 +130,8 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = { opened += it },
                         onTestClick = { tested += it },
+                        onSelectVerb = {},
+                        onClearSelection = {},
                         viewModel = viewModel,
                         layout = WindowLayout.ListDetail,
                     )
@@ -160,6 +159,8 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = { opened += it },
                         onTestClick = {},
+                        onSelectVerb = {},
+                        onClearSelection = {},
                         viewModel = viewModel,
                         layout = WindowLayout.Compact,
                     )
@@ -184,6 +185,8 @@ class VerbListRootTest {
                     VerbListRoot(
                         onVerbClick = { opened += it },
                         onTestClick = { tested += it },
+                        onSelectVerb = {},
+                        onClearSelection = {},
                         viewModel = viewModel,
                         layout = WindowLayout.Compact,
                     )
@@ -208,7 +211,14 @@ class VerbListRootTest {
             var layout by mutableStateOf(WindowLayout.Compact)
             setContent {
                 VerbeClairTheme {
-                    VerbListRoot(onVerbClick = {}, onTestClick = {}, viewModel = viewModel, layout = layout)
+                    VerbListRoot(
+                        onVerbClick = {},
+                        onTestClick = {},
+                        onSelectVerb = {},
+                        onClearSelection = {},
+                        viewModel = viewModel,
+                        layout = layout,
+                    )
                 }
             }
             waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("verb00")).fetchSemanticsNodes().isNotEmpty() }

@@ -129,14 +129,14 @@ fun VerbListScreen(
     onAction: (VerbListAction) -> Unit,
     onVerbClick: (String) -> Unit,
     onTestClick: (String) -> Unit,
+    onSelectVerb: (String) -> Unit,
+    onClearSelection: () -> Unit,
     modifier: Modifier = Modifier,
     gridState: LazyGridState = rememberLazyGridState(),
     isMediumWidth: Boolean = false,
     skeletonDelay: Duration = SkeletonDelay,
     detailPane: VerbDetailPane = PlaceholderDetailPane,
     selectedSlug: String? = null,
-    onSelectVerb: (String) -> Unit = {},
-    onClearSelection: () -> Unit = {},
 ) {
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -194,8 +194,6 @@ fun VerbListScreen(
                     selectedSlug = selectedSlug,
                     topVerbs = state.topVerbs.takeIf { showFirstSteps && selectedSlug == null }.orEmpty(),
                     onVerbClick = onCellClick,
-                    onSelectVerb = onSelectVerb,
-                    onClearSelection = onClearSelection,
                     detailPane = detailPane,
                     modifier = Modifier.weight(1f).fillMaxHeight().testTag(VerbListTestTags.DETAIL_PANE),
                 )
@@ -606,19 +604,15 @@ private fun CentredEmptyState(aboveBottomBar: Boolean, content: @Composable () -
 private val BottomBarHeight = 80.dp
 
 /**
- * The content of the tablet right pane for a selected verb, supplied by the app (design D5): the selected slug, a
- * callback that selects another verb (a synonym tapped in the pane), one that clears the selection (the unavailable
- * state's button) and the pane's modifier. `:feature:verblist` does not depend on the details feature.
+ * The content of the tablet right pane for a selected verb, supplied by the app (design D5): the selected slug and the
+ * pane's modifier. The app owns the selection, so the pane's own callbacks (a synonym tapped, the unavailable state's
+ * button) are wired where the app builds it, not handed back by the list. `:feature:verblist` does not depend on the
+ * details feature.
  */
-typealias VerbDetailPane = @Composable (
-    slug: String,
-    onSelectVerb: (String) -> Unit,
-    onClearSelection: () -> Unit,
-    modifier: Modifier,
-) -> Unit
+typealias VerbDetailPane = @Composable (slug: String, modifier: Modifier) -> Unit
 
 /** The pane used when the app supplies none (previews and tests of the list alone): the empty state. */
-internal val PlaceholderDetailPane: VerbDetailPane = { _, _, _, modifier -> DetailPlaceholder(modifier) }
+internal val PlaceholderDetailPane: VerbDetailPane = { _, modifier -> DetailPlaceholder(modifier) }
 
 /**
  * The tablet right pane: the selected verb's details through [detailPane]; with nothing selected, the top 10 panel
@@ -629,13 +623,11 @@ private fun DetailPane(
     selectedSlug: String?,
     topVerbs: List<VerbUi>,
     onVerbClick: (String) -> Unit,
-    onSelectVerb: (String) -> Unit,
-    onClearSelection: () -> Unit,
     detailPane: VerbDetailPane,
     modifier: Modifier = Modifier,
 ) {
     if (selectedSlug != null) {
-        detailPane(selectedSlug, onSelectVerb, onClearSelection, modifier)
+        detailPane(selectedSlug, modifier)
     } else if (topVerbs.isEmpty()) {
         DetailPlaceholder(modifier)
     } else {
@@ -687,6 +679,8 @@ private fun L01DefaultLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -703,6 +697,8 @@ private fun L01DefaultDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -719,6 +715,8 @@ private fun L02SearchSuLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -735,6 +733,8 @@ private fun L02SearchSuDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -751,6 +751,8 @@ private fun L03GroupedLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -767,6 +769,8 @@ private fun L03GroupedDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -783,6 +787,8 @@ private fun L05EmptyResultLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -799,6 +805,8 @@ private fun L05EmptyResultDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -815,6 +823,8 @@ private fun L06NoDataLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -831,6 +841,8 @@ private fun L06NoDataDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -847,6 +859,8 @@ private fun L07SkeletonLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
             skeletonDelay = Duration.ZERO,
         )
     }
@@ -864,6 +878,8 @@ private fun L07SkeletonDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
             skeletonDelay = Duration.ZERO,
         )
     }
@@ -881,6 +897,8 @@ private fun L08FavouritesLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -897,6 +915,8 @@ private fun L08FavouritesDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -913,6 +933,8 @@ private fun L09NoFavouritesLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -929,6 +951,8 @@ private fun L09NoFavouritesDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -945,6 +969,8 @@ private fun PL01LandscapeLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -961,6 +987,8 @@ private fun PL01LandscapeDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -977,6 +1005,8 @@ private fun TP01TabletPortraitLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
             selectedSlug = "terminer",
         )
     }
@@ -994,6 +1024,8 @@ private fun TP01TabletPortraitDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
             selectedSlug = "terminer",
         )
     }
@@ -1011,6 +1043,8 @@ private fun TL01TabletLandscapeLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
             selectedSlug = "terminer",
         )
     }
@@ -1028,6 +1062,8 @@ private fun TL01TabletLandscapeDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
             selectedSlug = "terminer",
         )
     }
@@ -1046,6 +1082,8 @@ private fun PL01LandscapeGroupedLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1063,6 +1101,8 @@ private fun PL01LandscapeGroupedDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1081,6 +1121,8 @@ private fun L01DefaultFontScale2Preview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1097,6 +1139,8 @@ private fun L02SearchSuFontScale2Preview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1115,6 +1159,8 @@ private fun L03GroupedFrenchPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1131,6 +1177,8 @@ private fun L03GroupedRomanianPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1152,6 +1200,8 @@ private fun L10FirstStepsLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1168,6 +1218,8 @@ private fun L10FirstStepsDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1184,6 +1236,8 @@ private fun PL07FirstStepsLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1200,6 +1254,8 @@ private fun PL07FirstStepsDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1216,6 +1272,8 @@ private fun TP07FirstStepsLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1232,6 +1290,8 @@ private fun TP07FirstStepsDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1248,6 +1308,8 @@ private fun TL07FirstStepsLightPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }
@@ -1264,6 +1326,8 @@ private fun TL07FirstStepsDarkPreview() {
             onAction = {},
             onVerbClick = {},
             onTestClick = {},
+            onSelectVerb = {},
+            onClearSelection = {},
         )
     }
 }

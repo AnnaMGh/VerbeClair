@@ -59,6 +59,8 @@ class FirstStepsLanguageTest {
                             onAction = {},
                             onVerbClick = {},
                             onTestClick = {},
+                            onSelectVerb = {},
+                            onClearSelection = {},
                         )
                     }
                 }

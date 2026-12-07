@@ -34,6 +34,7 @@ class VerbListBackTest {
                         onClearSelection = { selected = null },
                         onVerbClick = {},
                         onTestClick = {},
+                        onSelectVerb = {},
                         isMediumWidth = true,
                     )
                 }
