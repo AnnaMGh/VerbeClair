@@ -1,16 +1,16 @@
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.LibraryExtension
+import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.file.FileCollection
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.testing.jacoco.plugins.JacocoPluginExtension
-import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 import org.gradle.testing.jacoco.tasks.JacocoReport
-import java.math.BigDecimal
 
 /**
  * Sets up JaCoCo coverage for whichever module applies this plugin:
@@ -30,9 +30,15 @@ import java.math.BigDecimal
  * That one path is what a coverage gate reads for every module.
  *
  * Every measured module also gets `jacocoCoverageVerification`, which fails when line coverage is below
- * the module's floor. The floor is set in the module's build file (`coverageFloor { linePercent = 58 }`)
+ * the module's floor. A `@Preview` function is not counted (see [PreviewAwareCoverageVerification]). The floor is set in the module's build file (`coverageFloor { linePercent = 58 }`)
  * and only goes up: lowering it shows in the diff and needs a reason in the pull request. The
  * target percent is the same for every module. Modules in the exempt list have nothing to measure yet.
+ *
+ * A module with no JVM or Android host test target but with device tests (Compose UI tests) is measured from
+ * the device-test run instead (`enableCoverage` on its device test builder). Its floor is checked by
+ * `jacocoDeviceCoverageVerification`, and `jacocoCoverageVerification` skips it, so that task needs no emulator.
+ * The device task does not run the tests: the gate that owns the emulator runs `connectedAndroidDeviceTest`
+ * first (with `ANDROID_SERIAL`) and then this task, which fails when no coverage data exists.
  */
 abstract class CoverageFloorExtension {
     /** Minimum line coverage, in whole percent, of the measured variant. */
@@ -79,11 +85,24 @@ class JacocoConventionPlugin : Plugin<Project> {
         // test has run, so a check for the execution data file would find none on a fresh build and the
         // coverage tasks would be skipped, passing without measuring anything.
         val variant =
-            provider { VARIANTS.firstOrNull { candidate -> tasks.names.contains(candidate.testTask) } }
+            provider {
+                VARIANTS.firstOrNull { candidate ->
+                    tasks.names.contains(candidate.testTask) && (!candidate.onDevice || path !in EXEMPT)
+                }
+            }
 
         // Names, not task references: the Android host-test task is registered after this plugin
         // is applied, and a module only has the tasks of the targets it declares.
-        val testTasks = provider { TEST_TASKS.filter { name -> tasks.names.contains(name) } }
+        val hostTestTasks = provider { TEST_TASKS.filter { name -> tasks.names.contains(name) } }
+        // The report runs whichever tests produce the measured data; the verification tasks never start a device.
+        val reportTasks =
+            provider {
+                variant.orNull
+                    ?.takeIf { chosen -> chosen.onDevice }
+                    ?.let { chosen -> listOf(chosen.testTask) }
+                    ?: hostTestTasks.get()
+            }
+        val onDevice = provider { variant.orNull?.onDevice == true }
         // Empty, not absent, for a module with no tests: JaCoCo then skips the task and writes
         // no report, which is how a coverage gate learns the module has nothing to measure.
         val classDirs =
@@ -94,18 +113,57 @@ class JacocoConventionPlugin : Plugin<Project> {
             }
         val execData =
             provider<Any> {
-                variant.orNull?.let { chosen -> coverageDir.get().file(chosen.execFile).asFile }
-                    ?: emptyList<Any>()
+                variant.orNull?.let { chosen ->
+                    if (chosen.onDevice) {
+                        // One coverage.ec per device the tests ran on; ANDROID_SERIAL keeps it to ours.
+                        fileTree(layout.buildDirectory.dir(DEVICE_COVERAGE_DIR)) { include("**/coverage.ec") }
+                    } else {
+                        val execFile = checkNotNull(chosen.execFile) { "${chosen.testTask} has no exec file" }
+                        coverageDir.get().file(execFile).asFile
+                    }
+                } ?: emptyList<Any>()
             }
 
         val floor = extensions.create("coverageFloor", CoverageFloorExtension::class.java)
-        if (path !in EXEMPT) registerVerification(floor, testTasks, classDirs, execData)
+        if (path !in EXEMPT) {
+            // A separate task: JaCoCo skips a task with no execution data before any of its own actions run,
+            // so a missing device run would pass instead of failing.
+            tasks.register(DEVICE_DATA_CHECK) {
+                onlyIf { onDevice.get() }
+                doLast {
+                    if (execData.get().let { data -> (data as? FileCollection)?.isEmpty != false }) {
+                        throw GradleException(
+                            "No device coverage data in build/$DEVICE_COVERAGE_DIR. " +
+                                "Run connectedAndroidDeviceTest first (with ANDROID_SERIAL set).",
+                        )
+                    }
+                }
+            }
+            registerVerification(
+                name = DEVICE_VERIFICATION,
+                floor = floor,
+                hostTestTasks = hostTestTasks,
+                classDirs = classDirs,
+                execData = execData,
+                onDevice = onDevice,
+                deviceTask = true,
+            )
+            registerVerification(
+                name = VERIFICATION,
+                floor = floor,
+                hostTestTasks = hostTestTasks,
+                classDirs = classDirs,
+                execData = execData,
+                onDevice = onDevice,
+                deviceTask = false,
+            )
+        }
 
         tasks.register("jacocoXmlReport", JacocoReport::class.java) {
             group = "verification"
             description = "Runs the unit tests and writes a JaCoCo XML report for the measured variant."
 
-            dependsOn(testTasks)
+            dependsOn(reportTasks)
             sourceDirectories.setFrom(files(SOURCE_DIRS))
             classDirectories.setFrom(classDirs)
             executionData.setFrom(execData)
@@ -120,36 +178,81 @@ class JacocoConventionPlugin : Plugin<Project> {
     }
 
     private fun Project.registerVerification(
+        name: String,
         floor: CoverageFloorExtension,
-        testTasks: Provider<List<String>>,
+        hostTestTasks: Provider<List<String>>,
         classDirs: Provider<Any>,
         execData: Provider<Any>,
+        onDevice: Provider<Boolean>,
+        deviceTask: Boolean,
     ) {
-        tasks.register("jacocoCoverageVerification", JacocoCoverageVerification::class.java) {
-            group = "verification"
-            description =
-                "Fails when line coverage of the measured variant is below the module's floor (target $TARGET_PERCENT %)."
+        // The report is the measured data; the verification reads it, leaving the preview functions out.
+        val reportFile = layout.buildDirectory.file("reports/jacoco/$name.xml")
+        val report =
+            tasks.register("${name}Report", JacocoReport::class.java) {
+                group = "verification"
+                description = "The JaCoCo XML report that $name reads."
 
-            dependsOn(testTasks)
-            classDirectories.setFrom(classDirs)
-            executionData.setFrom(execData)
-
-            violationRules {
-                rule {
-                    limit {
-                        counter = "LINE"
-                        value = "COVEREDRATIO"
-                        minimum = BigDecimal(floor.linePercent.getOrElse(0)).movePointLeft(2)
-                    }
+                // Each module has one of the two tasks active: the one that matches how its coverage is measured.
+                onlyIf { onDevice.get() == deviceTask }
+                if (!deviceTask) dependsOn(hostTestTasks)
+                sourceDirectories.setFrom(files(SOURCE_DIRS))
+                classDirectories.setFrom(classDirs)
+                executionData.setFrom(execData)
+                reports {
+                    xml.required.set(true)
+                    html.required.set(false)
+                    csv.required.set(false)
+                    xml.outputLocation.set(reportFile)
+                }
+                if (deviceTask) {
+                    dependsOn(DEVICE_DATA_CHECK)
+                    // Order only, never a dependency: the gate that owns the emulator runs the device tests itself.
+                    mustRunAfter(
+                        provider {
+                            listOf("connectedAndroidDeviceTest").filter { name ->
+                                tasks.names.contains(name)
+                            }
+                        },
+                    )
+                    // It reads the compiled classes, so Gradle needs the compile task in the graph.
+                    dependsOn(provider { listOf("compileAndroidMain").filter { name -> tasks.names.contains(name) } })
                 }
             }
+        tasks.register(name, PreviewAwareCoverageVerification::class.java) {
+            group = "verification"
+            description =
+                if (deviceTask) {
+                    "For a module measured from its device tests: fails when line coverage is below the floor " +
+                        "(target $TARGET_PERCENT %), without the @Preview functions. Run connectedAndroidDeviceTest " +
+                        "first; it is not started here."
+                } else {
+                    "Fails when line coverage of the measured variant is below the module's floor " +
+                        "(target $TARGET_PERCENT %), without the @Preview functions. Skips a module measured from " +
+                        "device tests."
+                }
+
+            // No report means JaCoCo found nothing to measure (a module with no tests), as before.
+            onlyIf {
+                onDevice.get() == deviceTask &&
+                    this.report
+                        .get()
+                        .asFile
+                        .exists()
+            }
+            dependsOn(report)
+            this.report.set(reportFile)
+            minimumPercent.set(floor.linePercent.orElse(0))
         }
     }
 
     private class Variant(
         val testTask: String,
-        val execFile: String,
+        /** The JaCoCo `.exec` file of the test task, or null when the data comes from the device tests. */
+        val execFile: String?,
         val classesDir: String,
+        /** True when the execution data comes from the device tests (a `.ec` file per device run). */
+        val onDevice: Boolean = false,
     )
 
     private companion object {
@@ -185,7 +288,20 @@ class JacocoConventionPlugin : Plugin<Project> {
                     execFile = "testAndroidHostTest.exec",
                     classesDir = "classes/kotlin/android/main",
                 ),
+                // Last resort, for a module whose tests run only on a device (Compose UI tests, no Robolectric).
+                Variant(
+                    testTask = "connectedAndroidDeviceTest",
+                    execFile = null,
+                    classesDir = "classes/kotlin/android/main",
+                    onDevice = true,
+                ),
             )
+
+        const val DEVICE_DATA_CHECK = "checkDeviceCoverageData"
+        const val VERIFICATION = "jacocoCoverageVerification"
+        const val DEVICE_VERIFICATION = "jacocoDeviceCoverageVerification"
+
+        const val DEVICE_COVERAGE_DIR = "outputs/code_coverage/androidDeviceTest/connected"
 
         val TEST_TASKS = listOf("jvmTest", "testAndroidHostTest")
 

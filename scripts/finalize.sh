@@ -11,6 +11,8 @@
 #   0 clean working tree        3 coverage floor (jacocoCoverageVerification)
 #   1 detekt, ktlint, Konsist   4 VerbeClair phone emulator (emulator-5574)
 #   2 ./gradlew build           5 Android device tests on that emulator
+#                               6 coverage floor of the modules measured from those tests
+#                                 (jacocoDeviceCoverageVerification)
 #
 # Step 5 is rerun once when its only failure is AppKoinGraphTest, which is known to be flaky.
 # The Xcode that iOS tasks need is chosen by DEVELOPER_DIR, set per command and never through xcode-select.
@@ -98,9 +100,14 @@ if [ $? -ne 0 ]; then
 fi
 echo "ok   5 device tests"
 
-# The steps ran on the working tree, so the pass only covers HEAD if neither moved nor changed while they ran.
-[ "$(git rev-parse HEAD)" = "$head" ] || blocked 5 "HEAD moved while the checks ran; run it again"
-[ -z "$(git status --porcelain 2>/dev/null)" ] || blocked 5 "the working tree changed while the checks ran; run it again"
+# Reads the coverage the device tests just wrote, so it runs only after they pass.
+output=$(ANDROID_SERIAL=$serial ./gradlew --console=plain jacocoDeviceCoverageVerification 2>&1) ||
+    blocked 6 "a module measured from its device tests is below its coverage floor" "$output"
+echo "ok   6 device coverage floor"
 
-mkdir -p "$(dirname "$marker")" && printf '%s\n' "$head" >"$marker" || blocked 5 "could not write $marker"
-echo "READY_TO_PUSH $short (steps 0-5; the /verify review is still to run)"
+# The steps ran on the working tree, so the pass only covers HEAD if neither moved nor changed while they ran.
+[ "$(git rev-parse HEAD)" = "$head" ] || blocked 6 "HEAD moved while the checks ran; run it again"
+[ -z "$(git status --porcelain 2>/dev/null)" ] || blocked 6 "the working tree changed while the checks ran; run it again"
+
+mkdir -p "$(dirname "$marker")" && printf '%s\n' "$head" >"$marker" || blocked 6 "could not write $marker"
+echo "READY_TO_PUSH $short (steps 0-6; the /verify review is still to run)"
