@@ -374,587 +374,366 @@ private fun Unavailable(onBackToListClick: () -> Unit) {
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitTerminerLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = false,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=13-1092
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitTerminerDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = true,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=12-559
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitAllerScrolledLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.aller, score = null),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-            listState = rememberLazyListState(ALLER_SCROLLED_ITEM),
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.aller, score = null),
+        darkTheme = false,
+        firstVisibleItem = ALLER_SCROLLED_ITEM,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=13-1136
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitAllerScrolledDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.aller, score = null),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-            listState = rememberLazyListState(ALLER_SCROLLED_ITEM),
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.aller, score = null),
+        darkTheme = true,
+        firstVisibleItem = ALLER_SCROLLED_ITEM,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=12-615
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitSAppelerLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.sAppeler, score = null),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.sAppeler, score = null),
+        darkTheme = false,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=13-1169
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitSAppelerDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.sAppeler, score = null),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.sAppeler, score = null),
+        darkTheme = true,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=12-667
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitPayerLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.payer, score = null),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.payer, score = null),
+        darkTheme = false,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=13-1198
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitPayerDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.payer, score = null),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.payer, score = null),
+        darkTheme = true,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=12-717
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitFalloirLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.falloir, score = null),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.falloir, score = null),
+        darkTheme = false,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=13-1225
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitFalloirDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.falloir, score = null),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.falloir, score = null),
+        darkTheme = true,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=12-780
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitUnavailableLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = VerbDetailsState(VerbDetailsContent.Unavailable),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = VerbDetailsState(VerbDetailsContent.Unavailable),
+        darkTheme = false,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=13-1269
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitUnavailableDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = VerbDetailsState(VerbDetailsContent.Unavailable),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = VerbDetailsState(VerbDetailsContent.Unavailable),
+        darkTheme = true,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=152-15587
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitEnglishFallbackLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "ro",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = false,
+        appLanguage = "ro",
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=154-16442
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitEnglishFallbackDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "ro",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = true,
+        appLanguage = "ro",
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=12-486
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitLoadingLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = VerbDetailsState(),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = VerbDetailsState(),
+        darkTheme = false,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=13-1092
 @Preview(widthDp = 393, heightDp = 708)
 @Composable
 private fun PortraitLoadingDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = VerbDetailsState(),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = VerbDetailsState(),
+        darkTheme = true,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=87-9815
 @Preview(widthDp = 772, heightDp = 393)
 @Composable
 private fun LandscapeLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.PhoneLandscape,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = false,
+        layout = WindowLayout.PhoneLandscape,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=90-12124
 @Preview(widthDp = 772, heightDp = 393)
 @Composable
 private fun LandscapeDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.PhoneLandscape,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = true,
+        layout = WindowLayout.PhoneLandscape,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=88-744
 @Preview(widthDp = 393, heightDp = 1150)
 @Composable
 private fun TabletPortraitPaneLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.ListDetail,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = false,
+        layout = WindowLayout.ListDetail,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=90-12250
 @Preview(widthDp = 393, heightDp = 1150)
 @Composable
 private fun TabletPortraitPaneDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.ListDetail,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = true,
+        layout = WindowLayout.ListDetail,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=89-1153
 @Preview(widthDp = 753, heightDp = 790)
 @Composable
 private fun TabletLandscapePaneLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.ListDetail,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = false,
+        layout = WindowLayout.ListDetail,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=90-12336
 @Preview(widthDp = 753, heightDp = 790)
 @Composable
 private fun TabletLandscapePaneDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.ListDetail,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = true,
+        layout = WindowLayout.ListDetail,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=110-14196
 @Preview(widthDp = 393, heightDp = 1150)
 @Composable
 private fun TabletPortraitFalloirPaneLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.falloir, score = null),
-            onAction = {},
-            layout = WindowLayout.ListDetail,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.falloir, score = null),
+        darkTheme = false,
+        layout = WindowLayout.ListDetail,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=110-14614
 @Preview(widthDp = 393, heightDp = 1150)
 @Composable
 private fun TabletPortraitFalloirPaneDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.falloir, score = null),
-            onAction = {},
-            layout = WindowLayout.ListDetail,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.falloir, score = null),
+        darkTheme = true,
+        layout = WindowLayout.ListDetail,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=110-14684
 @Preview(widthDp = 753, heightDp = 790)
 @Composable
 private fun TabletLandscapeFalloirPaneLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.falloir, score = null),
-            onAction = {},
-            layout = WindowLayout.ListDetail,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.falloir, score = null),
+        darkTheme = false,
+        layout = WindowLayout.ListDetail,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=110-15080
 @Preview(widthDp = 753, heightDp = 790)
 @Composable
 private fun TabletLandscapeFalloirPaneDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.falloir, score = null),
-            onAction = {},
-            layout = WindowLayout.ListDetail,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.falloir, score = null),
+        darkTheme = true,
+        layout = WindowLayout.ListDetail,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=12-486 (D-01 at font scale 2)
 @Preview(widthDp = 393, heightDp = 708, fontScale = 2f)
 @Composable
 private fun PortraitFontScale2LightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = false,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=13-1092 (D-01 at font scale 2)
 @Preview(widthDp = 393, heightDp = 708, fontScale = 2f)
 @Composable
 private fun PortraitFontScale2DarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "en",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = true,
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=12-486 (D-01 in French)
 @Preview(widthDp = 393, heightDp = 708, locale = "fr")
 @Composable
 private fun PortraitFrenchLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "fr",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = false,
+        appLanguage = "fr",
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=13-1092 (D-01 in French)
 @Preview(widthDp = 393, heightDp = 708, locale = "fr")
 @Composable
 private fun PortraitFrenchDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "fr",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = true,
+        appLanguage = "fr",
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=12-486 (D-01 in Romanian)
 @Preview(widthDp = 393, heightDp = 708, locale = "ro")
 @Composable
 private fun PortraitRomanianLightPreview() {
-    PreviewFrame(darkTheme = false) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "ro",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = false,
+        appLanguage = "ro",
+    )
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=13-1092 (D-01 in Romanian)
 @Preview(widthDp = 393, heightDp = 708, locale = "ro")
 @Composable
 private fun PortraitRomanianDarkPreview() {
-    PreviewFrame(darkTheme = true) {
-        VerbDetailsScreen(
-            state = loadedState(PreviewData.terminer, score = 80),
-            onAction = {},
-            layout = WindowLayout.Compact,
-            appLanguage = "ro",
-            onBackClick = {},
-            onSynonymClick = {},
-            onTestClick = {},
-            onBackToListClick = {},
-        )
-    }
+    PreviewScreen(
+        state = loadedState(PreviewData.terminer, score = 80),
+        darkTheme = true,
+        appLanguage = "ro",
+    )
 }
 
 private fun loadedState(verb: VerbDetails, score: Int?) =
     VerbDetailsState(VerbDetailsContent.Loaded(verb.toUi()), score = score)
 
+/** One preview of the screen: the theme, the pane background and the screen itself, with the preview defaults. */
 @Composable
-private fun PreviewFrame(darkTheme: Boolean, content: @Composable () -> Unit) {
+private fun PreviewScreen(
+    state: VerbDetailsState,
+    darkTheme: Boolean,
+    layout: WindowLayout = WindowLayout.Compact,
+    appLanguage: String = "en",
+    firstVisibleItem: Int = 0,
+) {
     VerbeClairTheme(darkTheme = darkTheme) {
         // The pane has no background of its own: the list screen draws it.
-        Box(Modifier.flagScreenBackground()) { content() }
+        Box(Modifier.flagScreenBackground()) {
+            VerbDetailsScreen(
+                state = state,
+                onAction = {},
+                layout = layout,
+                appLanguage = appLanguage,
+                onBackClick = {},
+                onSynonymClick = {},
+                onTestClick = {},
+                onBackToListClick = {},
+                listState = rememberLazyListState(firstVisibleItem),
+            )
+        }
     }
 }
