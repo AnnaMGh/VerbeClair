@@ -17,6 +17,8 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * it shows a component that ships nowhere. A preview may delegate to a helper;
  * the search follows calls into same-file functions before deciding, because a
  * shared preview body that themes once is the correct shape, not a violation.
+ * A frame shared across files cannot be followed without type resolution, so it
+ * is named in `themedPreviewHelpers` and a call to it counts as themed.
  */
 class PreviewMustWrapInTheme(config: Config) :
     Rule(
@@ -25,6 +27,9 @@ class PreviewMustWrapInTheme(config: Config) :
     ) {
     @Configuration("name of the theme composable a preview must wrap its content in")
     private val themeName: String by config("")
+
+    @Configuration("names of shared preview helpers, defined in another file, that wrap their content in the theme")
+    private val themedPreviewHelpers: List<String> by config(emptyList<String>())
 
     override fun visitNamedFunction(function: KtNamedFunction) {
         super.visitNamedFunction(function)
@@ -64,7 +69,9 @@ class PreviewMustWrapInTheme(config: Config) :
 
     private fun KtNamedFunction.wrapsInTheme(themeName: String, visitedNames: MutableSet<String>): Boolean {
         val calls = collectDescendantsOfType<KtCallExpression>()
-        if (calls.any { it.calleeExpression?.text == themeName }) return true
+        if (calls.any { it.calleeExpression?.text.let { name -> name == themeName || name in themedPreviewHelpers } }) {
+            return true
+        }
         val sameFileFunctions =
             containingKtFile
                 .collectDescendantsOfType<KtNamedFunction>()

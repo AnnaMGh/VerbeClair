@@ -158,6 +158,7 @@ verbeclair:
   PreviewMustWrapInTheme:
     active: false
     themeName: ''
+    themedPreviewHelpers: []
   NoCustomCompositionLocal:
     active: false
   StableAnnotationOnUnstableState:
