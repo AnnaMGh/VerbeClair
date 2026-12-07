@@ -1,0 +1,254 @@
+package com.vamvisions.verbeclair.feature.verbdetails.presentation
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import com.vamvisions.verbeclair.core.data.verb.RoomVerbCatalog
+import com.vamvisions.verbeclair.core.database.dataset.FormRecord
+import com.vamvisions.verbeclair.core.database.dataset.MoodRecord
+import com.vamvisions.verbeclair.core.database.dataset.SynonymRecord
+import com.vamvisions.verbeclair.core.database.dataset.TenseRecord
+import com.vamvisions.verbeclair.core.database.dataset.VerbDetailsRecord
+import com.vamvisions.verbeclair.core.database.verb.VerbDatabase
+import com.vamvisions.verbeclair.core.database.verb.toEntities
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.app_bar_back
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.favourite_add
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.test_start
+import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
+import com.vamvisions.verbeclair.core.domain.favourite.FavouritesRepository
+import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
+import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
+import com.vamvisions.verbeclair.core.presentation.generated.resources.score_percent
+import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
+import com.vamvisions.verbeclair.feature.verbdetails.di.verbDetailsPresentationModule
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.Res
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_back_to_list
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_title
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.runBlocking
+import org.koin.compose.KoinApplication
+import org.koin.dsl.koinConfiguration
+import org.koin.dsl.module
+import kotlin.test.Test
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.Res as DsRes
+import com.vamvisions.verbeclair.core.presentation.generated.resources.Res as CpRes
+
+/** The real ViewModel and catalogue over an in-memory verb database (task 4.8). */
+@OptIn(ExperimentalTestApi::class)
+class VerbDetailsRootTest {
+    private val database: VerbDatabase =
+        inMemoryVerbDatabaseBuilder()
+            .setDriver(BundledSQLiteDriver())
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .build()
+    private val catalog = RoomVerbCatalog(database)
+    private val favourites = FakeFavouritesRepository()
+    private val scores = FakeTestScoreRepository(mapOf("terminer" to 80))
+    private val events = mutableListOf<String>()
+
+    /** Runs [body] on a screen over the seeded database, and closes the database afterwards. */
+    private fun runRootTest(body: ComposeUiTest.() -> Unit) {
+        runBlocking {
+            database.verbDao().replace(
+                listOf(
+                    record("terminer", "to end", "termine", synonym = "finir").toEntities(),
+                    record("finir", "to finish", "finis", synonym = null).toEntities(),
+                ),
+            )
+        }
+        try {
+            runComposeUiTest { body() }
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun viewModel() = VerbDetailsViewModel("terminer", catalog, favourites, scores)
+
+    private fun ComposeUiTest.show(viewModel: VerbDetailsViewModel) {
+        setContent {
+            VerbeClairTheme {
+                VerbDetailsRoot(
+                    slug = "terminer",
+                    onBackClick = { events += "back" },
+                    onSynonymClick = { events += "synonym $it" },
+                    onBackToListClick = { events += "list" },
+                    onTestClick = { events += "test $it" },
+                    layout = WindowLayout.Compact,
+                    viewModel = viewModel,
+                    appLanguage = "en",
+                )
+            }
+        }
+    }
+
+    private fun ComposeUiTest.waitForText(text: String) =
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun theStoredVerbIsShownWithItsScore() =
+        runRootTest {
+            show(viewModel())
+            waitForText("to end")
+
+            onNodeWithText("je termine").assertExists()
+            onNodeWithText(string(CpRes.string.score_percent, 80)).assertExists()
+        }
+
+    @Test
+    fun aSynonymTapReachesTheCallback() =
+        runRootTest {
+            show(viewModel())
+            waitForText("to end")
+
+            onNodeWithText("finir").performClick()
+            waitForIdle()
+
+            assertThat(events).containsExactly("synonym finir")
+        }
+
+    @Test
+    fun theTestTapReachesTheCallbackWithTheSlug() =
+        runRootTest {
+            show(viewModel())
+            waitForText("to end")
+
+            onNodeWithContentDescription(string(DsRes.string.test_start)).performClick()
+            waitForIdle()
+
+            assertThat(events).containsExactly("test terminer")
+        }
+
+    @Test
+    fun theBackTapReachesTheCallback() =
+        runRootTest {
+            show(viewModel())
+            waitForText("to end")
+
+            onNodeWithContentDescription(string(DsRes.string.app_bar_back)).performClick()
+            waitForIdle()
+
+            assertThat(events).containsExactly("back")
+        }
+
+    @Test
+    fun aVerbDeletedWhileOpenShowsTheUnavailableState() =
+        runRootTest {
+            show(viewModel())
+            waitForText("to end")
+
+            runBlocking { database.verbDao().deleteVerbs(listOf("terminer")) }
+
+            waitForText(string(Res.string.unavailable_title))
+            onNodeWithText(string(Res.string.unavailable_back_to_list)).performClick()
+            assertThat(events).containsExactly("list")
+        }
+
+    @Test
+    fun aFailedFavouriteChangeShowsTheSnackbarAndKeepsTheStar() =
+        runRootTest {
+            favourites.failing = true
+            show(viewModel())
+            waitForText("to end")
+
+            onNodeWithContentDescription(string(DsRes.string.favourite_add)).performClick()
+
+            waitForText("Couldn’t update favourites. Try again.")
+            onNodeWithContentDescription(string(DsRes.string.favourite_add)).assertExists()
+        }
+
+    /** D3: one ViewModel per slug, so the tablet pane follows a new selection. */
+    @Test
+    fun anotherSlugGetsItsOwnViewModelFromKoin() =
+        runRootTest {
+            var slug by mutableStateOf("terminer")
+            val data =
+                module {
+                    single<VerbCatalog> { catalog }
+                    single<FavouritesRepository> { favourites }
+                    single<TestScoreRepository> { scores }
+                }
+            setContent {
+                KoinApplication(configuration = koinConfiguration { modules(data, verbDetailsPresentationModule) }) {
+                    VerbeClairTheme {
+                        VerbDetailsRoot(
+                            slug = slug,
+                            onBackClick = {},
+                            onSynonymClick = {},
+                            onBackToListClick = {},
+                            onTestClick = {},
+                            layout = WindowLayout.ListDetail,
+                        )
+                    }
+                }
+            }
+            waitForText("to end")
+
+            slug = "finir"
+
+            waitForText("to finish")
+            onAllNodes(hasText("to end")).assertCountEquals(0)
+            onAllNodes(hasContentDescription(string(DsRes.string.app_bar_back))).assertCountEquals(0)
+        }
+
+    private fun record(
+        slug: String,
+        translation: String,
+        spelling: String,
+        synonym: String?,
+    ) = VerbDetailsRecord(
+        slug = slug,
+        name = slug,
+        group = "I",
+        reflexive = false,
+        auxiliary = "AVOIR",
+        frequency = 42.0,
+        updatedAt = "2026-10-08T09:26:22Z",
+        language = "en",
+        definition = null,
+        translation = translation,
+        synonyms = listOfNotNull(synonym).map { SynonymRecord(it, it) },
+        mood =
+            listOf(
+                MoodRecord(
+                    "INDICATIF",
+                    "Indicatif",
+                    listOf(
+                        TenseRecord(
+                            "PRESENT",
+                            "Présent",
+                            listOf(
+                                FormRecord(
+                                    person = "FIRST_SINGULAR",
+                                    conjugation = listOf(spelling),
+                                    root = null,
+                                    suffix = null,
+                                    auxiliary = null,
+                                    semiAuxiliary = null,
+                                    infinitivePreposition = null,
+                                    reflexivePronoun = null,
+                                    conjunction = null,
+                                    preposition = null,
+                                    pronoun = listOf("je"),
+                                    spokenText = null,
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+    )
+}

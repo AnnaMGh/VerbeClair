@@ -10,12 +10,22 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.favourite_add
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.favourite_remove
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.test_start
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.domain.verb.VerbSynonym
+import com.vamvisions.verbeclair.core.presentation.generated.resources.score_percent
+import com.vamvisions.verbeclair.core.presentation.verb.META_SEPARATOR
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.Res
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.synonyms_title
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.PreviewData
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.VerbDetailsUi
+import com.vamvisions.verbeclair.feature.verbdetails.presentation.string
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.toUi
 import kotlin.test.Test
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.Res as DsRes
+import com.vamvisions.verbeclair.core.presentation.generated.resources.Res as CpRes
 
 @OptIn(ExperimentalTestApi::class)
 class VerbHeaderTest {
@@ -49,14 +59,19 @@ class VerbHeaderTest {
 
             onNodeWithText("terminer").assertExists()
             onNodeWithText("to end").assertExists()
-            onNodeWithText("1st group · avoir · non-reflexive · common").assertExists()
+            onNodeWithText(
+                PreviewData.terminer
+                    .toUi()
+                    .meta
+                    .joinToString(META_SEPARATOR) { string(it) },
+            ).assertExists()
             onNodeWithText("to end; to finish; to terminate").assertExists()
-            onNodeWithText("Synonyms").assertExists()
+            onNodeWithText(string(Res.string.synonyms_title)).assertExists()
             onNodeWithText("achever").assertExists()
             onNodeWithText("finir").assertExists()
-            onNodeWithText("80%").assertExists()
-            onNodeWithContentDescription("Add to favourites").assertExists()
-            onNodeWithContentDescription("Start a test").assertExists()
+            onNodeWithText(string(CpRes.string.score_percent, 80)).assertExists()
+            onNodeWithContentDescription(string(DsRes.string.favourite_add)).assertExists()
+            onNodeWithContentDescription(string(DsRes.string.test_start)).assertExists()
         }
 
     @Test
@@ -65,7 +80,7 @@ class VerbHeaderTest {
             show(verb = PreviewData.falloir.toUi(), score = null)
 
             onNodeWithText("falloir").assertExists()
-            onNodeWithText("Synonyms").assertDoesNotExist()
+            onNodeWithText(string(Res.string.synonyms_title)).assertDoesNotExist()
             onNodeWithText("%", substring = true).assertDoesNotExist()
         }
 
@@ -74,7 +89,7 @@ class VerbHeaderTest {
         runComposeUiTest {
             show(score = 0)
 
-            onNodeWithText("0%").assertExists()
+            onNodeWithText(string(CpRes.string.score_percent, 0)).assertExists()
         }
 
     @Test
@@ -135,8 +150,8 @@ class VerbHeaderTest {
         runComposeUiTest {
             show(isFavourite = true)
 
-            onNodeWithContentDescription("Remove from favourites").assertExists()
-            onNodeWithContentDescription("Add to favourites").assertDoesNotExist()
+            onNodeWithContentDescription(string(DsRes.string.favourite_remove)).assertExists()
+            onNodeWithContentDescription(string(DsRes.string.favourite_add)).assertDoesNotExist()
         }
 
     @Test
@@ -144,8 +159,8 @@ class VerbHeaderTest {
         runComposeUiTest {
             show()
 
-            onNodeWithContentDescription("Add to favourites").performClick()
-            onNodeWithContentDescription("Start a test").performClick()
+            onNodeWithContentDescription(string(DsRes.string.favourite_add)).performClick()
+            onNodeWithContentDescription(string(DsRes.string.test_start)).performClick()
             onNodeWithText("finir").performClick()
 
             assertThat(clicks).containsExactly("favourite", "test", "finir")
