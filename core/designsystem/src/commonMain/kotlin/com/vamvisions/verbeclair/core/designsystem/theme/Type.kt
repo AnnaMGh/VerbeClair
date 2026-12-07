@@ -8,6 +8,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import com.vamvisions.verbeclair.core.designsystem.generated.resources.Res
 import com.vamvisions.verbeclair.core.designsystem.generated.resources.dmsans_variable
@@ -26,6 +27,11 @@ data class ExtendedTypography(
 // Figma text styles (Foundations, Typography 8:244): size, line height, letter spacing and weight.
 // Font families are attached in [verbeClairTypography], because loading a font resource needs composition.
 internal object TypeTokens {
+
+    // Every line keeps its whole line height, as Figma draws text. By default Compose trims the extra space above the
+    // first line and below the last one, which makes text shorter than its Figma box.
+    private val fullLineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
     val DisplayVerbLarge = style(FontWeight.SemiBold, 34, 40, -0.5f)
     val HeadlineSmall = style(FontWeight.SemiBold, 24, 32, 0f)
     val TitleVerb = style(FontWeight.SemiBold, 20, 26, 0f)
@@ -57,6 +63,7 @@ internal object TypeTokens {
         fontSize = size.sp,
         lineHeight = lineHeight.sp,
         letterSpacing = letterSpacing.sp,
+        lineHeightStyle = fullLineHeight,
     )
 }
 
