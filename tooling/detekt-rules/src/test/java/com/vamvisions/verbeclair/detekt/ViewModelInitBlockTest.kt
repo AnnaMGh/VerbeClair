@@ -4,6 +4,7 @@ import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
 import dev.detekt.api.Config
 import dev.detekt.test.TestConfig
 import dev.detekt.test.lint
@@ -43,6 +44,77 @@ class ViewModelInitBlockTest {
             """.trimIndent()
 
         assertThat(rule.lint(code)).hasSize(2)
+    }
+
+    @Test
+    fun `reports at the init block, not at the class`() {
+        val code =
+            """
+            class VerbListViewModel : ViewModel() {
+                val state = 1
+
+                init { println("a") }
+            }
+            """.trimIndent()
+
+        val findings = rule.lint(code)
+
+        assertThat(findings).hasSize(1)
+        val initLine =
+            findings
+                .first()
+                .entity.location.source.line
+        assertThat(initLine).isEqualTo(4)
+    }
+
+    @Test
+    fun `reports a ViewModel with a generic supertype`() {
+        val code =
+            """
+            class DetailsViewModel : ViewModel<DetailsState>() {
+                init { println("a") }
+            }
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).hasSize(1)
+    }
+
+    @Test
+    fun `reports a ViewModel that also implements an interface`() {
+        val code =
+            """
+            class DetailsViewModel : ViewModel(), Closeable {
+                init { println("a") }
+            }
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).hasSize(1)
+    }
+
+    @Test
+    fun `reports a ViewModel nested in another class`() {
+        val code =
+            """
+            class Outer {
+                class InnerViewModel : ViewModel() {
+                    init { println("a") }
+                }
+            }
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).hasSize(1)
+    }
+
+    @Test
+    fun `does not report an init block in a class without a supertype`() {
+        val code =
+            """
+            class Cache {
+                init { println("ready") }
+            }
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
     }
 
     @Test

@@ -26,6 +26,36 @@ class RequiredCallbackDefaultsToNoOpTest {
 
         assertThat(findings).hasSize(1)
         assertThat(findings.first().message).contains("onAction")
+        assertThat(findings.first().message).contains("VerbListScreen")
+    }
+
+    @Test
+    fun `reports a composable declared inside another function`() {
+        val code =
+            """
+            fun host() {
+                @Composable
+                fun Row(onRowClick: () -> Unit = {}) {}
+            }
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).hasSize(1)
+    }
+
+    @Test
+    fun `does not report a click name that does not start with on`() {
+        val code =
+            """
+            @Composable
+            fun Row(handleRowClick: () -> Unit = {}) {}
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
+    }
+
+    @Test
+    fun `does not report a click handler of a function that is not composable`() {
+        assertThat(rule.lint("fun helper(onRowClick: () -> Unit = {}) {}")).isEmpty()
     }
 
     @Test

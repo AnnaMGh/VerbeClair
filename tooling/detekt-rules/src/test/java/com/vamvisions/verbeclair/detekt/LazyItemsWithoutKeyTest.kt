@@ -38,6 +38,22 @@ class LazyItemsWithoutKeyTest {
             }
             """.trimIndent()
 
+        val findings = rule.lint(code)
+
+        assertThat(findings).hasSize(1)
+        assertThat(findings.first().message).contains("'itemsIndexed'")
+    }
+
+    @Test
+    fun `reports items inside a LazyColumn content lambda`() {
+        val code =
+            """
+            @Composable
+            fun VerbList(verbs: List<Verb>) {
+                LazyColumn { items(verbs) { verb -> Row(verb) } }
+            }
+            """.trimIndent()
+
         assertThat(rule.lint(code)).hasSize(1)
     }
 
