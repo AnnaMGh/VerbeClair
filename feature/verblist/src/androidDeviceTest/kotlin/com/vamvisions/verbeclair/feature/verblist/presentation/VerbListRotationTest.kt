@@ -14,12 +14,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import assertk.assertThat
+import assertk.assertions.isEqualTo
 import com.vamvisions.verbeclair.core.database.verb.VerbDatabase
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import kotlin.test.AfterTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /**
  * Rotating an Android phone is a configuration change: the composition is rebuilt from saved state
@@ -64,7 +65,7 @@ class VerbListRotationTest {
             layout = WindowLayout.PhoneLandscape
             waitForIdle()
 
-            assertEquals("verb", viewModel.state.value.query)
+            assertThat(viewModel.state.value.query).isEqualTo("verb")
             onNode(hasSetTextAction() and hasText("verb")).assertExists()
             onNode(hasText("verb20")).assertIsDisplayed()
             onNode(hasText("verb00")).assertDoesNotExist()

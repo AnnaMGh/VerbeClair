@@ -69,6 +69,20 @@ class NonAssertKAssertionTest {
     }
 
     @Test
+    fun `does not report the kotlin test lifecycle annotation imports`() {
+        val snippet =
+            """
+            import kotlin.test.AfterTest
+            import kotlin.test.BeforeTest
+            import kotlin.test.Ignore
+
+            class Sample
+            """.trimIndent()
+
+        assertThat(rule.lint(snippet)).isEmpty()
+    }
+
+    @Test
     fun `still reports other kotlin test imports that start with Test`() {
         assertThat(rule.lint("import kotlin.test.TestResult\n\nclass Sample")).hasSize(1)
     }

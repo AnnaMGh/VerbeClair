@@ -8,11 +8,12 @@ import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import androidx.test.platform.app.InstrumentationRegistry
+import assertk.assertThat
+import assertk.assertions.isEqualTo
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.domain.verb.ListChoices
 import com.vamvisions.verbeclair.feature.verblist.presentation.components.ListControlsSheet
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /** Closing the sheet only dismisses it: the choices made in it stay (L-5). */
 @OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class)
@@ -39,7 +40,7 @@ class ListControlsSheetDismissTest {
                 runCatching { waitUntil(timeoutMillis = BACK_RETRY_MILLIS) { actions.isNotEmpty() } }
             }
 
-            assertEquals(VerbListAction.OnDismissSheet, actions.first())
+            assertThat(actions.first()).isEqualTo(VerbListAction.OnDismissSheet)
         }
 
     private companion object {

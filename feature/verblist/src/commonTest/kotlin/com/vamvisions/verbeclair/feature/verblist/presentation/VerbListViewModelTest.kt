@@ -2,6 +2,11 @@ package com.vamvisions.verbeclair.feature.verblist.presentation
 
 import androidx.paging.testing.asSnapshot
 import app.cash.turbine.test
+import assertk.assertThat
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
 import com.vamvisions.verbeclair.core.domain.favourite.FavouritesRepository
 import com.vamvisions.verbeclair.core.domain.preferences.FirstStepsPreferences
 import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
@@ -28,10 +33,6 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VerbListViewModelTest {
@@ -82,10 +83,10 @@ class VerbListViewModelTest {
             advanceTimeBy(100)
             viewModel.onAction(VerbListAction.OnQueryChange("sui"))
             advanceTimeBy(299)
-            assertEquals(listOf(""), catalog.queries.map { it.search })
+            assertThat(catalog.queries.map { it.search }).isEqualTo(listOf(""))
 
             advanceTimeBy(2)
-            assertEquals(listOf("", "sui"), catalog.queries.map { it.search })
+            assertThat(catalog.queries.map { it.search }).isEqualTo(listOf("", "sui"))
         }
 
     @Test
@@ -97,12 +98,12 @@ class VerbListViewModelTest {
             val viewModel = viewModel()
             collectRows(viewModel)
             advanceUntilIdle()
-            assertTrue(catalog.queries.isEmpty())
+            assertThat(catalog.queries).isEmpty()
 
             preferences.loaded.value = true
             advanceUntilIdle()
 
-            assertEquals(listOf(stored), catalog.queries.map { it.choices })
+            assertThat(catalog.queries.map { it.choices }).isEqualTo(listOf(stored))
         }
 
     @Test
@@ -110,12 +111,12 @@ class VerbListViewModelTest {
         runTest {
             val viewModel = viewModel()
             advanceUntilIdle()
-            assertFalse(viewModel.state.value.isSyncing)
+            assertThat(viewModel.state.value.isSyncing).isFalse()
 
             sync.syncing.value = true
             advanceUntilIdle()
 
-            assertTrue(viewModel.state.value.isSyncing)
+            assertThat(viewModel.state.value.isSyncing).isTrue()
         }
 
     @Test
@@ -126,13 +127,13 @@ class VerbListViewModelTest {
             advanceUntilIdle()
             viewModel.onAction(VerbListAction.OnQueryChange("sui"))
             advanceTimeBy(400)
-            assertEquals(listOf("", "sui"), catalog.queries.map { it.search })
+            assertThat(catalog.queries.map { it.search }).isEqualTo(listOf("", "sui"))
 
             viewModel.onAction(VerbListAction.OnQueryChange(""))
             advanceTimeBy(1)
             runCurrent()
 
-            assertEquals(listOf("", "sui", ""), catalog.queries.map { it.search })
+            assertThat(catalog.queries.map { it.search }).isEqualTo(listOf("", "sui", ""))
         }
 
     @Test
@@ -146,8 +147,8 @@ class VerbListViewModelTest {
             favourites.slugs.value = setOf("aller")
             advanceUntilIdle()
 
-            assertEquals(before, catalog.queries.size)
-            assertTrue(catalog.queries.all { it.favouriteSlugs.isEmpty() })
+            assertThat(catalog.queries.size).isEqualTo(before)
+            assertThat(catalog.queries.all { it.favouriteSlugs.isEmpty() }).isTrue()
         }
 
     @Test
@@ -158,11 +159,11 @@ class VerbListViewModelTest {
             val viewModel = VerbListViewModel(catalog, slowFavourites, scores, preferences, sync, firstSteps)
             collectRows(viewModel)
             advanceUntilIdle()
-            assertTrue(catalog.queries.isEmpty())
+            assertThat(catalog.queries).isEmpty()
 
             slowFavourites.loaded.value = true
             advanceUntilIdle()
-            assertEquals(listOf(setOf("aller")), catalog.queries.map { it.favouriteSlugs })
+            assertThat(catalog.queries.map { it.favouriteSlugs }).isEqualTo(listOf(setOf("aller")))
         }
 
     @Test
@@ -173,7 +174,7 @@ class VerbListViewModelTest {
             collectRows(viewModel)
             advanceUntilIdle()
 
-            assertEquals(listOf(ListTab.ALL), catalog.queries.map { it.tab })
+            assertThat(catalog.queries.map { it.tab }).isEqualTo(listOf(ListTab.ALL))
         }
 
     @Test
@@ -186,23 +187,22 @@ class VerbListViewModelTest {
             viewModel.onAction(VerbListAction.OnToggleReflexive(false))
             viewModel.onAction(VerbListAction.OnGroupBySelect(GroupBy.GROUP))
             viewModel.onAction(VerbListAction.OnSortSelect(SortOrder.MOST_FREQUENT))
-            assertEquals(2, viewModel.state.value.filterCount)
-            assertEquals(
+            assertThat(viewModel.state.value.filterCount).isEqualTo(2)
+            assertThat(viewModel.state.value.activeChoices).isEqualTo(
                 listOf(
                     ActiveChoice.Auxiliary(AuxiliaryFilter.ETRE),
                     ActiveChoice.Reflexive(false),
                     ActiveChoice.Grouping(GroupBy.GROUP),
                     ActiveChoice.Sort(SortOrder.MOST_FREQUENT),
                 ),
-                viewModel.state.value.activeChoices,
             )
 
             viewModel.onAction(VerbListAction.OnRemoveChoice(ActiveChoice.Auxiliary(AuxiliaryFilter.ETRE)))
-            assertEquals(1, viewModel.state.value.filterCount)
-            assertEquals(3, viewModel.state.value.activeChoices.size)
+            assertThat(viewModel.state.value.filterCount).isEqualTo(1)
+            assertThat(viewModel.state.value.activeChoices.size).isEqualTo(3)
 
             viewModel.onAction(VerbListAction.OnRemoveChoice(ActiveChoice.Sort(SortOrder.MOST_FREQUENT)))
-            assertEquals(SortOrder.A_TO_Z, viewModel.state.value.choices.sort)
+            assertThat(viewModel.state.value.choices.sort).isEqualTo(SortOrder.A_TO_Z)
         }
 
     @Test
@@ -211,10 +211,10 @@ class VerbListViewModelTest {
             val viewModel = viewModel()
 
             viewModel.onAction(VerbListAction.OnOpenSheet)
-            assertTrue(viewModel.state.value.isSheetOpen)
+            assertThat(viewModel.state.value.isSheetOpen).isTrue()
 
             viewModel.onAction(VerbListAction.OnDismissSheet)
-            assertFalse(viewModel.state.value.isSheetOpen)
+            assertThat(viewModel.state.value.isSheetOpen).isFalse()
         }
 
     @Test
@@ -228,13 +228,10 @@ class VerbListViewModelTest {
 
             viewModel.onAction(VerbListAction.OnReset)
 
-            assertEquals(ListChoices.Default, viewModel.state.value.choices)
-            assertTrue(
-                viewModel.state.value.activeChoices
-                    .isEmpty(),
-            )
+            assertThat(viewModel.state.value.choices).isEqualTo(ListChoices.Default)
+            assertThat(viewModel.state.value.activeChoices).isEmpty()
             advanceUntilIdle()
-            assertEquals(ListChoices.Default, preferences.storedChoices.value)
+            assertThat(preferences.storedChoices.value).isEqualTo(ListChoices.Default)
         }
 
     @Test
@@ -251,10 +248,10 @@ class VerbListViewModelTest {
             viewModel.onAction(VerbListAction.OnClearFilters)
 
             val state = viewModel.state.value
-            assertEquals("", state.query)
-            assertEquals(ListFilters(), state.choices.filters)
-            assertEquals(GroupBy.GROUP, state.choices.groupBy)
-            assertEquals(SortOrder.Z_TO_A, state.choices.sort)
+            assertThat(state.query).isEqualTo("")
+            assertThat(state.choices.filters).isEqualTo(ListFilters())
+            assertThat(state.choices.groupBy).isEqualTo(GroupBy.GROUP)
+            assertThat(state.choices.sort).isEqualTo(SortOrder.Z_TO_A)
         }
 
     @Test
@@ -267,10 +264,10 @@ class VerbListViewModelTest {
             viewModel.onAction(VerbListAction.OnToggleGroup(VerbGroup.II))
             viewModel.onAction(VerbListAction.OnGroupBySelect(GroupBy.GROUP))
             viewModel.onAction(VerbListAction.OnSortSelect(SortOrder.Z_TO_A))
-            assertEquals("xyz", viewModel.state.value.query)
+            assertThat(viewModel.state.value.query).isEqualTo("xyz")
 
             viewModel.onAction(VerbListAction.OnClearFilters)
-            assertEquals("", viewModel.state.value.query)
+            assertThat(viewModel.state.value.query).isEqualTo("")
         }
 
     @Test
@@ -286,12 +283,12 @@ class VerbListViewModelTest {
 
             viewModel.state.test {
                 val state = awaitItem()
-                assertEquals(stored, state.choices)
-                assertEquals(ListTab.FAVOURITES, state.tab)
-                assertEquals("", state.query)
+                assertThat(state.choices).isEqualTo(stored)
+                assertThat(state.tab).isEqualTo(ListTab.FAVOURITES)
+                assertThat(state.query).isEqualTo("")
             }
             // The first query already uses the restored choices.
-            assertEquals(stored, catalog.queries.first().choices)
+            assertThat(catalog.queries.first().choices).isEqualTo(stored)
         }
 
     @Test
@@ -305,8 +302,8 @@ class VerbListViewModelTest {
             viewModel.onAction(VerbListAction.OnQueryChange("su"))
             advanceUntilIdle()
 
-            assertEquals(SortOrder.MOST_FREQUENT, preferences.storedChoices.value.sort)
-            assertEquals(ListTab.FAVOURITES, preferences.storedTab.value)
+            assertThat(preferences.storedChoices.value.sort).isEqualTo(SortOrder.MOST_FREQUENT)
+            assertThat(preferences.storedTab.value).isEqualTo(ListTab.FAVOURITES)
         }
 
     @Test
@@ -317,13 +314,13 @@ class VerbListViewModelTest {
 
             viewModel.onAction(VerbListAction.OnToggleFavourite("aller"))
             advanceUntilIdle()
-            assertEquals(listOf("aller"), favourites.added)
-            assertEquals(1, viewModel.state.value.favouritesCount)
+            assertThat(favourites.added).isEqualTo(listOf("aller"))
+            assertThat(viewModel.state.value.favouritesCount).isEqualTo(1)
 
             viewModel.onAction(VerbListAction.OnToggleFavourite("aller"))
             advanceUntilIdle()
-            assertEquals(listOf("aller"), favourites.removed)
-            assertEquals(0, viewModel.state.value.favouritesCount)
+            assertThat(favourites.removed).isEqualTo(listOf("aller"))
+            assertThat(viewModel.state.value.favouritesCount).isEqualTo(0)
         }
 
     @Test
@@ -336,9 +333,9 @@ class VerbListViewModelTest {
             viewModel.events.test {
                 viewModel.onAction(VerbListAction.OnToggleFavourite("aller"))
 
-                assertEquals(VerbListEvent.FavouriteUpdateFailed, awaitItem())
+                assertThat(awaitItem()).isEqualTo(VerbListEvent.FavouriteUpdateFailed)
             }
-            assertEquals(0, viewModel.state.value.favouritesCount)
+            assertThat(viewModel.state.value.favouritesCount).isEqualTo(0)
         }
 
     @Test
@@ -352,9 +349,9 @@ class VerbListViewModelTest {
             viewModel.events.test {
                 viewModel.onAction(VerbListAction.OnToggleFavourite("aller"))
 
-                assertEquals(VerbListEvent.FavouriteUpdateFailed, awaitItem())
+                assertThat(awaitItem()).isEqualTo(VerbListEvent.FavouriteUpdateFailed)
             }
-            assertEquals(1, viewModel.state.value.favouritesCount)
+            assertThat(viewModel.state.value.favouritesCount).isEqualTo(1)
         }
 
     @Test
@@ -377,14 +374,14 @@ class VerbListViewModelTest {
             catalog.empty.value = true
             val viewModel = viewModel()
             advanceUntilIdle()
-            assertTrue(viewModel.state.value.isEmptyDatabase)
+            assertThat(viewModel.state.value.isEmptyDatabase).isTrue()
 
             catalog.empty.value = false
             advanceUntilIdle()
             catalog.empty.value = true
             advanceUntilIdle()
 
-            assertEquals(1, sync.requests)
+            assertThat(sync.requests).isEqualTo(1)
         }
 
     @Test
@@ -393,11 +390,10 @@ class VerbListViewModelTest {
             val viewModel = viewModel()
             advanceUntilIdle()
 
-            assertEquals(
-                listOf("arriver", "aller"),
+            assertThat(
                 viewModel.state.value.topVerbs
                     .map { it.slug },
-            )
+            ).isEqualTo(listOf("arriver", "aller"))
         }
 
     @Test
@@ -407,20 +403,16 @@ class VerbListViewModelTest {
             catalog.empty.value = true
             val viewModel = viewModel()
             advanceUntilIdle()
-            assertTrue(
-                viewModel.state.value.topVerbs
-                    .isEmpty(),
-            )
+            assertThat(viewModel.state.value.topVerbs).isEmpty()
 
             catalog.verbs = listOf(ARRIVER, ALLER)
             catalog.empty.value = false
             advanceUntilIdle()
 
-            assertEquals(
-                listOf("arriver", "aller"),
+            assertThat(
                 viewModel.state.value.topVerbs
                     .map { it.slug },
-            )
+            ).isEqualTo(listOf("arriver", "aller"))
         }
 
     @Test
@@ -430,8 +422,8 @@ class VerbListViewModelTest {
             val viewModel = viewModel()
             advanceUntilIdle()
 
-            assertFalse(viewModel.state.value.isEmptyDatabase)
-            assertEquals(0, sync.requests)
+            assertThat(viewModel.state.value.isEmptyDatabase).isFalse()
+            assertThat(sync.requests).isEqualTo(0)
         }
 
     @Test
@@ -442,7 +434,7 @@ class VerbListViewModelTest {
             advanceUntilIdle()
             viewModel.verbs.asSnapshot()
             advanceUntilIdle()
-            assertEquals(setOf("arriver", "aller"), scores.requested.last())
+            assertThat(scores.requested.last()).isEqualTo(setOf("arriver", "aller"))
 
             catalog.verbs = listOf(ALLER)
             viewModel.onAction(VerbListAction.OnQueryChange("all"))
@@ -450,7 +442,7 @@ class VerbListViewModelTest {
             viewModel.verbs.asSnapshot()
             advanceUntilIdle()
 
-            assertEquals(setOf("aller"), scores.requested.last())
+            assertThat(scores.requested.last()).isEqualTo(setOf("aller"))
         }
 
     @Test
@@ -468,10 +460,10 @@ class VerbListViewModelTest {
 
             val rows = viewModel.verbs.asSnapshot()
 
-            assertEquals(listOf("section-group-I", "arriver", "section-group-III", "aller"), rows.map { it.key })
+            assertThat(rows.map { it.key }).isEqualTo(listOf("section-group-I", "arriver", "section-group-III", "aller"))
             val aller = (rows.last() as VerbListRowUi.Verb).verb
-            assertTrue(aller.isFavourite)
-            assertEquals(92, aller.score)
+            assertThat(aller.isFavourite).isTrue()
+            assertThat(aller.score).isEqualTo(92)
         }
 
     @Test
@@ -486,7 +478,7 @@ class VerbListViewModelTest {
 
             val rows = viewModel.verbs.asSnapshot()
 
-            assertEquals(listOf("section-group-I", "arriver", "aimer"), rows.map { it.key })
+            assertThat(rows.map { it.key }).isEqualTo(listOf("section-group-I", "arriver", "aimer"))
         }
 
     private companion object {
@@ -501,11 +493,11 @@ class VerbListViewModelTest {
             val slowFirstSteps = FakeFirstStepsPreferences(loaded = false)
             val viewModel = viewModel(firstStepsPreferences = slowFirstSteps)
             advanceUntilIdle()
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
 
             slowFirstSteps.loaded.value = true
             advanceUntilIdle()
-            assertTrue(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isTrue()
         }
 
     @Test
@@ -514,11 +506,11 @@ class VerbListViewModelTest {
             val slowScores = FakeTestScoreRepository(loaded = false)
             val viewModel = viewModel(scoreRepository = slowScores)
             advanceUntilIdle()
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
 
             slowScores.loaded.value = true
             advanceUntilIdle()
-            assertTrue(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isTrue()
         }
 
     @Test
@@ -527,7 +519,7 @@ class VerbListViewModelTest {
             val viewModel = viewModel()
             advanceUntilIdle()
 
-            assertTrue(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isTrue()
         }
 
     @Test
@@ -537,9 +529,9 @@ class VerbListViewModelTest {
             advanceUntilIdle()
 
             viewModel.onAction(VerbListAction.OnQueryChange("su"))
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
             viewModel.onAction(VerbListAction.OnClearQuery)
-            assertTrue(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isTrue()
         }
 
     @Test
@@ -549,7 +541,7 @@ class VerbListViewModelTest {
             advanceUntilIdle()
 
             viewModel.onAction(VerbListAction.OnToggleReflexive(false))
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
         }
 
     @Test
@@ -559,7 +551,7 @@ class VerbListViewModelTest {
             advanceUntilIdle()
 
             viewModel.onAction(VerbListAction.OnTabSelect(ListTab.FAVOURITES))
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
         }
 
     @Test
@@ -569,7 +561,7 @@ class VerbListViewModelTest {
             val viewModel = viewModel()
             advanceUntilIdle()
 
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
         }
 
     @Test
@@ -579,7 +571,7 @@ class VerbListViewModelTest {
             val viewModel = VerbListViewModel(catalog, favourites, scores, preferences, sync, closed)
             advanceUntilIdle()
 
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
         }
 
     @Test
@@ -587,10 +579,10 @@ class VerbListViewModelTest {
         runTest {
             val viewModel = viewModel()
             advanceUntilIdle()
-            assertTrue(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isTrue()
 
             scores.hasAny.value = true
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
         }
 
     @Test
@@ -600,7 +592,7 @@ class VerbListViewModelTest {
             val viewModel = VerbListViewModel(catalog, favourites, imported, preferences, sync, firstSteps)
             advanceUntilIdle()
 
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
         }
 
     @Test
@@ -610,14 +602,14 @@ class VerbListViewModelTest {
             advanceUntilIdle()
 
             viewModel.onAction(VerbListAction.OnGroupBySelect(GroupBy.GROUP))
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
             viewModel.onAction(VerbListAction.OnRemoveChoice(ActiveChoice.Grouping(GroupBy.GROUP)))
-            assertTrue(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isTrue()
 
             viewModel.onAction(VerbListAction.OnSortSelect(SortOrder.Z_TO_A))
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
             viewModel.onAction(VerbListAction.OnReset)
-            assertTrue(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isTrue()
         }
 
     @Test
@@ -629,8 +621,8 @@ class VerbListViewModelTest {
             viewModel.onAction(VerbListAction.OnFirstStepsClose)
             advanceUntilIdle()
 
-            assertTrue(firstSteps.storedClosed.value)
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(firstSteps.storedClosed.value).isTrue()
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
         }
 
     @Test
@@ -641,12 +633,12 @@ class VerbListViewModelTest {
 
             viewModel.onAction(VerbListAction.OnFirstStepsMostCommon)
 
-            assertEquals(SortOrder.MOST_FREQUENT, viewModel.state.value.choices.sort)
-            assertEquals(listOf(ActiveChoice.Sort(SortOrder.MOST_FREQUENT)), viewModel.state.value.activeChoices)
-            assertEquals(SortOrder.MOST_FREQUENT, preferences.storedChoices.value.sort)
-            assertFalse(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.choices.sort).isEqualTo(SortOrder.MOST_FREQUENT)
+            assertThat(viewModel.state.value.activeChoices).isEqualTo(listOf(ActiveChoice.Sort(SortOrder.MOST_FREQUENT)))
+            assertThat(preferences.storedChoices.value.sort).isEqualTo(SortOrder.MOST_FREQUENT)
+            assertThat(viewModel.state.value.showFirstSteps).isFalse()
 
             viewModel.onAction(VerbListAction.OnRemoveChoice(ActiveChoice.Sort(SortOrder.MOST_FREQUENT)))
-            assertTrue(viewModel.state.value.showFirstSteps)
+            assertThat(viewModel.state.value.showFirstSteps).isTrue()
         }
 }

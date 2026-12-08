@@ -28,6 +28,7 @@ import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.vamvisions.verbeclair.core.data.verb.RoomVerbCatalog
 import com.vamvisions.verbeclair.core.database.verb.VerbDatabase
@@ -40,7 +41,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlin.test.AfterTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /**
  * The real ViewModel and catalogue over an in-memory verb database (task 7.5). The configuration
@@ -140,8 +140,8 @@ class VerbListRootTest {
             onNode(hasContentDescription("Start a test") and hasAnyAncestor(etreCell)).performClick()
 
             // The caller decides what opening a verb means in this layout; the list only reports it.
-            assertEquals(listOf("etre"), opened)
-            assertEquals(listOf("etre"), tested)
+            assertThat(opened).isEqualTo(listOf("etre"))
+            assertThat(tested).isEqualTo(listOf("etre"))
         }
 
     @Test
@@ -189,8 +189,8 @@ class VerbListRootTest {
             onNode(hasText("Test être")).performClick()
 
             waitForIdle()
-            assertEquals(listOf("etre"), tested)
-            assertEquals(emptyList(), opened)
+            assertThat(tested).isEqualTo(listOf("etre"))
+            assertThat(opened).isEmpty()
         }
 
     /**
@@ -223,7 +223,7 @@ class VerbListRootTest {
             layout = WindowLayout.PhoneLandscape
             waitForIdle()
 
-            assertEquals("verb", viewModel.state.value.query)
+            assertThat(viewModel.state.value.query).isEqualTo("verb")
             onNode(hasSetTextAction() and hasText("verb")).assertExists()
             onNode(hasText("verb20")).assertIsDisplayed()
             onNode(hasText("verb00")).assertDoesNotExist()

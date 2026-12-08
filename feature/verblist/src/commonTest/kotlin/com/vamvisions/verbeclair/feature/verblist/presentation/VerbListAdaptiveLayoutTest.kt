@@ -11,11 +11,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import assertk.assertThat
+import assertk.assertions.isTrue
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import kotlin.math.abs
 import kotlin.test.Test
-import kotlin.test.assertTrue
 
 /** The phone landscape structure (task 7.3, Figma PL-01). */
 @OptIn(ExperimentalTestApi::class)
@@ -52,13 +53,10 @@ class VerbListAdaptiveLayoutTest {
             val second = onNodeWithText("abandonner").getBoundsInRoot()
             val third = onNodeWithText("abattre").getBoundsInRoot()
 
-            assertTrue(abs((first.top - second.top).value) < 1f, "abaisser and abandonner share a row")
+            assertThat(abs((first.top - second.top).value) < 1f, name = "abaisser and abandonner share a row").isTrue()
             // Bounds are relative to the window; the forced 772 dp area may be offset in a narrower one.
-            assertTrue(abs((second.left - first.left - 772.dp / 2).value) < 1f, "abandonner starts the second column")
-            assertTrue(
-                third.top > first.top && abs((third.left - first.left).value) < 1f,
-                "abattre starts the next row",
-            )
+            assertThat(abs((second.left - first.left - 772.dp / 2).value) < 1f, name = "abandonner starts the second column").isTrue()
+            assertThat(third.top > first.top && abs((third.left - first.left).value) < 1f, name = "abattre starts the next row").isTrue()
         }
 
     @Test
@@ -68,10 +66,7 @@ class VerbListAdaptiveLayoutTest {
 
             val header = onNodeWithTag(VerbListTestTags.sectionHeader("group-I")).getBoundsInRoot()
 
-            assertTrue(
-                abs((header.right - header.left - 772.dp).value) < 1f,
-                "Header width ${header.right - header.left}",
-            )
+            assertThat(abs((header.right - header.left - 772.dp).value) < 1f, name = "Header width ${header.right - header.left}").isTrue()
             onNodeWithText("search a verb…", ignoreCase = true).assertExists()
             onNodeWithText("All").assertExists()
         }
@@ -85,12 +80,12 @@ class VerbListAdaptiveLayoutTest {
             val search = onNodeWithText("search a verb…", ignoreCase = true, useUnmergedTree = true).getBoundsInRoot()
             val all = onNodeWithText("All").getBoundsInRoot()
 
-            assertTrue(
+            assertThat(
                 all.top < search.bottom && search.top < all.bottom,
-                "search $search and tabs $all overlap vertically",
-            )
-            assertTrue(all.left > search.right, "tabs follow the search")
-            assertTrue(abs((all.right - all.left - 272.dp / 2).value) < 1f, "Tab width ${all.right - all.left}")
+                name = "search $search and tabs $all overlap vertically",
+            ).isTrue()
+            assertThat(all.left > search.right, name = "tabs follow the search").isTrue()
+            assertThat(abs((all.right - all.left - 272.dp / 2).value) < 1f, name = "Tab width ${all.right - all.left}").isTrue()
         }
 
     /** Figma PL-01 (87:9641): every cell of a line has the two-line height, so both columns' dividers line up. */
@@ -102,6 +97,6 @@ class VerbListAdaptiveLayoutTest {
 
             val cell = onNodeWithText("abaisser").getBoundsInRoot()
 
-            assertTrue(cell.bottom - cell.top >= 90.dp, "Cell height ${cell.bottom - cell.top}")
+            assertThat(cell.bottom - cell.top >= 90.dp, name = "Cell height ${cell.bottom - cell.top}").isTrue()
         }
 }
