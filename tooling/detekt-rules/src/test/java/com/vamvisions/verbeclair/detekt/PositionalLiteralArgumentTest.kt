@@ -98,6 +98,38 @@ class PositionalLiteralArgumentTest {
     }
 
     @Test
+    fun `does not report any callee of the default ignored list`() {
+        listOf(
+            "listOf",
+            "listOfNotNull",
+            "mutableListOf",
+            "arrayListOf",
+            "setOf",
+            "setOfNotNull",
+            "mutableSetOf",
+            "hashSetOf",
+            "linkedSetOf",
+            "arrayOf",
+            "arrayOfNulls",
+            "booleanArrayOf",
+            "sequenceOf",
+            "persistentListOf",
+            "persistentSetOf",
+            "Pair",
+            "Triple",
+        ).forEach { callee ->
+            assertThat(rule.lint("val values = $callee(true, null)"), name = callee).isEmpty()
+        }
+    }
+
+    @Test
+    fun `quotes a raw empty string as an empty string`() {
+        val finding = rule.lint("val task = registerVerification(name, \"\"\"\"\"\")").single()
+
+        assertThat(finding.message).contains("The positional \"\" passed to 'registerVerification'")
+    }
+
+    @Test
     fun `does not report a callee listed as ignored, such as a Java constructor`() {
         val scoped = PositionalLiteralArgument(TestConfig("ignoredCallees" to listOf("FileOutputStream")))
 

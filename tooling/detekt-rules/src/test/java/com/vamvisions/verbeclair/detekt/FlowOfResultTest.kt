@@ -34,8 +34,10 @@ class FlowOfResultTest {
 
     @Test
     fun `reports an EmptyResult element`() {
-        assertThat(rule.lint("class Holder { val events: SharedFlow<EmptyResult<DataError>> = TODO() }"))
-            .hasSize(1)
+        val findings = rule.lint("class Holder { val events: SharedFlow<EmptyResult<DataError>> = TODO() }")
+
+        assertThat(findings).hasSize(1)
+        assertThat(findings.single().message).contains("wraps each emission in EmptyResult.")
     }
 
     @Test
