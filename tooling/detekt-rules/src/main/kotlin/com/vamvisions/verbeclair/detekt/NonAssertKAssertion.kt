@@ -15,8 +15,9 @@ import org.jetbrains.kotlin.psi.KtImportDirective
  * `org.junit.Assert`, and jupiter's `Assertions` all sneak in through IDE
  * auto-import and fracture the assertion style. The jupiter exception-assertion
  * helpers stay allowed because AssertK has no equivalent that returns the
- * thrown value with the same ergonomics. So does the `kotlin.test.Test` annotation:
- * multiplatform `commonTest` has no other `@Test`, and AssertK ships none.
+ * thrown value with the same ergonomics. So do the `kotlin.test` annotations (`Test`,
+ * `BeforeTest`, `AfterTest`, `Ignore`): multiplatform `commonTest` has no others, and
+ * AssertK ships none.
  */
 class NonAssertKAssertion(config: Config) :
     Rule(
@@ -31,7 +32,7 @@ class NonAssertKAssertion(config: Config) :
     override fun visitImportDirective(importDirective: KtImportDirective) {
         super.visitImportDirective(importDirective)
         val imported = importDirective.importedFqName?.asString() ?: return
-        if (imported == KOTLIN_TEST_ANNOTATION) return
+        if (imported in KOTLIN_TEST_ANNOTATIONS) return
         val banned =
             BANNED_PREFIXES.any { bannedPrefix -> imported.startsWith(bannedPrefix) } ||
                 isBannedJupiterHelper(imported)
@@ -54,7 +55,8 @@ class NonAssertKAssertion(config: Config) :
     private companion object {
         val BANNED_PREFIXES =
             listOf("kotlin.test.", "org.junit.Assert", "org.junit.jupiter.api.Assertions")
-        const val KOTLIN_TEST_ANNOTATION = "kotlin.test.Test"
+        val KOTLIN_TEST_ANNOTATIONS =
+            setOf("kotlin.test.Test", "kotlin.test.BeforeTest", "kotlin.test.AfterTest", "kotlin.test.Ignore")
         const val JUPITER_API_PREFIX = "org.junit.jupiter.api."
         const val HELPER_PREFIX = "assert"
         const val FAIL_HELPER = "fail"
