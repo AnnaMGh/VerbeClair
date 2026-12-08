@@ -13,13 +13,14 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import androidx.compose.ui.unit.dp
+import assertk.assertThat
+import assertk.assertions.isTrue
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.domain.verb.ListChoices
 import com.vamvisions.verbeclair.feature.verblist.presentation.components.ListControlsSheet
 import com.vamvisions.verbeclair.feature.verblist.presentation.components.SheetMaxWidth
 import kotlin.math.abs
 import kotlin.test.Test
-import kotlin.test.assertTrue
 
 /**
  * The sheet keeps its phone design on wide windows (N-15): at most 640 dp wide and centred. The phone
@@ -47,14 +48,14 @@ class ListControlsSheetWidthTest {
             }
             waitForIdle()
 
-            assertTrue(windowWidth > SheetMaxWidth, "The window ($windowWidth) must be wider than the sheet's maximum")
+            assertThat(windowWidth > SheetMaxWidth, name = "The window ($windowWidth) must be wider than the sheet's maximum").isTrue()
             val bounds = onNodeWithTag(SHEET).getBoundsInRoot()
             val width = bounds.right - bounds.left
-            assertTrue(width <= SheetMaxWidth, "Sheet width $width")
-            assertTrue(
+            assertThat(width <= SheetMaxWidth, name = "Sheet width $width").isTrue()
+            assertThat(
                 abs((bounds.left - (windowWidth - bounds.right)).value) <= 1f,
-                "Sheet not centred: $bounds in $windowWidth",
-            )
+                name = "Sheet not centred: $bounds in $windowWidth",
+            ).isTrue()
             activity!!.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
 

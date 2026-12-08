@@ -19,13 +19,16 @@ import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import assertk.assertThat
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
+import assertk.assertions.isTrue
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.domain.verb.ListTab
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import kotlinx.coroutines.flow.flowOf
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** Screen 1 in the Compact structure (task 7.1). */
 @OptIn(ExperimentalTestApi::class)
@@ -68,8 +71,8 @@ class VerbListScreenTest {
 
             onNodeWithText("terminer").performClick()
 
-            assertEquals(listOf("terminer"), opened)
-            assertTrue(tested.isEmpty())
+            assertThat(opened).isEqualTo(listOf("terminer"))
+            assertThat(tested).isEmpty()
         }
 
     @Test
@@ -88,9 +91,9 @@ class VerbListScreenTest {
 
             onTerminerButton("Start a test").performClick()
 
-            assertEquals(listOf("terminer"), tested)
-            assertTrue(opened.isEmpty())
-            assertTrue(actions.none { it is VerbListAction.OnToggleFavourite })
+            assertThat(tested).isEqualTo(listOf("terminer"))
+            assertThat(opened).isEmpty()
+            assertThat(actions.none { it is VerbListAction.OnToggleFavourite }).isTrue()
         }
 
     @Test
@@ -100,9 +103,9 @@ class VerbListScreenTest {
 
             onTerminerButton("Add to favourites").performClick()
 
-            assertEquals(listOf<VerbListAction>(VerbListAction.OnToggleFavourite("terminer")), actions)
-            assertTrue(opened.isEmpty())
-            assertTrue(tested.isEmpty())
+            assertThat(actions).isEqualTo(listOf<VerbListAction>(VerbListAction.OnToggleFavourite("terminer")))
+            assertThat(opened).isEmpty()
+            assertThat(tested).isEmpty()
         }
 
     @Test
@@ -112,7 +115,7 @@ class VerbListScreenTest {
 
             onNodeWithContentDescription("Clear search").performClick()
 
-            assertEquals(listOf<VerbListAction>(VerbListAction.OnQueryChange("")), actions)
+            assertThat(actions).isEqualTo(listOf<VerbListAction>(VerbListAction.OnQueryChange("")))
         }
 
     @Test
@@ -123,7 +126,7 @@ class VerbListScreenTest {
             onNodeWithText("No verbs match your search or filters").assertExists()
             onNodeWithText("Clear filters").performClick()
 
-            assertEquals(listOf<VerbListAction>(VerbListAction.OnClearFilters), actions)
+            assertThat(actions).isEqualTo(listOf<VerbListAction>(VerbListAction.OnClearFilters))
         }
 
     @Test
@@ -169,10 +172,9 @@ class VerbListScreenTest {
             onNodeWithText("Favourites (3)").performClick()
             onNodeWithText("All").performClick()
 
-            assertEquals(
-                listOf(VerbListAction.OnTabSelect(ListTab.FAVOURITES), VerbListAction.OnTabSelect(ListTab.ALL)),
+            assertThat(
                 actions.filterIsInstance<VerbListAction.OnTabSelect>(),
-            )
+            ).isEqualTo(listOf(VerbListAction.OnTabSelect(ListTab.FAVOURITES), VerbListAction.OnTabSelect(ListTab.ALL)))
         }
 
     @Test
@@ -222,8 +224,8 @@ class VerbListScreenTest {
             onNodeWithText("By group").assertExists()
             onNodeWithText("Most frequent").performClick()
 
-            assertEquals(1, actions.size)
-            assertTrue(actions.single() is VerbListAction.OnRemoveChoice)
+            assertThat(actions.size).isEqualTo(1)
+            assertThat(actions.single()).isInstanceOf<VerbListAction.OnRemoveChoice>()
         }
 
     /** [rows] loaded, with the next page still loading. */
