@@ -24,8 +24,8 @@
 
 ## 5. Docs
 
-- [ ] 5.1 `openspec/RULES.md` rows R5, R12, R18, R25, R26 name the new checks
-- [ ] 5.2 Notion Rules ("Check:" lines of R25 and R26, "Rule changes" log) and Good practices (tags, "no automatic check yet" list, log) updated
+- [x] 5.1 `openspec/RULES.md` rows R5, R12, R18, R25, R26 name the new checks
+- [x] 5.2 Notion Rules ("Check:" lines of R25 and R26, "Rule changes" log) and Good practices (tags, "no automatic check yet" list, log) updated
 
 ## 6. Done gate
 
