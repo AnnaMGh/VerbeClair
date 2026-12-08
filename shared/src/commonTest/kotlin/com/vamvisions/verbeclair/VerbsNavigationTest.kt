@@ -356,6 +356,69 @@ class VerbsNavigationTest {
             onNode(title).assertDoesNotExist()
         }
 
+    // Two taps in the same frame in list–detail: both reach openVerb before either navigation has run. The second verb
+    // stays open and the history keeps one verb, so a phone needs one back to reach the list.
+
+    @Test
+    fun twoQuickTapsInTheTopTenPanelLeaveOneVerbForAPhone() =
+        navigationTest {
+            show(WindowLayout.ListDetail)
+            val panelVerb = { infinitive: String ->
+                hasText(infinitive) and hasAnyAncestor(hasTestTag(VerbListTestTags.DETAIL_PANE))
+            }
+
+            tapBothInOneFrame(panelVerb("être"), panelVerb("avoir"))
+
+            assertOneVerbForAPhone(open = "avoir", replaced = "être")
+        }
+
+    /** A verb is open, so the first tap's own "replace it" step is still running when the second tap starts. */
+    @Test
+    fun twoQuickTapsWhileAVerbIsOpenLeaveOneVerbForAPhone() =
+        navigationTest {
+            show(WindowLayout.ListDetail)
+            // Both cells show the matched form "suis": "être suis" and "suivre suis".
+            val etreCell = hasText("être suis") and hasAnyAncestor(hasTestTag(VerbListTestTags.GRID))
+            val suivreCell = hasText("suivre suis") and hasAnyAncestor(hasTestTag(VerbListTestTags.GRID))
+            waitForNode(hasSetTextAction())
+            onNode(hasSetTextAction()).performTextInput("suis")
+            waitForNode(etreCell)
+            waitForNode(suivreCell)
+            onNode(etreCell).performSemanticsAction(SemanticsActions.OnClick)
+            waitForNode(titleIs("être"))
+
+            tapBothInOneFrame(suivreCell, etreCell)
+
+            assertOneVerbForAPhone(open = "être", replaced = "suivre")
+        }
+
+    /** Runs the click actions of [first] then [second] in one go on the UI thread, with no frame between them. */
+    private fun ComposeUiTest.tapBothInOneFrame(first: SemanticsMatcher, second: SemanticsMatcher) {
+        waitForNode(first)
+        waitForNode(second)
+        val tapFirst = onNode(first).fetchSemanticsNode().config[SemanticsActions.OnClick].action
+        val tapSecond = onNode(second).fetchSemanticsNode().config[SemanticsActions.OnClick].action
+        runOnUiThread {
+            tapFirst?.invoke()
+            tapSecond?.invoke()
+        }
+    }
+
+    private fun ComposeUiTest.assertOneVerbForAPhone(open: String, replaced: String) {
+        waitForNode(titleIs(open))
+        waitForIdle()
+        onAllNodes(titleIs(replaced)).assertCountEquals(0)
+
+        layout = WindowLayout.Compact
+        waitForIdle()
+        waitForNode(hasContentDescription("Back"))
+        onNodeWithContentDescription("Back").performClick()
+
+        waitForNode(hasTestTag(VerbListTestTags.GRID))
+        waitForIdle()
+        onNode(title).assertDoesNotExist()
+    }
+
     @Test
     fun aSynonymHistoryIsDroppedWhenTheVerbMovesIntoThePane() =
         navigationTest {
