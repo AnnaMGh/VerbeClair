@@ -112,6 +112,13 @@ object VerbListTestTags {
 }
 
 /**
+ * Whether the first steps card and the tablet top 10 panel show (OB-1): the ViewModel's rules plus a loaded, non-empty
+ * first page. Both use this, so a failed or empty first page hides the panel along with the card.
+ */
+internal fun firstStepsVisible(state: VerbListState, verbs: LazyPagingItems<VerbListRowUi>): Boolean =
+    state.showFirstSteps && verbs.itemCount > 0
+
+/**
  * Screen 1, the verb list (design D9), in the structure of [layout] (D8):
  * - [WindowLayout.Compact]: top bar, tabs row, active choices row, 1 column;
  * - [WindowLayout.PhoneLandscape]: one top row (search · tabs · controls), active choices row, 2 columns;
@@ -136,8 +143,7 @@ fun VerbListScreen(
     skeletonDelay: Duration = SkeletonDelay,
     selectedSlug: String? = null,
 ) {
-    // The ViewModel's rules plus the loaded, non-empty first page; the card and the tablet panel share this value.
-    val showFirstSteps = state.showFirstSteps && verbs.itemCount > 0
+    val showFirstSteps = firstStepsVisible(state, verbs)
 
     // The card is a keyed item at index 0 and its flags can arrive after the first page was drawn. The grid then keeps
     // the first verb in place and the card lands above the viewport; bring a list that sat at the top back to it.
@@ -623,10 +629,11 @@ private val GroupedChoices = PreviewData.groupedChoices
 /** A tablet frame: the list pane and, where the app's scaffold puts it, the right pane (here with no verb open). */
 @Composable
 private fun TabletScreenPreview(state: VerbListState, selectedSlug: String? = null) {
+    val verbs = previewItems(PreviewData.tablet)
     Row(Modifier.fillMaxSize()) {
         VerbListScreen(
             state = state,
-            verbs = previewItems(PreviewData.tablet),
+            verbs = verbs,
             layout = WindowLayout.ListDetail,
             onAction = {},
             onVerbClick = {},
@@ -635,7 +642,7 @@ private fun TabletScreenPreview(state: VerbListState, selectedSlug: String? = nu
             selectedSlug = selectedSlug,
         )
         VerbListEmptyDetailScreen(
-            topVerbs = state.topVerbs.takeIf { state.showFirstSteps && selectedSlug == null }.orEmpty(),
+            topVerbs = state.topVerbs.takeIf { firstStepsVisible(state, verbs) && selectedSlug == null }.orEmpty(),
             onVerbClick = {},
             modifier = Modifier.weight(1f).fillMaxHeight(),
         )

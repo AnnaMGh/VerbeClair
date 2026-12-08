@@ -89,6 +89,36 @@ class VerbListViewModelTest {
         }
 
     @Test
+    fun theListIsNotQueriedBeforeTheStoredChoicesAreRead() =
+        runTest {
+            val stored = ListChoices(sort = SortOrder.MOST_FREQUENT, groupBy = GroupBy.REFLEXIVE)
+            preferences.storedChoices.value = stored
+            preferences.loaded.value = false
+            val viewModel = viewModel()
+            collectRows(viewModel)
+            advanceUntilIdle()
+            assertTrue(catalog.queries.isEmpty())
+
+            preferences.loaded.value = true
+            advanceUntilIdle()
+
+            assertEquals(listOf(stored), catalog.queries.map { it.choices })
+        }
+
+    @Test
+    fun theSyncingFlagFollowsTheSync() =
+        runTest {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            assertFalse(viewModel.state.value.isSyncing)
+
+            sync.syncing.value = true
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.isSyncing)
+        }
+
+    @Test
     fun clearingTheSearchAppliesAtOnce() =
         runTest {
             val viewModel = viewModel()
@@ -444,9 +474,25 @@ class VerbListViewModelTest {
             assertEquals(92, aller.score)
         }
 
+    @Test
+    fun twoVerbsOfOneGroupShareASingleHeader() =
+        runTest {
+            catalog.verbs = listOf(ARRIVER, AIMER)
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            viewModel.onAction(VerbListAction.OnGroupBySelect(GroupBy.GROUP))
+            collectRows(viewModel)
+            advanceUntilIdle()
+
+            val rows = viewModel.verbs.asSnapshot()
+
+            assertEquals(listOf("section-group-I", "arriver", "aimer"), rows.map { it.key })
+        }
+
     private companion object {
         val ARRIVER = VerbListItem("arriver", "arriver", VerbGroup.I, false, Auxiliary.ETRE, 500.0)
         val ALLER = VerbListItem("aller", "aller", VerbGroup.III, false, Auxiliary.ETRE, 1_300.0)
+        val AIMER = VerbListItem("aimer", "aimer", VerbGroup.I, false, Auxiliary.AVOIR, 900.0)
     }
 
     @Test

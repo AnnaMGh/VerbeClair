@@ -30,6 +30,7 @@ import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.domain.favourite.FavouritesRepository
 import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
+import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
 import com.vamvisions.verbeclair.core.presentation.generated.resources.score_percent
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import com.vamvisions.verbeclair.feature.verbdetails.di.verbDetailsPresentationModule
@@ -38,6 +39,9 @@ import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavail
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_title
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.koin.compose.KoinApplication
 import org.koin.dsl.koinConfiguration
@@ -202,6 +206,40 @@ class VerbDetailsRootTest {
             waitForText("to finish")
             onAllNodes(hasText("to end")).assertCountEquals(0)
             onAllNodes(hasContentDescription(string(DsRes.string.app_bar_back))).assertCountEquals(0)
+        }
+
+    @Test
+    fun thePreviousVerbIsHiddenUntilTheViewModelFollowsTheNewSlug() =
+        runRootTest {
+            // finir is never read, so the ViewModel keeps terminer's state after the slug changes.
+            val stalled =
+                object : VerbCatalog by catalog {
+                    override fun observeVerb(slug: String): Flow<VerbDetails?> =
+                        if (slug == "finir") flow { awaitCancellation() } else catalog.observeVerb(slug)
+                }
+            val viewModel = VerbDetailsViewModel(stalled, favourites, scores)
+            var slug by mutableStateOf("terminer")
+            setContent {
+                VerbeClairTheme {
+                    VerbDetailsRoot(
+                        slug = slug,
+                        onBackClick = {},
+                        onSynonymClick = {},
+                        onBackToListClick = {},
+                        onTestClick = {},
+                        layout = WindowLayout.Compact,
+                        viewModel = viewModel,
+                        appLanguage = "en",
+                    )
+                }
+            }
+            waitForText("to end")
+
+            slug = "finir"
+            waitForIdle()
+
+            onAllNodes(hasText("to end")).assertCountEquals(0)
+            onAllNodes(hasText(string(Res.string.unavailable_title))).assertCountEquals(0)
         }
 
     private fun record(

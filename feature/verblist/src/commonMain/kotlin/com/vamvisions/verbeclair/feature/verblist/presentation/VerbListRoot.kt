@@ -97,7 +97,8 @@ fun VerbListRoot(
 /**
  * The right pane of the list–detail layout while no verb is open (design D5): the top 10 panel while the first steps
  * card is shown, otherwise the empty state. It reads the list's own ViewModel, so it has to be composed under the same
- * owner as [VerbListRoot], and a tap in the panel opens the verb through [onVerbClick] like a tap in the list.
+ * owner as [VerbListRoot], and a tap in the panel opens the verb through [onVerbClick] like a tap in the list. The rows
+ * are cached in the ViewModel, so this second collector shares the list's pages and only reads their count.
  */
 @Composable
 fun VerbListEmptyDetailRoot(
@@ -106,8 +107,9 @@ fun VerbListEmptyDetailRoot(
     viewModel: VerbListViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val verbs = viewModel.verbs.collectAsLazyPagingItems()
     VerbListEmptyDetailScreen(
-        topVerbs = state.topVerbs.takeIf { state.showFirstSteps }.orEmpty(),
+        topVerbs = state.topVerbs.takeIf { firstStepsVisible(state, verbs) }.orEmpty(),
         onVerbClick = onVerbClick,
         modifier = modifier.testTag(VerbListTestTags.DETAIL_PANE),
     )

@@ -116,6 +116,18 @@ class LabelsTest {
             .map { getString(it) }
             .joinToString(META_SEPARATOR)
 
+    /** The ids key the section headers, so each value of a grouping needs its own. */
+    @Test
+    fun eachGroupingValueHasItsOwnSectionId() {
+        val groups = VerbGroup.entries.map { verb(it, Auxiliary.AVOIR, false, 1.0).section(GroupBy.GROUP)?.id }
+        val auxiliaries = Auxiliary.entries.map { verb(VerbGroup.I, it, false, 1.0).section(GroupBy.AUXILIARY)?.id }
+        val reflexive = listOf(false, true).map { verb(VerbGroup.I, Auxiliary.AVOIR, it, 1.0).section(GroupBy.REFLEXIVE)?.id }
+
+        val ids = groups + auxiliaries + reflexive
+        assertEquals(ids.size, ids.toSet().size, "ids: $ids")
+        assertEquals(null, verb(VerbGroup.I, Auxiliary.AVOIR, false, 1.0).section(GroupBy.NONE))
+    }
+
     private fun verb(
         group: VerbGroup,
         auxiliary: Auxiliary,

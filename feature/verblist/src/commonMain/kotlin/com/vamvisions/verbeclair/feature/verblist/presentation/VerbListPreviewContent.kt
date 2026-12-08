@@ -63,7 +63,7 @@ internal fun TabletVerbListScreen(
             selectedSlug = selectedSlug,
         )
         VerbListEmptyDetailScreen(
-            topVerbs = state.topVerbs.takeIf { state.showFirstSteps && selectedSlug == null }.orEmpty(),
+            topVerbs = state.topVerbs.takeIf { firstStepsVisible(state, verbs) && selectedSlug == null }.orEmpty(),
             onVerbClick = onVerbClick,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag(VerbListTestTags.DETAIL_PANE),
         )

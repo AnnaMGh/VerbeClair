@@ -67,24 +67,28 @@ internal object TypeTokens {
     )
 }
 
+/** The Fraunces axes for [style]: its weight, an optical size equal to its font size, and the Figma WONK and SOFT. */
 @OptIn(ExperimentalTextApi::class)
-@Composable
-private fun frauncesFamily(style: TextStyle): FontFamily {
+internal fun frauncesVariations(style: TextStyle): FontVariation.Settings {
     val weight = style.fontWeight ?: FontWeight.SemiBold
-    return FontFamily(
-        Font(
-            resource = Res.font.fraunces_variable,
-            weight = weight,
-            variationSettings =
-                FontVariation.Settings(
-                    FontVariation.weight(weight.weight),
-                    FontVariation.Setting("opsz", style.fontSize.value),
-                    FontVariation.Setting("WONK", TypeTokens.FRAUNCES_WONK),
-                    FontVariation.Setting("SOFT", TypeTokens.FRAUNCES_SOFT),
-                ),
-        ),
+    return FontVariation.Settings(
+        FontVariation.weight(weight.weight),
+        FontVariation.Setting("opsz", style.fontSize.value),
+        FontVariation.Setting("WONK", TypeTokens.FRAUNCES_WONK),
+        FontVariation.Setting("SOFT", TypeTokens.FRAUNCES_SOFT),
     )
 }
+
+@OptIn(ExperimentalTextApi::class)
+@Composable
+private fun frauncesFamily(style: TextStyle): FontFamily =
+    FontFamily(
+        Font(
+            resource = Res.font.fraunces_variable,
+            weight = style.fontWeight ?: FontWeight.SemiBold,
+            variationSettings = frauncesVariations(style),
+        ),
+    )
 
 @OptIn(ExperimentalTextApi::class)
 @Composable

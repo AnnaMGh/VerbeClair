@@ -10,22 +10,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEqualTo
+import com.vamvisions.verbeclair.core.data.verb.RoomVerbCatalog
 import com.vamvisions.verbeclair.core.database.verb.VerbDatabase
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
+import com.vamvisions.verbeclair.core.domain.verb.ListQuery
+import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
+import com.vamvisions.verbeclair.core.domain.verb.VerbListItem
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -215,5 +227,111 @@ class VerbListRootTest {
             onNode(hasSetTextAction() and hasText("verb")).assertExists()
             onNode(hasText("verb20")).assertIsDisplayed()
             onNode(hasText("verb00")).assertDoesNotExist()
+        }
+
+    @Test
+    fun theLandscapeLayoutReachesTheScreenAsTwoColumns() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme {
+                    VerbListRoot(
+                        onVerbClick = {},
+                        onTestClick = {},
+                        gridState = rememberLazyGridState(),
+                        viewModel = viewModel,
+                        layout = WindowLayout.PhoneLandscape,
+                    )
+                }
+            }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("verb00")).fetchSemanticsNodes().isNotEmpty() }
+            onNode(hasSetTextAction()).performTextInput("verb")
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isEmpty() }
+
+            assertThat(onNode(hasText("verb01")).getBoundsInRoot().top)
+                .isEqualTo(onNode(hasText("verb00")).getBoundsInRoot().top)
+        }
+
+    @Test
+    fun theSelectedSlugMarksItsCell() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme {
+                    VerbListRoot(
+                        onVerbClick = {},
+                        onTestClick = {},
+                        gridState = rememberLazyGridState(),
+                        viewModel = viewModel,
+                        layout = WindowLayout.ListDetail,
+                        selectedSlug = "etre",
+                    )
+                }
+            }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isNotEmpty() }
+
+            onNode(hasText("être") and isSelected() and hasAnyAncestor(hasTestTag(VerbListTestTags.GRID))).assertExists()
+        }
+
+    @Test
+    fun closingTheFirstStepsTipReplacesTheTopTenPanel() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme {
+                    VerbListEmptyDetailRoot(onVerbClick = {}, viewModel = viewModel)
+                }
+            }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isNotEmpty() }
+
+            viewModel.onAction(VerbListAction.OnFirstStepsClose)
+
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isEmpty() }
+        }
+
+    @Test
+    fun anEmptyFirstPageHidesTheTopTenPanelWithTheCard() = assertNoTopTenPanel(PagingData.empty())
+
+    @Test
+    fun aFailedFirstPageHidesTheTopTenPanelWithTheCard() =
+        assertNoTopTenPanel(
+            PagingData.from(
+                data = emptyList(),
+                sourceLoadStates =
+                    LoadStates(
+                        refresh = LoadState.Error(IllegalStateException("read failed")),
+                        prepend = LoadState.NotLoading(endOfPaginationReached = false),
+                        append = LoadState.NotLoading(endOfPaginationReached = false),
+                    ),
+            ),
+        )
+
+    /** The ViewModel's rules allow the card and the top 10 are loaded, but [firstPage] has no verb to show. */
+    private fun assertNoTopTenPanel(firstPage: PagingData<VerbListItem>) =
+        runComposeUiTest {
+            val room = RoomVerbCatalog(database)
+            val catalog =
+                object : VerbCatalog by room {
+                    override fun pagedList(query: ListQuery): Flow<PagingData<VerbListItem>> = flowOf(firstPage)
+                }
+            val viewModel =
+                VerbListViewModel(
+                    catalog = catalog,
+                    favourites = FakeFavouritesRepository(),
+                    scores = FakeTestScoreRepository(),
+                    preferences = FakeListPreferences(),
+                    syncTrigger = FakeDataSyncTrigger(),
+                    firstSteps = FakeFirstStepsPreferences(),
+                )
+            setContent {
+                VerbeClairTheme {
+                    VerbListEmptyDetailRoot(onVerbClick = {}, viewModel = viewModel)
+                }
+            }
+            waitUntil(timeoutMillis = 5_000) {
+                viewModel.state.value.showFirstSteps &&
+                    viewModel.state.value.topVerbs
+                        .isNotEmpty()
+            }
+            waitForIdle()
+
+            onNode(hasText("être")).assertDoesNotExist()
         }
 }

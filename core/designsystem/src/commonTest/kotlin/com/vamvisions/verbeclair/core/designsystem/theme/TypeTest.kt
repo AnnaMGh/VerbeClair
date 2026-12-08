@@ -3,9 +3,15 @@ package com.vamvisions.verbeclair.core.designsystem.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Density
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNotEqualTo
+import assertk.assertions.isNotNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -84,6 +90,56 @@ class TypeTest {
                         assertEquals(token.lineHeight, role.lineHeight)
                         assertEquals(token.letterSpacing, role.letterSpacing)
                         assertEquals(token.fontWeight, role.fontWeight)
+                    }
+                }
+            }
+            waitForIdle()
+        }
+
+    @OptIn(ExperimentalTextApi::class)
+    @Test
+    fun frauncesTakesItsOpticalSizeAndWeightFromTheStyle() {
+        val axes =
+            frauncesVariations(TypeTokens.TitleVerb).settings.associate {
+                it.axisName to it.toVariationValue(Density(1f))
+            }
+
+        assertThat(axes).isEqualTo(mapOf("wght" to 600f, "opsz" to 20f, "WONK" to 1f, "SOFT" to 0f))
+    }
+
+    @Test
+    fun everyDmSansRoleUsesTheDmSansFamily() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme {
+                    val typography = MaterialTheme.typography
+                    val dmSans = typography.bodyMedium.fontFamily
+                    assertThat(dmSans).isNotNull()
+                    listOf(typography.titleLarge, typography.titleMedium, typography.labelLarge).forEach {
+                        assertThat(it.fontFamily).isEqualTo(dmSans)
+                    }
+                    assertThat(typography.headlineSmall.fontFamily).isNotEqualTo(dmSans)
+                }
+            }
+            waitForIdle()
+        }
+
+    @Test
+    fun theExtendedStylesAreTheirTokensWithAFamily() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme {
+                    val extended = VerbeClairTheme.typography
+                    val styles =
+                        mapOf(
+                            extended.titleVerb to TypeTokens.TitleVerb,
+                            extended.labelOverline to TypeTokens.LabelOverline,
+                            extended.conjugationForm to TypeTokens.ConjugationForm,
+                            extended.conjugationEnding to TypeTokens.ConjugationEnding,
+                        )
+                    styles.forEach { (style, token) ->
+                        assertThat(style.copy(fontFamily = null)).isEqualTo(token)
+                        assertThat(style.fontFamily).isNotNull()
                     }
                 }
             }

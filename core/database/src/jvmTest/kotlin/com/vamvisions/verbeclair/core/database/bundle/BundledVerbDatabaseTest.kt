@@ -24,6 +24,9 @@ import com.vamvisions.verbeclair.core.domain.verb.formText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.util.zip.GZIPInputStream
 import kotlin.test.Test
@@ -132,6 +135,15 @@ class BundledVerbDatabaseTest {
         assertEquals(BUNDLE_BUILD, metadata.bundleBuild)
         assertTrue(metadata.attribution.isNotBlank())
         assertEquals("https://creativecommons.org/licenses/by-sa/4.0/", metadata.datasetLicenseUrl)
+        // The dataset's own sources, kept for the attribution screen.
+        assertEquals(
+            listOf("wiktionary", "frwiktionary", "lexique"),
+            metadata.sources.jsonArray.map {
+                it.jsonObject
+                    .getValue("id")
+                    .jsonPrimitive.content
+            },
+        )
     }
 
     /** Each form of [slugs] as "slug mood" to its written text. */

@@ -102,6 +102,27 @@ class VerbDetailsViewModelTest {
         }
 
     @Test
+    fun theMoodsKeepTheApiOrder() =
+        runViewModelTest {
+            val viewModel = viewModel()
+
+            // Not alphabetical, so a sorted list would differ.
+            catalog.emit(PreviewData.aller)
+
+            assertThat(viewModel.loaded().moods.map { it.code }).containsExactly("INFINITIF", "INDICATIF", "PARTICIPE")
+        }
+
+    @Test
+    fun theDefinitionIsTheVerbsDefinition() =
+        runViewModelTest {
+            val viewModel = viewModel()
+
+            catalog.emit(PreviewData.terminer)
+
+            assertThat(viewModel.loaded().definition).isEqualTo("to end; to finish; to terminate")
+        }
+
+    @Test
     fun anAbsentVerbIsUnavailable() =
         runViewModelTest {
             val viewModel = viewModel()
