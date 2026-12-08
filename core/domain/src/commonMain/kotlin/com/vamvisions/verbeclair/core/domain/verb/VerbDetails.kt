@@ -43,10 +43,30 @@ enum class VerbMoodCode {
 
 /** A tense is identified by its mood's code and its own [code] together. */
 data class VerbTense(
-    val code: String,
+    val code: VerbTenseCode,
     val name: String,
     val forms: List<VerbForm>,
 )
+
+/**
+ * The API's tense codes. A code such as [PRESENT] or [PASSE] exists in several moods, so a tense is
+ * identified by its mood's code and this code together.
+ */
+enum class VerbTenseCode {
+    PRESENT,
+    PASSE,
+    IMPARFAIT,
+    PASSE_COMPOSE,
+    PLUS_QUE_PARFAIT,
+    PASSE_SIMPLE,
+    PASSE_ANTERIEUR,
+    FUTUR_SIMPLE,
+    FUTUR_ANTERIEUR,
+    PASSE_PREMIERE_FORME,
+    PASSE_DEUXIEME_FORME,
+    FUTUR_PROCHE,
+    PASSE_RECENT,
+}
 
 enum class VerbPerson {
     FIRST_SINGULAR,

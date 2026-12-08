@@ -5,7 +5,9 @@ import com.vamvisions.verbeclair.core.designsystem.component.ConjugationPartKind
 import com.vamvisions.verbeclair.core.domain.verb.FormText
 import com.vamvisions.verbeclair.core.domain.verb.FormTextRole
 import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
+import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
 import com.vamvisions.verbeclair.core.domain.verb.VerbSynonym
+import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode
 import com.vamvisions.verbeclair.core.domain.verb.formText
 import com.vamvisions.verbeclair.core.presentation.verb.verbMetaLabels
 import org.jetbrains.compose.resources.StringResource
@@ -26,13 +28,13 @@ data class VerbDetailsUi(
 )
 
 data class MoodUi(
-    val code: String,
+    val code: VerbMoodCode,
     val name: String,
     val tenses: List<TenseUi>,
 )
 
 data class TenseUi(
-    val code: String,
+    val code: VerbTenseCode,
     val name: String,
     val rows: List<List<ConjugationPart>>,
 )
@@ -49,7 +51,7 @@ fun VerbDetails.toUi(): VerbDetailsUi =
         moods =
             moods.map { mood ->
                 MoodUi(
-                    code = mood.code.name,
+                    code = mood.code,
                     name = mood.name,
                     tenses =
                         mood.tenses.map { tense ->

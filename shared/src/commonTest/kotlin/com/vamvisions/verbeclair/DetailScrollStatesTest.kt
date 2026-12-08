@@ -5,6 +5,8 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
+import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
+import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.components.ScrollAnchor
 import kotlin.test.Test
 
@@ -21,7 +23,7 @@ class DetailScrollStatesTest {
         assertThat(restored.list("terminer").firstVisibleItemIndex).isEqualTo(3)
         assertThat(restored.list("terminer").firstVisibleItemScrollOffset).isEqualTo(40)
         assertThat(restored.header("terminer").value).isEqualTo(120)
-        assertThat(restored.anchor("terminer").anchor).isEqualTo(ScrollAnchor("INDICATIF", "PRESENT"))
+        assertThat(restored.anchor("terminer").anchor).isEqualTo(ScrollAnchor(VerbMoodCode.INDICATIF, VerbTenseCode.PRESENT))
         assertThat(restored.anchor("terminer").signature).isEqualTo("columns")
         assertThat(restored.saved()).isEqualTo(saved)
     }
@@ -37,7 +39,7 @@ class DetailScrollStatesTest {
         val restored = checkNotNull(DetailScrollStates.Saver.restore(saved))
 
         assertThat(restored.anchor("finir").anchor).isNull()
-        assertThat(restored.anchor("aller").anchor).isEqualTo(ScrollAnchor("INDICATIF", null))
+        assertThat(restored.anchor("aller").anchor).isEqualTo(ScrollAnchor(VerbMoodCode.INDICATIF, tenseCode = null))
         assertThat(restored.saved()?.toSet()).isEqualTo(saved.toSet())
     }
 
@@ -46,7 +48,7 @@ class DetailScrollStatesTest {
         val states = DetailScrollStates()
 
         states.header("finir")
-        states.anchor("aller").anchor = ScrollAnchor("INDICATIF", null)
+        states.anchor("aller").anchor = ScrollAnchor(VerbMoodCode.INDICATIF, tenseCode = null)
 
         assertThat(states.saved()?.map { it.first() }?.toSet()).isEqualTo(setOf("finir", "aller"))
     }

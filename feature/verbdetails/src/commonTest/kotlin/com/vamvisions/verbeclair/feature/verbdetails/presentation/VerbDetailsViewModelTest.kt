@@ -13,6 +13,7 @@ import com.vamvisions.verbeclair.core.designsystem.component.ConjugationPart
 import com.vamvisions.verbeclair.core.designsystem.component.ConjugationPartKind
 import com.vamvisions.verbeclair.core.domain.verb.Auxiliary
 import com.vamvisions.verbeclair.core.domain.verb.VerbGroup
+import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
 import com.vamvisions.verbeclair.core.presentation.verb.verbMetaLabels
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -74,7 +75,7 @@ class VerbDetailsViewModelTest {
             assertThat(verb).isEqualTo(PreviewData.terminer.toUi())
             val je =
                 verb.moods
-                    .first { it.code == "INDICATIF" }
+                    .first { it.code == VerbMoodCode.INDICATIF }
                     .tenses
                     .first()
                     .rows
@@ -109,7 +110,11 @@ class VerbDetailsViewModelTest {
             // Not alphabetical, so a sorted list would differ.
             catalog.emit(PreviewData.aller)
 
-            assertThat(viewModel.loaded().moods.map { it.code }).containsExactly("INFINITIF", "INDICATIF", "PARTICIPE")
+            assertThat(viewModel.loaded().moods.map { it.code }).containsExactly(
+                VerbMoodCode.INFINITIF,
+                VerbMoodCode.INDICATIF,
+                VerbMoodCode.PARTICIPE,
+            )
         }
 
     @Test

@@ -3,6 +3,8 @@ package com.vamvisions.verbeclair
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.saveable.Saver
+import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
+import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.components.ScrollAnchor
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.components.ScrollAnchorHolder
 
@@ -42,12 +44,16 @@ internal class DetailScrollStates private constructor(saved: List<List<Any>>) {
 
     private fun restoredAnchor(row: List<Any>): ScrollAnchorHolder {
         val signature = row[SIGNATURE_COLUMN] as String
-        // An empty signature means no anchor was taken yet; an empty tense is stored for no tense.
+        // An empty signature means no anchor was taken yet. The codes are saved by name, and an empty name (or one
+        // this version does not know) is no mood (the header) or no tense (a mood title).
         val anchor =
             if (signature.isEmpty()) {
                 null
             } else {
-                ScrollAnchor(row[MOOD_COLUMN] as String, (row[TENSE_COLUMN] as String).ifEmpty { null })
+                ScrollAnchor(
+                    moodCode = VerbMoodCode.entries.firstOrNull { it.name == row[MOOD_COLUMN] },
+                    tenseCode = VerbTenseCode.entries.firstOrNull { it.name == row[TENSE_COLUMN] },
+                )
             }
         return ScrollAnchorHolder(anchor, signature)
     }
@@ -60,8 +66,8 @@ internal class DetailScrollStates private constructor(saved: List<List<Any>>) {
                 list?.firstVisibleItemIndex ?: 0,
                 list?.firstVisibleItemScrollOffset ?: 0,
                 headers[slug]?.value ?: 0,
-                anchors[slug]?.anchor?.moodCode ?: "",
-                anchors[slug]?.anchor?.tenseCode ?: "",
+                anchors[slug]?.anchor?.moodCode?.name ?: "",
+                anchors[slug]?.anchor?.tenseCode?.name ?: "",
                 anchors[slug]?.signature ?: "",
             )
         }

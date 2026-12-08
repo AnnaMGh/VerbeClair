@@ -17,10 +17,10 @@
 
 ## 4. Slice 4: closed sets as enums (R26)
 
-- [ ] 4.1 `VerbTenseCode` enum in `:core:domain`; `VerbTense.code` uses it
-- [ ] 4.2 Details mapper skips unknown mood and tense codes; covered by `VerbDetailsMapperTest` (unknown mood, unknown tense)
-- [ ] 4.3 `MoodUi`, `TenseUi`, `ConjugationItem`, `ScrollAnchor` and `tenseCardTag` take the enums; the scroll state saver restores them; covered by the existing verb details and scroll state tests
-- [ ] 4.4 `ClosedSetRulesTest` in `tooling/konsist` (no `String` `code`/`…Code` outside the data layer); `./gradlew :tooling:konsist:test` passes
+- [x] 4.1 `VerbTenseCode` enum in `:core:domain`; `VerbTense.code` uses it
+- [x] 4.2 Details mapper skips unknown mood and tense codes; covered by `VerbDetailsMapperTest` (unknown mood, unknown tense)
+- [x] 4.3 `MoodUi`, `TenseUi`, `ConjugationItem`, `ScrollAnchor` and `tenseCardTag` take the enums; the scroll state saver restores them; covered by the existing verb details and scroll state tests
+- [x] 4.4 `ClosedSetRulesTest` in `tooling/konsist` (no `String` `code`/`…Code` outside the data layer); `./gradlew :tooling:konsist:test` passes
 
 ## 5. Docs
 
