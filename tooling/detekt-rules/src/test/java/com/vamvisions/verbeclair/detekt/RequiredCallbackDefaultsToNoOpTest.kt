@@ -2,8 +2,10 @@ package com.vamvisions.verbeclair.detekt
 
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
 import dev.detekt.api.Config
 import dev.detekt.test.TestConfig
 import dev.detekt.test.lint
@@ -27,6 +29,40 @@ class RequiredCallbackDefaultsToNoOpTest {
         assertThat(findings).hasSize(1)
         assertThat(findings.first().message).contains("onAction")
         assertThat(findings.first().message).contains("VerbListScreen")
+    }
+
+    @Test
+    fun `reports at the parameter, not at the function`() {
+        val code =
+            """
+            @Composable
+            fun Row(title: String, onRowClick: () -> Unit = {}) {}
+            """.trimIndent()
+
+        val findings = rule.lint(code)
+
+        assertThat(findings).hasSize(1)
+        assertThat(
+            findings
+                .first()
+                .entity.ktElement
+                ?.text,
+        ).isEqualTo("onRowClick: () -> Unit = {}")
+    }
+
+    @Test
+    fun `reports each callback that defaults to an empty lambda`() {
+        val code =
+            """
+            @Composable
+            fun Row(onEditClick: () -> Unit = {}, onDeleteClick: () -> Unit = {}) {}
+            """.trimIndent()
+
+        val findings = rule.lint(code)
+
+        assertThat(findings).hasSize(2)
+        assertThat(findings.map { it.entity.ktElement?.text })
+            .containsExactly("onEditClick: () -> Unit = {}", "onDeleteClick: () -> Unit = {}")
     }
 
     @Test

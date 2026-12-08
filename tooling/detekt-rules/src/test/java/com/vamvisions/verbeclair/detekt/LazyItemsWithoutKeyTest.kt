@@ -4,6 +4,7 @@ import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
 import dev.detekt.api.Config
 import dev.detekt.test.TestConfig
 import dev.detekt.test.lint
@@ -27,6 +28,26 @@ class LazyItemsWithoutKeyTest {
 
         assertThat(findings).hasSize(1)
         assertThat(findings.first().message).contains("items")
+    }
+
+    @Test
+    fun `reports at the items call`() {
+        val code =
+            """
+            fun content(scope: LazyListScope, verbs: List<Verb>) {
+                scope.items(verbs) { verb -> Row(verb) }
+            }
+            """.trimIndent()
+
+        val findings = rule.lint(code)
+
+        assertThat(findings).hasSize(1)
+        assertThat(
+            findings
+                .first()
+                .entity.ktElement
+                ?.text,
+        ).isEqualTo("items(verbs) { verb -> Row(verb) }")
     }
 
     @Test
