@@ -166,6 +166,18 @@ class ViewModelInitBlockTest {
     }
 
     @Test
+    fun `does not report a supertype whose name only starts with ViewModel`() {
+        val code =
+            """
+            class Owner : ViewModelStoreOwner {
+                init { println("ready") }
+            }
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
+    }
+
+    @Test
     fun `fires in a main source and is excluded in test sources`(
         @TempDir root: Path,
     ) {

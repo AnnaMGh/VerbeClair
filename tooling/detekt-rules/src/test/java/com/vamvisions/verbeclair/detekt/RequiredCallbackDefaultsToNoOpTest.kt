@@ -101,6 +101,29 @@ class RequiredCallbackDefaultsToNoOpTest {
     }
 
     @Test
+    fun `does not report a click name with on only in the middle`() {
+        // "buttonClick" contains "on" ("butt-on"), but not as its prefix.
+        val code =
+            """
+            @Composable
+            fun Row(buttonClick: () -> Unit = {}) {}
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
+    }
+
+    @Test
+    fun `does not report a name that only starts with onAction`() {
+        val code =
+            """
+            @Composable
+            fun Row(onActionDone: () -> Unit = {}) {}
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
+    }
+
+    @Test
     fun `does not report a click handler of a function that is not composable`() {
         assertThat(rule.lint("fun helper(onRowClick: () -> Unit = {}) {}")).isEmpty()
     }
