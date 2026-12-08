@@ -128,7 +128,7 @@ class ScrollAnchorHolder(var anchor: ScrollAnchor? = null, var signature: String
 internal fun List<ConjugationItem>.anchorAt(index: Int): ScrollAnchor? =
     when (val item = getOrNull(index)) {
         null -> null
-        is ConjugationItem.Title -> ScrollAnchor(item.moodCode, null)
+        is ConjugationItem.Title -> ScrollAnchor(item.moodCode, tenseCode = null)
         is ConjugationItem.Pair -> ScrollAnchor(item.moodCode, item.first.code)
         is ConjugationItem.Columns -> ScrollAnchor(item.moodCode, item.tenses.first().code)
     }
@@ -247,7 +247,7 @@ private fun KeepThePlaceAcrossLayouts(
         // Followed with a flow, so scrolling does not restart this effect.
         snapshotFlow { listState.firstVisibleItemIndex }.collect { index ->
             // The header has no anchor of its own: it is saved as an empty mood.
-            scrollAnchor.anchor = items.anchorAt(index - headerCount) ?: ScrollAnchor("", null)
+            scrollAnchor.anchor = items.anchorAt(index - headerCount) ?: ScrollAnchor(moodCode = "", tenseCode = null)
         }
     }
 }

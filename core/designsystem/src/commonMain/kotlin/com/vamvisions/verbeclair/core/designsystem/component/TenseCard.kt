@@ -58,7 +58,7 @@ fun TenseCard(
 @Composable
 private fun TenseCardOneRowLightPreview() {
     ComponentPreview(darkTheme = false) {
-        TenseCard(tense = "Présent", rows = listOf(previewRow("", "termin", "er")))
+        TenseCard(tense = "Présent", rows = listOf(previewRow(pronoun = "", stem = "termin", ending = "er")))
     }
 }
 
@@ -67,7 +67,7 @@ private fun TenseCardOneRowLightPreview() {
 @Composable
 private fun TenseCardOneRowDarkPreview() {
     ComponentPreview(darkTheme = true) {
-        TenseCard(tense = "Présent", rows = listOf(previewRow("", "termin", "er")))
+        TenseCard(tense = "Présent", rows = listOf(previewRow(pronoun = "", stem = "termin", ending = "er")))
     }
 }
 

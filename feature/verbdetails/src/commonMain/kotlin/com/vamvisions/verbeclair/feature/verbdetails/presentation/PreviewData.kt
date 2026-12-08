@@ -26,7 +26,10 @@ internal object PreviewData {
             synonyms = listOf("achever", "finir"),
             moods =
                 listOf(
-                    infinitive(regular("", "termin", "er"), regular("", "termin", "é", auxiliary = "avoir")),
+                    infinitive(
+                        regular(pronoun = "", "termin", "er"),
+                        regular(pronoun = "", "termin", "é", auxiliary = "avoir"),
+                    ),
                     mood(
                         VerbMoodCode.INDICATIF,
                         "Indicatif",
@@ -55,8 +58,8 @@ internal object PreviewData {
             moods =
                 listOf(
                     infinitive(
-                        irregular("", "aller"),
-                        irregular("", "allé", "allée", "allés", "allées", auxiliary = "être"),
+                        irregular(pronoun = "", "aller"),
+                        irregular(pronoun = "", "allé", "allée", "allés", "allées", auxiliary = "être"),
                     ),
                     mood(
                         VerbMoodCode.INDICATIF,
@@ -78,8 +81,8 @@ internal object PreviewData {
                     mood(
                         VerbMoodCode.PARTICIPE,
                         "Participe",
-                        tense("Présent", listOf(irregular("", "allant"))),
-                        tense("Passé", listOf(irregular("", "allé", "allée", "allés", "allées"))),
+                        tense("Présent", listOf(irregular(pronoun = "", "allant"))),
+                        tense("Passé", listOf(irregular(pronoun = "", "allé", "allée", "allés", "allées"))),
                     ),
                 ),
         )
@@ -97,8 +100,8 @@ internal object PreviewData {
             moods =
                 listOf(
                     infinitive(
-                        regular("", "appel", "er", reflexivePronoun = "s'"),
-                        regular("", "appel", "é", auxiliary = "être", reflexivePronoun = "s'"),
+                        regular(pronoun = "", "appel", "er", reflexivePronoun = "s'"),
+                        regular(pronoun = "", "appel", "é", auxiliary = "être", reflexivePronoun = "s'"),
                     ),
                     mood(
                         VerbMoodCode.INDICATIF,
@@ -130,7 +133,10 @@ internal object PreviewData {
             synonyms = listOf("allonger", "banquer", "casquer", "raquer"),
             moods =
                 listOf(
-                    infinitive(regular("", "pay", "er"), regular("", "pay", "é", auxiliary = "avoir")),
+                    infinitive(
+                        regular(pronoun = "", "pay", "er"),
+                        regular(pronoun = "", "pay", "é", auxiliary = "avoir"),
+                    ),
                     mood(
                         VerbMoodCode.INDICATIF,
                         "Indicatif",
@@ -158,7 +164,10 @@ internal object PreviewData {
             definition = "to be necessary; to have to; to need",
             moods =
                 listOf(
-                    infinitive(irregular("", "falloir"), irregular("", "fallu", auxiliary = "avoir")),
+                    infinitive(
+                        irregular(pronoun = "", "falloir"),
+                        irregular(pronoun = "", "fallu", auxiliary = "avoir"),
+                    ),
                     mood(
                         VerbMoodCode.INDICATIF,
                         "Indicatif",

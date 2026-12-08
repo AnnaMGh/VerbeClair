@@ -361,6 +361,35 @@ verbeclair:
   ClassBodyMissingLeadingBlankLine:
     active: true
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/iosTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**']
+  # R25: a positional true/false/null/"" in a call with several arguments is named. Syntax-only, so
+  # the Java callees that cannot take names are listed by simple name, next to the vararg builders
+  # whose arguments are elements rather than options.
+  PositionalLiteralArgument:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/iosTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**']
+    ignoredCallees:
+      - 'listOf'
+      - 'listOfNotNull'
+      - 'mutableListOf'
+      - 'arrayListOf'
+      - 'setOf'
+      - 'setOfNotNull'
+      - 'mutableSetOf'
+      - 'hashSetOf'
+      - 'linkedSetOf'
+      - 'arrayOf'
+      - 'arrayOfNulls'
+      - 'booleanArrayOf'
+      - 'sequenceOf'
+      - 'persistentListOf'
+      - 'persistentSetOf'
+      - 'Pair'
+      - 'Triple'
+      - 'FileOutputStream'
+  # R5: a stream does not wrap each emission in a Result.
+  FlowOfResult:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/iosTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**']
 
   # ---------------------------------------------------------------------------
   # PALETTE RULES — group switch PALETTE_RULES_ACTIVE (currently false)

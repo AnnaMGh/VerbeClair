@@ -31,7 +31,7 @@ internal actual fun excludeFromBackup(path: Path) {
     val excluded =
         NSURL
             .fileURLWithPath(path.toString())
-            .setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
+            .setResourceValue(value = true, forKey = NSURLIsExcludedFromBackupKey, error = null)
     if (!excluded) throw IOException("Cannot exclude $path from iCloud backup")
 }
 

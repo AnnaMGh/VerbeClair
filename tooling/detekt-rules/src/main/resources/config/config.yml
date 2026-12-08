@@ -197,3 +197,8 @@ verbeclair:
     active: false
   ScreenComposableParameterOrder:
     active: false
+  PositionalLiteralArgument:
+    active: false
+    ignoredCallees: []
+  FlowOfResult:
+    active: false
