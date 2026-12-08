@@ -125,33 +125,52 @@ class AppKoinGraphTest {
 
     /**
      * The ViewModel is created in a [ViewModelStore] that is cleared before the temp directory is
-     * deleted, because its `init` starts reading the databases.
+     * deleted, so it stops reading the databases. Clearing cancels its coroutines, but an install of the
+     * bundled verb database is blocking file work that a cancel does not stop, so the test also waits
+     * until the verb database is open ([awaitVerbDatabase]).
      */
     @Test
-    fun resolvesTheVerbListViewModel() {
-        val store = ViewModelStore()
-        try {
-            ViewModelProvider.create(
-                store,
-                viewModelFactory { initializer { app.koin.get<VerbListViewModel>() } },
-            )[VerbListViewModel::class]
-        } finally {
-            store.clear()
+    fun resolvesTheVerbListViewModel() =
+        runTest(timeout = 3.minutes) {
+            val store = ViewModelStore()
+            try {
+                ViewModelProvider.create(
+                    store,
+                    viewModelFactory { initializer { app.koin.get<VerbListViewModel>() } },
+                )[VerbListViewModel::class]
+            } finally {
+                store.clear()
+                awaitVerbDatabase()
+            }
         }
-    }
 
-    /** The ViewModel is cleared before the temp directory is deleted, as above. */
+    /** The ViewModel is cleared and the verb database awaited before the temp directory is deleted, as above. */
     @Test
-    fun resolvesTheVerbDetailsViewModel() {
-        val store = ViewModelStore()
-        try {
-            ViewModelProvider.create(
-                store,
-                viewModelFactory { initializer { app.koin.get<VerbDetailsViewModel>() } },
-            )[VerbDetailsViewModel::class]
-        } finally {
-            store.clear()
+    fun resolvesTheVerbDetailsViewModel() =
+        runTest(timeout = 3.minutes) {
+            val store = ViewModelStore()
+            try {
+                ViewModelProvider.create(
+                    store,
+                    viewModelFactory { initializer { app.koin.get<VerbDetailsViewModel>() } },
+                )[VerbDetailsViewModel::class]
+            } finally {
+                store.clear()
+                awaitVerbDatabase()
+            }
         }
+
+    /**
+     * Waits until the verb database is open, by reading it through [VerbCatalog]. The database is opened by one
+     * provider that runs one install at a time, so this returns only once no install is still writing
+     * `verbs.db.tmp` into the temp directory, which [tearDown] deletes. An install still writing then would fail
+     * with ENOENT, and `runTest` would report that failure in the next test, not in the one that started it.
+     */
+    private suspend fun awaitVerbDatabase() {
+        app.koin
+            .get<VerbCatalog>()
+            .isEmpty()
+            .first()
     }
 
     /** The verb database opens only after the bundled one is installed from the packed resources (D4). */
