@@ -29,4 +29,4 @@
 
 ## 6. Done gate
 
-- [ ] 6.1 All tests pass (`./gradlew build` from the root with `DEVELOPER_DIR` set, and `connectedAndroidDeviceTest` on `emulator-5574`); `openspec validate add-rule-checks --strict` reports no errors
+- [x] 6.1 All tests pass (`./gradlew build` from the root with `DEVELOPER_DIR` set, and `connectedAndroidDeviceTest` on `emulator-5574`); `openspec validate add-rule-checks --strict` reports no errors
