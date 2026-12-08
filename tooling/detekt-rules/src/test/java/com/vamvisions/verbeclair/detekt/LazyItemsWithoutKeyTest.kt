@@ -28,6 +28,7 @@ class LazyItemsWithoutKeyTest {
 
         assertThat(findings).hasSize(1)
         assertThat(findings.first().message).contains("items")
+        assertThat(findings.first().message).contains("key = { it.id }")
     }
 
     @Test

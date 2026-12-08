@@ -66,6 +66,17 @@ class RequiredCallbackDefaultsToNoOpTest {
     }
 
     @Test
+    fun `reports a click handler with a one-letter name between on and Click`() {
+        val code =
+            """
+            @Composable
+            fun Row(onXClick: () -> Unit = {}) {}
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).hasSize(1)
+    }
+
+    @Test
     fun `reports a composable declared inside another function`() {
         val code =
             """

@@ -92,6 +92,30 @@ class ViewModelInitBlockTest {
     }
 
     @Test
+    fun `reports a ViewModel listed after an interface`() {
+        val code =
+            """
+            class DetailsViewModel : Closeable, ViewModel() {
+                init { println("a") }
+            }
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).hasSize(1)
+    }
+
+    @Test
+    fun `does not report a supertype whose name only ends in ViewModel`() {
+        val code =
+            """
+            class DetailsViewModel(app: Application) : AndroidViewModel(app) {
+                init { println("a") }
+            }
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
+    }
+
+    @Test
     fun `reports a ViewModel nested in another class`() {
         val code =
             """
