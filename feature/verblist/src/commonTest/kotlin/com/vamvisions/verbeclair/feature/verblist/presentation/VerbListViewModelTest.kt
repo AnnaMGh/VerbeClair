@@ -474,9 +474,25 @@ class VerbListViewModelTest {
             assertEquals(92, aller.score)
         }
 
+    @Test
+    fun twoVerbsOfOneGroupShareASingleHeader() =
+        runTest {
+            catalog.verbs = listOf(ARRIVER, AIMER)
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            viewModel.onAction(VerbListAction.OnGroupBySelect(GroupBy.GROUP))
+            collectRows(viewModel)
+            advanceUntilIdle()
+
+            val rows = viewModel.verbs.asSnapshot()
+
+            assertEquals(listOf("section-group-I", "arriver", "aimer"), rows.map { it.key })
+        }
+
     private companion object {
         val ARRIVER = VerbListItem("arriver", "arriver", VerbGroup.I, false, Auxiliary.ETRE, 500.0)
         val ALLER = VerbListItem("aller", "aller", VerbGroup.III, false, Auxiliary.ETRE, 1_300.0)
+        val AIMER = VerbListItem("aimer", "aimer", VerbGroup.I, false, Auxiliary.AVOIR, 900.0)
     }
 
     @Test
