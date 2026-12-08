@@ -23,12 +23,21 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import com.vamvisions.verbeclair.core.data.verb.RoomVerbCatalog
 import com.vamvisions.verbeclair.core.database.verb.VerbDatabase
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
+import com.vamvisions.verbeclair.core.domain.verb.ListQuery
+import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
+import com.vamvisions.verbeclair.core.domain.verb.VerbListItem
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -275,5 +284,54 @@ class VerbListRootTest {
             viewModel.onAction(VerbListAction.OnFirstStepsClose)
 
             waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("être")).fetchSemanticsNodes().isEmpty() }
+        }
+
+    @Test
+    fun anEmptyFirstPageHidesTheTopTenPanelWithTheCard() = assertNoTopTenPanel(PagingData.empty())
+
+    @Test
+    fun aFailedFirstPageHidesTheTopTenPanelWithTheCard() =
+        assertNoTopTenPanel(
+            PagingData.from(
+                data = emptyList(),
+                sourceLoadStates =
+                    LoadStates(
+                        refresh = LoadState.Error(IllegalStateException("read failed")),
+                        prepend = LoadState.NotLoading(endOfPaginationReached = false),
+                        append = LoadState.NotLoading(endOfPaginationReached = false),
+                    ),
+            ),
+        )
+
+    /** The ViewModel's rules allow the card and the top 10 are loaded, but [firstPage] has no verb to show. */
+    private fun assertNoTopTenPanel(firstPage: PagingData<VerbListItem>) =
+        runComposeUiTest {
+            val room = RoomVerbCatalog(database)
+            val catalog =
+                object : VerbCatalog by room {
+                    override fun pagedList(query: ListQuery): Flow<PagingData<VerbListItem>> = flowOf(firstPage)
+                }
+            val viewModel =
+                VerbListViewModel(
+                    catalog = catalog,
+                    favourites = FakeFavouritesRepository(),
+                    scores = FakeTestScoreRepository(),
+                    preferences = FakeListPreferences(),
+                    syncTrigger = FakeDataSyncTrigger(),
+                    firstSteps = FakeFirstStepsPreferences(),
+                )
+            setContent {
+                VerbeClairTheme {
+                    VerbListEmptyDetailRoot(onVerbClick = {}, viewModel = viewModel)
+                }
+            }
+            waitUntil(timeoutMillis = 5_000) {
+                viewModel.state.value.showFirstSteps &&
+                    viewModel.state.value.topVerbs
+                        .isNotEmpty()
+            }
+            waitForIdle()
+
+            onNode(hasText("être")).assertDoesNotExist()
         }
 }
