@@ -1,5 +1,8 @@
 package com.vamvisions.verbeclair.core.data.di
 
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import kotlinx.cinterop.ExperimentalForeignApi
 import okio.Path.Companion.toPath
 import platform.Foundation.NSDocumentDirectory
@@ -9,8 +12,6 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 
 /** The first steps flag must not be backed up, so a reinstall shows the first steps again (OB-1). */
 class IosPlatformPathsTest {
@@ -18,10 +19,8 @@ class IosPlatformPathsTest {
     fun firstStepsFileIsOutsideDocuments() {
         val firstSteps = IosPlatformPaths().firstStepsFile
 
-        assertFalse(
-            firstSteps.startsWith("${documentsDirectory()}/"),
-            "The first steps file is under Documents, which is backed up: $firstSteps",
-        )
+        // Documents is backed up, so a file there would survive a reinstall.
+        assertThat(firstSteps.startsWith("${documentsDirectory()}/"), name = firstSteps).isFalse()
     }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -37,7 +36,7 @@ class IosPlatformPathsTest {
             NSURL
                 .fileURLWithPath(folder)
                 .resourceValuesForKeys(listOf(NSURLIsExcludedFromBackupKey), error = null)
-        assertEquals(true, (values?.get(NSURLIsExcludedFromBackupKey) as? NSNumber)?.boolValue)
+        assertThat((values?.get(NSURLIsExcludedFromBackupKey) as? NSNumber)?.boolValue).isEqualTo(true)
     }
 
     @OptIn(ExperimentalForeignApi::class)
