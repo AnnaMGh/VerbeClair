@@ -1,0 +1,82 @@
+package com.vamvisions.verbeclair.detekt
+
+import assertk.assertThat
+import assertk.assertions.contains
+import assertk.assertions.hasSize
+import assertk.assertions.isEmpty
+import dev.detekt.api.Config
+import dev.detekt.test.TestConfig
+import dev.detekt.test.lint
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+class ViewModelInitBlockTest {
+    private val rule = ViewModelInitBlock(Config.empty)
+
+    @Test
+    fun `reports an init block in a ViewModel`() {
+        val code =
+            """
+            class VerbListViewModel(private val repo: Repo) : ViewModel() {
+                init {
+                    viewModelScope.launch { repo.load() }
+                }
+            }
+            """.trimIndent()
+
+        val findings = rule.lint(code)
+
+        assertThat(findings).hasSize(1)
+        assertThat(findings.first().message).contains("VerbListViewModel")
+    }
+
+    @Test
+    fun `reports a ViewModel named by its qualified name and each of its init blocks`() {
+        val code =
+            """
+            class DetailsViewModel : androidx.lifecycle.ViewModel() {
+                init { println("a") }
+                val state = 1
+                init { println("b") }
+            }
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).hasSize(2)
+    }
+
+    @Test
+    fun `does not report a ViewModel without an init block`() {
+        val code =
+            """
+            class VerbListViewModel(repo: Repo) : ViewModel() {
+                val state = repo.observe().stateIn(viewModelScope, WhileSubscribed(5_000), null)
+            }
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
+    }
+
+    @Test
+    fun `does not report an init block in a class that is not a ViewModel`() {
+        val code =
+            """
+            class Cache : BaseViewModelHelper() {
+                init { println("ready") }
+            }
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
+    }
+
+    @Test
+    fun `fires in a main source and is excluded in test sources`(
+        @TempDir root: Path,
+    ) {
+        val scoped = ViewModelInitBlock(TestConfig(*MAIN_SOURCES_ONLY))
+        val code = "class AViewModel : ViewModel() { init { println(1) } }"
+
+        assertThat(scoped.lintAt(root, MAIN_SOURCE_PATH, code)).hasSize(1)
+        assertThat(scoped.lintAt(root, UNIT_TEST_PATH, code)).isEmpty()
+    }
+}

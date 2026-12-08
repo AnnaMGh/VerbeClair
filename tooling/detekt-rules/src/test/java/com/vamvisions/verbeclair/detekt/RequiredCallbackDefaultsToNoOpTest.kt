@@ -1,0 +1,102 @@
+package com.vamvisions.verbeclair.detekt
+
+import assertk.assertThat
+import assertk.assertions.contains
+import assertk.assertions.hasSize
+import assertk.assertions.isEmpty
+import dev.detekt.api.Config
+import dev.detekt.test.TestConfig
+import dev.detekt.test.lint
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+class RequiredCallbackDefaultsToNoOpTest {
+    private val rule = RequiredCallbackDefaultsToNoOp(Config.empty)
+
+    @Test
+    fun `reports onAction defaulting to an empty lambda`() {
+        val code =
+            """
+            @Composable
+            fun VerbListScreen(state: VerbListState, onAction: (VerbListAction) -> Unit = {}) {}
+            """.trimIndent()
+
+        val findings = rule.lint(code)
+
+        assertThat(findings).hasSize(1)
+        assertThat(findings.first().message).contains("onAction")
+    }
+
+    @Test
+    fun `reports a click handler defaulting to an empty lambda`() {
+        val code =
+            """
+            @Composable
+            fun TenseCard(title: String, onSpeakerClick: () -> Unit = {}, modifier: Modifier = Modifier) {}
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).hasSize(1)
+    }
+
+    @Test
+    fun `does not report required callbacks`() {
+        val code =
+            """
+            @Composable
+            fun TenseCard(onSpeakerClick: () -> Unit, onAction: (Action) -> Unit) {}
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
+    }
+
+    @Test
+    fun `does not report an optional hook that is not a click handler`() {
+        val code =
+            """
+            @Composable
+            fun Header(onTitleRowHeightChange: (Int) -> Unit = {}, onClickable: () -> Unit = {}) {}
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
+    }
+
+    @Test
+    fun `does not report a default that does something`() {
+        val code =
+            """
+            @Composable
+            fun Row(onRowClick: () -> Unit = { println("tap") }) {}
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
+    }
+
+    @Test
+    fun `does not report a function that is not composable`() {
+        assertThat(rule.lint("fun helper(onClick: () -> Unit = {}) {}")).isEmpty()
+    }
+
+    @Test
+    fun `does not report a bare onClick`() {
+        // "onClick" alone has no name between "on" and "Click"; Material's own wrappers use it.
+        val code =
+            """
+            @Composable
+            fun Wrapper(onClick: () -> Unit = {}) {}
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
+    }
+
+    @Test
+    fun `fires in a main source and is excluded in test sources`(
+        @TempDir root: Path,
+    ) {
+        val scoped = RequiredCallbackDefaultsToNoOp(TestConfig(*MAIN_SOURCES_ONLY))
+        val code = "@Composable\nfun Row(onRowClick: () -> Unit = {}) {}"
+
+        assertThat(scoped.lintAt(root, MAIN_SOURCE_PATH, code)).hasSize(1)
+        assertThat(scoped.lintAt(root, UNIT_TEST_PATH, code)).isEmpty()
+    }
+}

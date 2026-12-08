@@ -202,3 +202,9 @@ verbeclair:
     ignoredCallees: []
   FlowOfResult:
     active: false
+  ViewModelInitBlock:
+    active: false
+  RequiredCallbackDefaultsToNoOp:
+    active: false
+  LazyItemsWithoutKey:
+    active: false
