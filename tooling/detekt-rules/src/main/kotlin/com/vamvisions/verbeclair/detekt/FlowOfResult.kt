@@ -4,6 +4,7 @@ import dev.detekt.api.Config
 import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.Rule
+import org.jetbrains.kotlin.psi.KtNullableType
 import org.jetbrains.kotlin.psi.KtUserType
 
 /**
@@ -16,7 +17,8 @@ import org.jetbrains.kotlin.psi.KtUserType
  * that must not end the stream is modelled in the state type instead.
  *
  * Matched by name: `Flow`, `StateFlow`, `SharedFlow` and their mutable forms whose first type
- * argument is `Result` or `EmptyResult` (the project's own and `kotlin.Result` alike).
+ * argument is `Result` or `EmptyResult` (the project's own and `kotlin.Result` alike), nullable
+ * or not.
  */
 class FlowOfResult(config: Config) :
     Rule(
@@ -27,11 +29,13 @@ class FlowOfResult(config: Config) :
         super.visitUserType(type)
         if (type.referencedName !in STREAM_TYPES) return
 
-        val element =
+        val argument =
             type.typeArguments
                 .firstOrNull()
                 ?.typeReference
-                ?.typeElement as? KtUserType ?: return
+                ?.typeElement
+        val element = (argument as? KtNullableType)?.innerType ?: argument
+        if (element !is KtUserType) return
         val elementName = element.referencedName ?: return
         if (elementName !in RESULT_TYPES) return
 

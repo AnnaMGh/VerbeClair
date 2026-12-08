@@ -4,6 +4,7 @@ import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
 import dev.detekt.api.Config
 import dev.detekt.test.TestConfig
 import dev.detekt.test.lint
@@ -36,6 +37,39 @@ class PositionalLiteralArgumentTest {
     @Test
     fun `reports each positional literal of one call`() {
         assertThat(rule.lint("val item = Item(slug, false, null)")).hasSize(2)
+    }
+
+    @Test
+    fun `points at the argument and quotes the literal in the message`() {
+        listOf("true", "null", "\"\"").forEach { literal ->
+            val finding = rule.lint("val task = registerVerification(name, $literal)").single()
+
+            assertThat(finding.entity.ktElement?.text, name = literal).isEqualTo(literal)
+            assertThat(finding.message, name = literal)
+                .isEqualTo(
+                    "The positional $literal passed to 'registerVerification' does not say what it means. " +
+                        "Name the argument (for example `name = $literal`).",
+                )
+        }
+    }
+
+    @Test
+    fun `reports a literal in a call nested inside another call's arguments`() {
+        val findings = rule.lint("val result = outer(inner(x, true))")
+
+        assertThat(findings).hasSize(1)
+        assertThat(findings.single().message).contains("'inner'")
+    }
+
+    @Test
+    fun `does not report a positional number or character`() {
+        val code =
+            """
+            val size = Box(width, 1)
+            val mark = Glyph(font, 'c')
+            """.trimIndent()
+
+        assertThat(rule.lint(code)).isEmpty()
     }
 
     @Test

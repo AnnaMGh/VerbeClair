@@ -4,6 +4,7 @@ import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
 import dev.detekt.api.Config
 import dev.detekt.test.TestConfig
 import dev.detekt.test.lint
@@ -23,16 +24,44 @@ class FlowOfResultTest {
     }
 
     @Test
-    fun `reports StateFlow, SharedFlow and EmptyResult too`() {
-        val code =
-            """
-            class Holder {
-                val state: StateFlow<Result<Int, DataError>> = TODO()
-                val events: MutableSharedFlow<EmptyResult<DataError>> = TODO()
-            }
-            """.trimIndent()
+    fun `reports every stream type, read-only and mutable`() {
+        listOf("Flow", "StateFlow", "SharedFlow", "MutableStateFlow", "MutableSharedFlow").forEach { stream ->
+            val findings = rule.lint("class Holder { val values: $stream<Result<Int, DataError>> = TODO() }")
 
-        assertThat(rule.lint(code)).hasSize(2)
+            assertThat(findings, name = stream).hasSize(1)
+        }
+    }
+
+    @Test
+    fun `reports an EmptyResult element`() {
+        assertThat(rule.lint("class Holder { val events: SharedFlow<EmptyResult<DataError>> = TODO() }"))
+            .hasSize(1)
+    }
+
+    @Test
+    fun `reports a nullable Result element`() {
+        assertThat(rule.lint("interface Repo { fun observe(): Flow<Result<Verb, DataError>?> }")).hasSize(1)
+    }
+
+    @Test
+    fun `reports a stream nested inside another type`() {
+        val findings = rule.lint("interface Repo { fun observeAll(): List<Flow<Result<Verb, DataError>>> }")
+
+        assertThat(findings).hasSize(1)
+        assertThat(
+            findings
+                .single()
+                .entity.ktElement
+                ?.text,
+        ).isEqualTo("Flow<Result<Verb, DataError>>")
+    }
+
+    @Test
+    fun `points at the stream type and quotes it whole in the message`() {
+        val finding = rule.lint("interface Repo { fun observe(): Flow<Result<Verb, DataError>> }").single()
+
+        assertThat(finding.entity.ktElement?.text).isEqualTo("Flow<Result<Verb, DataError>>")
+        assertThat(finding.message).contains("'Flow<Result<Verb, DataError>>' wraps each emission in Result.")
     }
 
     @Test
