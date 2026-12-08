@@ -74,7 +74,7 @@ class VerbListViewModel(
     private val favouriteSlugs: StateFlow<Set<String>?> =
         favourites
             .observeSlugs()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialValue = null)
 
     /** Slugs of the rows loaded so far, so the last scores are read only for them (D6). */
     private val loadedSlugs = MutableStateFlow<Set<String>>(emptySet())

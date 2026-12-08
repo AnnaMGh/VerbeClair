@@ -102,6 +102,8 @@ class VerbeClairRuleSetProviderTest {
             "ScreenComposableParameterOrder",
             "CrammedBlockBody",
             "ClassBodyMissingLeadingBlankLine",
+            "PositionalLiteralArgument",
+            "FlowOfResult",
         )
     }
 }

@@ -133,7 +133,11 @@ internal object PreviewData {
         matched: String? = null,
         score: Int? = null,
         favourite: Boolean = false,
-    ) = Triple(VerbListItem(slug, infinitive, group, false, auxiliary, frequency, matched), score, favourite)
+    ) = Triple(
+        VerbListItem(slug, infinitive, group, reflexive = false, auxiliary = auxiliary, frequency, matched),
+        score,
+        favourite,
+    )
 
     private fun rows(
         vararg verbs: Triple<VerbListItem, Int?, Boolean>,

@@ -93,6 +93,8 @@ class VerbeClairRuleSetProvider : RuleSetProvider {
                 ::ScreenComposableParameterOrder,
                 ::CrammedBlockBody,
                 ::ClassBodyMissingLeadingBlankLine,
+                ::PositionalLiteralArgument,
+                ::FlowOfResult,
             ),
         )
 }
