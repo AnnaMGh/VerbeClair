@@ -15,7 +15,7 @@ and this file in the same change.
 | R1 PR slicing | `openspec/config.yaml`: PR SLICING section, plus the `proposal` and `tasks` rules |
 | R2 Architecture | Modules `core/{data,database,designsystem,domain,presentation}`, `feature/*`, `:shared`, `:androidApp`, `iosApp`. Skills: `android-module-structure`, `kmp-module-structure`, `android-compose-architecture`, `android-data-layer` |
 | R3 MVI | Skill `android-presentation-mvi`; adaptive structure: `compose-adaptive-layouts` |
-| R4 Tests | Skills `android-unit-testing`, `android-integration-testing`, `android-ui-testing`, `kotlin-mutation-testing`. Android device tests run on `emulator-5574` (phone) or `emulator-5576` (tablet), never on another project's emulator |
+| R4 Tests | Skills `android-unit-testing`, `android-integration-testing`, `android-ui-testing`, `kotlin-mutation-testing`. Android device tests run on `emulator-5574` (phone) or `emulator-5576` (tablet), never on another project's emulator. AssertK for assertions in every test source set; `kotlin.test` only for `@Test`, `@BeforeTest`, `@AfterTest`, `@Ignore`: detekt `NonAssertKAssertion` (`tooling/detekt-rules`). Older `kotlin.test` assertions stay in the module baselines until their module moves |
 | R5 Errors | Skill `android-error-handling` |
 | R6 Koin | Skill `android-di-koin` |
 | R7 Skill first | Skills live in `.claude/skills` |
