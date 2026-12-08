@@ -77,6 +77,15 @@ class FlowOfResultTest {
     }
 
     @Test
+    fun `does not report a Result inside a type that is not a stream`() {
+        listOf("List", "Deferred").forEach { wrapper ->
+            val findings = rule.lint("interface Repo { fun all(): $wrapper<Result<Verb, DataError>> }")
+
+            assertThat(findings, name = wrapper).isEmpty()
+        }
+    }
+
+    @Test
     fun `fires in a main source and is excluded in test sources`(
         @TempDir root: Path,
     ) {
