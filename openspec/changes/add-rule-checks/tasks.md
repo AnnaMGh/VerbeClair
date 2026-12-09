@@ -13,7 +13,7 @@
 
 ## 3. Slice 3: build scripts (R12, type-safe accessors)
 
-- [ ] 3.1 `BuildScriptRulesTest` in `tooling/konsist`: no `project(":…")`, no `"group:artifact:version"`, and a guard that at least one build script is read; `./gradlew :tooling:konsist:test` passes
+- [x] 3.1 `BuildScriptRulesTest` in `tooling/konsist`: no `project(":…")`, no `"group:artifact:version"`, and a guard that at least one build script is read; `./gradlew :tooling:konsist:test` passes
 
 ## 4. Slice 4: closed sets as enums (R26)
 
