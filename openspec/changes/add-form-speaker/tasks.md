@@ -1,0 +1,51 @@
+Rules for every UI task: read the frame with `get_design_context` / `get_variable_defs` first (stop if Figma MCP
+fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <url of that state>` (URLs in proposal.md).
+
+## 1. Slice 1 — Hear a form (Android)
+
+- [ ] 1.1 Record the R16 library check in design.md D1 (official docs and Kotlin Multiplatform text-to-speech
+      libraries: which, why not); verify design.md names the library considered
+- [ ] 1.2 Add `speakableText` (D3) and the `FormSpeaker` port in `:core:domain`; verify unit tests for the first
+      pronoun, the first spelling, elision, Impératif, and a JVM test over the pinned dataset (no blank, no double space)
+- [ ] 1.3 Add the Android `TextToSpeech` implementation and its Koin wiring in `:core:data` (D2, D7); verify a unit
+      test with a fake engine for speak, stop, speak-again and a tap before `onInit`
+- [ ] 1.4 Add the listen button to `ConjugationRow` (D5) with previews with the icon, light and dark (Figma 7:63);
+      verify UI tests for one call per tap, the 48 dp area, "Listen: je termine" and one-text reading of the row
+- [ ] 1.5 Add `OnListen`, the Root wiring, the strings in en/fr/ro and the spec delta; verify ViewModel tests with a
+      fake speaker and Konsist passes
+- [ ] 1.6 Add previews of the screen with icons (D-01 light and dark, PL-02, TP-01, TL-01) and check the paired cards
+      (D-05, TL-05); verify a UI test that a one-row card whose icon does not fit goes full width
+- [ ] 1.7 Slice done gate: all tests pass and `./gradlew build` passes for every affected module; device tests on
+      `emulator-5574`; the Android listening check is in the PR description
+
+## 2. Slice 2 — Pronunciation hints and one at a time
+
+- [ ] 2.1 Make `spokenText` win in `speakableText`; verify tests for a hinted form and for a blank hint
+- [ ] 2.2 Stop on another icon, on leaving the screen, on opening another verb and on the app going to the background
+      (D4); verify ViewModel tests for each and a Root test for the lifecycle
+- [ ] 2.3 Slice done gate: tests, `./gradlew build`, device tests
+
+## 3. Slice 3 — Hear a form (iOS)
+
+- [ ] 3.1 Add the `AVSpeechSynthesizer` implementation, the audio session and its Koin wiring (D8); verify iOS
+      simulator tests with a fake synthesizer for speak, stop and no voice
+- [ ] 3.2 Verify on a device: silent switch on, music playing, flight mode; result in the PR description
+- [ ] 3.3 Slice done gate: tests with `DEVELOPER_DIR`, `./gradlew build`, device tests
+
+## 4. Slice 4 — No French voice
+
+- [ ] 4.1 Add `availability` to the port and the state (D2, D4), re-checked on resume; verify tests for each
+      availability value and for a voice installed meanwhile
+- [ ] 4.2 Add the disabled icon state in the row and the snackbar action (D5, D6) with previews for X-08 light and dark
+      (nodes 62:8078, 62:8250, snackbar 62:8239); verify UI tests for disabled, the action callback and the strings
+- [ ] 4.3 Add `NoFrenchVoice` and `OnInstallVoice`, the Android install intent with its fallback and the `<queries>`
+      entry; verify ViewModel tests and a device test that the intent is sent
+- [ ] 4.4 Confirm the two open questions in the proposal (disabled token, iOS tap) and update the specs if the answer differs
+- [ ] 4.5 Slice done gate: tests, `./gradlew build`, device tests
+
+## 5. Slice 5 — Docs
+
+- [ ] 5.1 Compare every changed screen with its Figma frame (phone portrait, landscape, tablet, light and dark) and put
+      the result in the PR description
+- [ ] 5.2 Done gate: all tests pass and `./gradlew build` passes for every affected module (or the whole project from
+      the root); then sync the specs and archive (before `/finalize`)
