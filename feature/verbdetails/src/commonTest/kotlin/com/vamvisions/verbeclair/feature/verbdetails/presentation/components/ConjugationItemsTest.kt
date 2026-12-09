@@ -6,6 +6,8 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import com.vamvisions.verbeclair.core.designsystem.theme.Spacing
+import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
+import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.MoodUi
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.PreviewData
@@ -19,22 +21,23 @@ class ConjugationItemsTest {
         PreviewData.terminer
             .toUi()
             .moods
-            .first { it.code == "INDICATIF" }
+            .first { it.code == VerbMoodCode.INDICATIF }
             .tenses
             .first()
     private val oneRow: TenseUi =
         PreviewData.falloir
             .toUi()
             .moods
-            .first { it.code == "INDICATIF" }
+            .first { it.code == VerbMoodCode.INDICATIF }
             .tenses
             .first()
 
-    private fun tense(source: TenseUi, code: String) = source.copy(code = code, name = code)
+    private fun tense(source: TenseUi, code: VerbTenseCode) = source.copy(code = code, name = code.name)
 
     @Test
     fun aLoneOneRowTenseHasOneColumnWhateverTheLayout() {
-        val mood = MoodUi("M", "Mood", listOf(tense(manyRows, "A"), tense(oneRow, "B")))
+        val mood =
+            MoodUi(VerbMoodCode.INDICATIF, "Mood", listOf(tense(manyRows, VerbTenseCode.PRESENT), tense(oneRow, VerbTenseCode.IMPARFAIT)))
 
         val lone = conjugationItems(listOf(mood), columns = 3).last()
 
@@ -47,22 +50,30 @@ class ConjugationItemsTest {
         val items =
             conjugationItems(
                 listOf(
-                    MoodUi("M", "First", listOf(tense(manyRows, "A"))),
-                    MoodUi("N", "Second", listOf(tense(manyRows, "B"), tense(manyRows, "C"))),
+                    MoodUi(VerbMoodCode.INDICATIF, "First", listOf(tense(manyRows, VerbTenseCode.PRESENT))),
+                    MoodUi(
+                        VerbMoodCode.SUBJONCTIF,
+                        "Second",
+                        listOf(tense(manyRows, VerbTenseCode.IMPARFAIT), tense(manyRows, VerbTenseCode.PASSE_COMPOSE)),
+                    ),
                 ),
                 columns = 1,
             )
 
-        // Items: title M, A, title N, B, C.
-        assertThat(items.indexOfAnchor(ScrollAnchor("N", "GONE"))).isEqualTo(2)
-        assertThat(items.indexOfAnchor(ScrollAnchor("N", null))).isEqualTo(2)
-        assertThat(items.indexOfAnchor(ScrollAnchor("N", "C"))).isEqualTo(4)
+        // Items: title Indicatif, Présent, title Subjonctif, Imparfait, Passé composé.
+        assertThat(items.indexOfAnchor(ScrollAnchor(VerbMoodCode.SUBJONCTIF, VerbTenseCode.FUTUR_PROCHE))).isEqualTo(2)
+        assertThat(items.indexOfAnchor(ScrollAnchor(VerbMoodCode.SUBJONCTIF, tenseCode = null))).isEqualTo(2)
+        assertThat(items.indexOfAnchor(ScrollAnchor(VerbMoodCode.SUBJONCTIF, VerbTenseCode.PASSE_COMPOSE))).isEqualTo(4)
     }
 
     @Test
     fun theHeaderMovesTheRestoredLineDownByOne() {
-        val items = conjugationItems(listOf(MoodUi("M", "Mood", (1..4).map { tense(manyRows, "T$it") })), columns = 1)
-        val anchor = ScrollAnchor("M", "T3")
+        val items =
+            conjugationItems(
+                listOf(MoodUi(VerbMoodCode.INDICATIF, "Mood", VerbTenseCode.entries.take(4).map { tense(manyRows, it) })),
+                columns = 1,
+            )
+        val anchor = ScrollAnchor(VerbMoodCode.INDICATIF, VerbTenseCode.entries[2])
 
         assertThat(items.indexToRestore(anchor, headerCount = 0)).isEqualTo(3)
         assertThat(items.indexToRestore(anchor, headerCount = 1)).isEqualTo(4)
@@ -70,10 +81,11 @@ class ConjugationItemsTest {
 
     @Test
     fun theHeaderAndAnythingNotFoundMeanTheTop() {
-        val items = conjugationItems(listOf(MoodUi("M", "Mood", listOf(tense(manyRows, "A")))), columns = 1)
+        val items =
+            conjugationItems(listOf(MoodUi(VerbMoodCode.INDICATIF, "Mood", listOf(tense(manyRows, VerbTenseCode.PRESENT)))), columns = 1)
 
-        assertThat(items.indexToRestore(ScrollAnchor("", null), headerCount = 1)).isEqualTo(0)
-        assertThat(items.indexToRestore(ScrollAnchor("Gone", "A"), headerCount = 1)).isEqualTo(0)
+        assertThat(items.indexToRestore(ScrollAnchor.Header, headerCount = 1)).isEqualTo(0)
+        assertThat(items.indexToRestore(ScrollAnchor(VerbMoodCode.GERONDIF, VerbTenseCode.PRESENT), headerCount = 1)).isEqualTo(0)
     }
 
     /** (width - 2 x 16 + 12) / (210 + 12): two columns from 464 dp, three from 686 dp. */
@@ -89,8 +101,20 @@ class ConjugationItemsTest {
         val items =
             conjugationItems(
                 listOf(
-                    MoodUi("M", "First", listOf(tense(oneRow, "A"), tense(oneRow, "B"), tense(manyRows, "C"))),
-                    MoodUi("N", "Second", listOf(tense(oneRow, "D"), tense(oneRow, "E"))),
+                    MoodUi(
+                        VerbMoodCode.INDICATIF,
+                        "First",
+                        listOf(
+                            tense(oneRow, VerbTenseCode.PRESENT),
+                            tense(oneRow, VerbTenseCode.IMPARFAIT),
+                            tense(manyRows, VerbTenseCode.PASSE_COMPOSE),
+                        ),
+                    ),
+                    MoodUi(
+                        VerbMoodCode.SUBJONCTIF,
+                        "Second",
+                        listOf(tense(oneRow, VerbTenseCode.PRESENT), tense(oneRow, VerbTenseCode.PASSE)),
+                    ),
                 ),
                 columns = 1,
             )
@@ -109,21 +133,41 @@ class ConjugationItemsTest {
 
     @Test
     fun theSecondTenseOfALineFindsThatLine() {
-        val pairs = conjugationItems(listOf(MoodUi("M", "Mood", listOf(tense(oneRow, "A"), tense(oneRow, "B")))), 1)
+        val pairs =
+            conjugationItems(
+                listOf(
+                    MoodUi(
+                        VerbMoodCode.INDICATIF,
+                        "Mood",
+                        listOf(tense(oneRow, VerbTenseCode.PRESENT), tense(oneRow, VerbTenseCode.IMPARFAIT)),
+                    ),
+                ),
+                columns = 1,
+            )
         val columns =
-            conjugationItems(listOf(MoodUi("M", "Mood", (1..3).map { tense(manyRows, "T$it") })), columns = 3)
+            conjugationItems(
+                listOf(MoodUi(VerbMoodCode.INDICATIF, "Mood", VerbTenseCode.entries.take(3).map { tense(manyRows, it) })),
+                columns = 3,
+            )
 
-        // Items: title, pair A B. And: title, columns T1 T2 T3.
-        assertThat(pairs.indexOfAnchor(ScrollAnchor("M", "B"))).isEqualTo(1)
-        assertThat(columns.indexOfAnchor(ScrollAnchor("M", "T3"))).isEqualTo(1)
+        // Items: title, pair of the first two tenses. And: title, columns of the first three tenses.
+        assertThat(pairs.indexOfAnchor(ScrollAnchor(VerbMoodCode.INDICATIF, VerbTenseCode.IMPARFAIT))).isEqualTo(1)
+        assertThat(columns.indexOfAnchor(ScrollAnchor(VerbMoodCode.INDICATIF, VerbTenseCode.entries[2]))).isEqualTo(1)
     }
 
     @Test
     fun aOneRowTenseIsNotPairedWithAManyRowNeighbour() {
         val lines =
-            conjugationItems(listOf(MoodUi("M", "Mood", listOf(tense(oneRow, "A"), tense(manyRows, "B")))), 2).map {
-                it::class.simpleName
-            }
+            conjugationItems(
+                listOf(
+                    MoodUi(
+                        VerbMoodCode.INDICATIF,
+                        "Mood",
+                        listOf(tense(oneRow, VerbTenseCode.PRESENT), tense(manyRows, VerbTenseCode.IMPARFAIT)),
+                    ),
+                ),
+                columns = 2,
+            ).map { it::class.simpleName }
 
         assertThat(lines).containsExactly("Title", "Columns", "Columns")
     }

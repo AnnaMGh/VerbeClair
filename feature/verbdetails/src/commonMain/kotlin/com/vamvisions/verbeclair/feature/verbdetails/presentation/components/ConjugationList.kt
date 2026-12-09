@@ -31,6 +31,8 @@ import com.vamvisions.verbeclair.core.designsystem.component.MoodHeader
 import com.vamvisions.verbeclair.core.designsystem.component.TenseCard
 import com.vamvisions.verbeclair.core.designsystem.theme.Spacing
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
+import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
+import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import com.vamvisions.verbeclair.core.presentation.window.currentWindowLayout
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.MoodUi
@@ -47,7 +49,8 @@ private const val MAX_COLUMNS = 3
 private const val PHONE_LANDSCAPE_COLUMNS = 2
 
 /** Test tag of the card of a tense, for UI tests. */
-internal fun tenseCardTag(moodCode: String, tenseCode: String) = "verbDetails.tense.$moodCode.$tenseCode"
+internal fun tenseCardTag(moodCode: VerbMoodCode, tenseCode: VerbTenseCode) =
+    "verbDetails.tense.${moodCode.name}.${tenseCode.name}"
 
 /**
  * The columns of the cards with several rows, for a conjugation area [width] wide (N-15). Figma `Tenses` frames
@@ -77,34 +80,34 @@ internal fun cardColumns(
 /** One lazy item of the conjugation. */
 internal sealed interface ConjugationItem {
 
-    val moodCode: String
+    val moodCode: VerbMoodCode
     val key: String
 
-    data class Title(override val moodCode: String, val name: String) : ConjugationItem {
+    data class Title(override val moodCode: VerbMoodCode, val name: String) : ConjugationItem {
 
-        override val key get() = "mood.$moodCode"
+        override val key get() = "mood.${moodCode.name}"
     }
 
     /** Two neighbouring tenses of one row each: side by side when both fit, otherwise stacked. */
     data class Pair(
-        override val moodCode: String,
+        override val moodCode: VerbMoodCode,
         val first: TenseUi,
         val second: TenseUi,
         val endsMood: Boolean,
     ) : ConjugationItem {
 
-        override val key get() = "tense.$moodCode.${first.code}"
+        override val key get() = "tense.${moodCode.name}.${first.code.name}"
     }
 
     /** A line of up to [columns] equal columns. A one-row tense without a neighbour has one column. */
     data class Columns(
-        override val moodCode: String,
+        override val moodCode: VerbMoodCode,
         val tenses: List<TenseUi>,
         val columns: Int,
         val endsMood: Boolean,
     ) : ConjugationItem {
 
-        override val key get() = "tense.$moodCode.${tenses.first().code}"
+        override val key get() = "tense.${moodCode.name}.${tenses.first().code.name}"
     }
 }
 
@@ -115,12 +118,18 @@ private val TenseUi.hasOneRow get() = rows.size == 1
  * line at the top. The lines of another layout group the tenses differently and the header is not always there, so
  * an item index means something else after a rotation or a resize.
  */
-data class ScrollAnchor(val moodCode: String, val tenseCode: String?)
+data class ScrollAnchor(val moodCode: VerbMoodCode?, val tenseCode: VerbTenseCode?) {
+
+    companion object {
+        /** The header, which has no mood of its own. */
+        val Header = ScrollAnchor(moodCode = null, tenseCode = null)
+    }
+}
 
 /**
  * The anchor of one verb's list and the layout it was taken in. It is kept by the caller, above the layouts and the
  * recreation of the activity, like the scroll states: a rotation switches to another layout's composables, so state
- * kept inside the list would be lost. An empty [ScrollAnchor.moodCode] means the header.
+ * kept inside the list would be lost. [ScrollAnchor.Header] means the header.
  */
 class ScrollAnchorHolder(var anchor: ScrollAnchor? = null, var signature: String = "")
 
@@ -246,15 +255,15 @@ private fun KeepThePlaceAcrossLayouts(
 
         // Followed with a flow, so scrolling does not restart this effect.
         snapshotFlow { listState.firstVisibleItemIndex }.collect { index ->
-            // The header has no anchor of its own: it is saved as an empty mood.
-            scrollAnchor.anchor = items.anchorAt(index - headerCount) ?: ScrollAnchor(moodCode = "", tenseCode = null)
+            // The header has no anchor of its own: it is saved as an anchor without a mood.
+            scrollAnchor.anchor = items.anchorAt(index - headerCount) ?: ScrollAnchor.Header
         }
     }
 }
 
 /** The list index to scroll to for a saved anchor; the header and anything not found mean the top. */
 internal fun List<ConjugationItem>.indexToRestore(anchor: ScrollAnchor, headerCount: Int): Int =
-    if (anchor.moodCode.isEmpty()) 0 else indexOfAnchor(anchor)?.plus(headerCount) ?: 0
+    if (anchor.moodCode == null) 0 else indexOfAnchor(anchor)?.plus(headerCount) ?: 0
 
 private fun LazyListScope.conjugation(items: List<ConjugationItem>) {
     items(items, key = { it.key }) { item ->
@@ -300,7 +309,7 @@ private fun Modifier.lineSpacing(sidePadding: Dp, bottom: Dp): Modifier =
 
 @Composable
 private fun Tense(
-    moodCode: String,
+    moodCode: VerbMoodCode,
     tense: TenseUi,
     modifier: Modifier = Modifier,
 ) {

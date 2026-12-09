@@ -26,6 +26,7 @@ import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
 import com.vamvisions.verbeclair.core.domain.verb.VerbPerson
 import com.vamvisions.verbeclair.core.domain.verb.VerbSynonym
 import com.vamvisions.verbeclair.core.domain.verb.VerbTense
+import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -286,7 +287,7 @@ class ObserveVerbTest {
                             "Infinitif",
                             listOf(
                                 VerbTense(
-                                    "PRESENT",
+                                    VerbTenseCode.PRESENT,
                                     "Présent",
                                     listOf(
                                         VerbForm(
@@ -310,14 +311,14 @@ class ObserveVerbTest {
                             VerbMoodCode.INDICATIF,
                             "Indicatif",
                             listOf(
-                                VerbTense("PRESENT", "Présent", listOf(JE_FORM, TU_FORM)),
-                                VerbTense("IMPARFAIT", "Imparfait", listOf(JE_FORM)),
+                                VerbTense(VerbTenseCode.PRESENT, "Présent", listOf(JE_FORM, TU_FORM)),
+                                VerbTense(VerbTenseCode.IMPARFAIT, "Imparfait", listOf(JE_FORM)),
                             ),
                         ),
                         VerbMood(
                             VerbMoodCode.CONDITIONNEL,
                             "Conditionnel",
-                            listOf(VerbTense("PRESENT", "Présent", listOf(TU_FORM))),
+                            listOf(VerbTense(VerbTenseCode.PRESENT, "Présent", listOf(TU_FORM))),
                         ),
                     ),
             )

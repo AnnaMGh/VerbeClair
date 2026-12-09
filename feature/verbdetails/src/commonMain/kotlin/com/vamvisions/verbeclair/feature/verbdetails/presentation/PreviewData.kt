@@ -8,6 +8,7 @@ import com.vamvisions.verbeclair.core.domain.verb.VerbMood
 import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
 import com.vamvisions.verbeclair.core.domain.verb.VerbSynonym
 import com.vamvisions.verbeclair.core.domain.verb.VerbTense
+import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode
 
 /** The verbs of the Figma frames, cut down to what a frame can show; the tests use them too. */
 internal object PreviewData {
@@ -215,7 +216,20 @@ internal object PreviewData {
     private fun infinitive(present: VerbForm, past: VerbForm) =
         mood(VerbMoodCode.INFINITIF, "Infinitif", tense("Présent", listOf(present)), tense("Passé", listOf(past)))
 
-    private fun tense(name: String, forms: List<VerbForm>) = VerbTense(name, name, forms)
+    /** The code of each tense name used here; a function, not a map, since the verbs above are built first. */
+    private fun tenseCode(name: String) =
+        when (name) {
+            "Présent" -> VerbTenseCode.PRESENT
+            "Passé" -> VerbTenseCode.PASSE
+            "Imparfait" -> VerbTenseCode.IMPARFAIT
+            "Passé composé" -> VerbTenseCode.PASSE_COMPOSE
+            "Plus-que-parfait" -> VerbTenseCode.PLUS_QUE_PARFAIT
+            "Passé simple" -> VerbTenseCode.PASSE_SIMPLE
+            "Futur simple" -> VerbTenseCode.FUTUR_SIMPLE
+            else -> error("No tense code for '$name' in the preview data")
+        }
+
+    private fun tense(name: String, forms: List<VerbForm>) = VerbTense(tenseCode(name), name, forms)
 
     private fun sixRows(
         name: String,
