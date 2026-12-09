@@ -53,7 +53,7 @@ class BundledVerbDatabaseTest {
         }
 
     @Test
-    fun holdsEveryVerbOfDatasetV3() =
+    fun holdsEveryVerbOfDatasetV5() =
         runTest {
             val database =
                 Room
@@ -63,12 +63,12 @@ class BundledVerbDatabaseTest {
                     .setQueryCoroutineContext(Dispatchers.IO)
                     .build()
             try {
-                assertEquals(7_092, database.verbDao().count())
+                assertEquals(7_091, database.verbDao().count())
                 val metadata = database.metadataDao()
-                assertEquals("2026-10-08T09:26:22Z", metadata.get(MetadataKeys.LAST_UPDATED_AT))
+                assertEquals("2026-12-01T17:06:44Z", metadata.get(MetadataKeys.LAST_UPDATED_AT))
                 assertEquals(VERB_SCHEMA_VERSION.toString(), metadata.get(MetadataKeys.SCHEMA_VERSION))
                 assertEquals(BUNDLE_BUILD.toString(), metadata.get(MetadataKeys.BUNDLE_BUILD))
-                assertEquals("2026-10-08T09:26:22Z", metadata.get(MetadataKeys.CHECKPOINT))
+                assertEquals("2026-12-01T17:06:44Z", metadata.get(MetadataKeys.CHECKPOINT))
             } finally {
                 database.close()
             }
@@ -130,7 +130,7 @@ class BundledVerbDatabaseTest {
     @Test
     fun metadataFileDescribesTheBundle() {
         val metadata = DatasetJson.decodeFromString<BundledMetadata>(File(filesDir, BundledFiles.METADATA).readText())
-        assertEquals("2026-10-08T09:26:22Z", metadata.lastUpdatedAt)
+        assertEquals("2026-12-01T17:06:44Z", metadata.lastUpdatedAt)
         assertEquals(VERB_SCHEMA_VERSION, metadata.schemaVersion)
         assertEquals(BUNDLE_BUILD, metadata.bundleBuild)
         assertTrue(metadata.attribution.isNotBlank())
