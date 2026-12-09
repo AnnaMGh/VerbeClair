@@ -74,7 +74,7 @@ val bundledVerbDatabase by configurations.creating {
 }
 
 dependencies {
-    bundledVerbDatabase(project(path = ":core:database", configuration = "bundledVerbDatabaseElements"))
+    bundledVerbDatabase(project(projects.core.database.path, "bundledVerbDatabaseElements"))
 }
 
 compose.resources {
