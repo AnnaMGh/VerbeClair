@@ -6,10 +6,10 @@
 
 ## 2. Slice 2: ViewModel init, required callbacks, lazy list keys
 
-- [ ] 2.1 `ViewModelInitBlock` rule; covered by `ViewModelInitBlockTest`
-- [ ] 2.2 `RequiredCallbackDefaultsToNoOp` rule (`onAction`, `on…Click`); covered by `RequiredCallbackDefaultsToNoOpTest`
-- [ ] 2.3 `LazyItemsWithoutKey` rule (count-only calls exempt); covered by `LazyItemsWithoutKeyTest`
-- [ ] 2.4 All three registered and active; `./gradlew detekt :androidApp:detektDebug` passes
+- [x] 2.1 `ViewModelInitBlock` rule; covered by `ViewModelInitBlockTest`
+- [x] 2.2 `RequiredCallbackDefaultsToNoOp` rule (`onAction`, `on…Click`); covered by `RequiredCallbackDefaultsToNoOpTest`
+- [x] 2.3 `LazyItemsWithoutKey` rule (count-only calls exempt); covered by `LazyItemsWithoutKeyTest`
+- [x] 2.4 All three registered and active; `./gradlew detekt :androidApp:detektDebug` passes
 
 ## 3. Slice 3: build scripts (R12, type-safe accessors)
 

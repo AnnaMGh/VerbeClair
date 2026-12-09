@@ -390,6 +390,18 @@ verbeclair:
   FlowOfResult:
     active: true
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/iosTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**']
+  # Good practice "no work in init": a ViewModel derives its state from flows or starts it in onStart.
+  ViewModelInitBlock:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/iosTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**']
+  # Good practice "required callbacks": onAction and on…Click never default to {}.
+  RequiredCallbackDefaultsToNoOp:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/iosTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**']
+  # Good practice "stable list keys": items/itemsIndexed pass a key; count-only placeholders are exempt.
+  LazyItemsWithoutKey:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/iosTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**']
 
   # ---------------------------------------------------------------------------
   # PALETTE RULES — group switch PALETTE_RULES_ACTIVE (currently false)

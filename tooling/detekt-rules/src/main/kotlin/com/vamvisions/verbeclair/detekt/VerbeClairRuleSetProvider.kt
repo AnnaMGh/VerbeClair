@@ -95,6 +95,9 @@ class VerbeClairRuleSetProvider : RuleSetProvider {
                 ::ClassBodyMissingLeadingBlankLine,
                 ::PositionalLiteralArgument,
                 ::FlowOfResult,
+                ::ViewModelInitBlock,
+                ::RequiredCallbackDefaultsToNoOp,
+                ::LazyItemsWithoutKey,
             ),
         )
 }

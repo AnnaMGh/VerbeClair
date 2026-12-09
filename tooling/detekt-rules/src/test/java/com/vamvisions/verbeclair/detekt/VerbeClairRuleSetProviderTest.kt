@@ -104,6 +104,9 @@ class VerbeClairRuleSetProviderTest {
             "ClassBodyMissingLeadingBlankLine",
             "PositionalLiteralArgument",
             "FlowOfResult",
+            "ViewModelInitBlock",
+            "RequiredCallbackDefaultsToNoOp",
+            "LazyItemsWithoutKey",
         )
     }
 }
