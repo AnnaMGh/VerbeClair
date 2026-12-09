@@ -194,7 +194,7 @@ class BundledVerbDatabaseInstallerTest {
         runTest {
             val source = ResourceBundledVerbDatabaseSource(testResourceFileOpener())
 
-            assertEquals("2026-10-08T09:26:22Z", source.metadata().lastUpdatedAt)
+            assertEquals("2026-12-01T17:06:44Z", source.metadata().lastUpdatedAt)
             val header =
                 source
                     .openCompressedDatabase()
