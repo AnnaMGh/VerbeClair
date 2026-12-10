@@ -64,8 +64,8 @@ engine's log). Re-check availability on `ON_RESUME`, so a voice installed meanwh
 
 **D8. iOS (slice 3).** `AVSpeechSynthesizer` with `AVSpeechSynthesisVoice(language = "fr-FR")`; no voice →
 `NoFrenchVoice`. The audio session category is `playback` with `duckOthers`, so speech is heard with the silent switch
-on and music is lowered rather than stopped; deactivate it when speech ends. Until slice 3, the iOS port reports
-`Unavailable`.
+on and music is lowered rather than stopped; deactivate it when speech ends. Until slice 3, the iOS port says
+nothing (`SilentFormSpeaker`) and the icons look enabled; the disabled state comes in slice 4.
 
 ## Risks / Trade-offs
 

@@ -20,7 +20,8 @@ to a form), A-8 (pronunciation hints), N-4 (accessible label). The speech needs 
 - No French voice on the device: the icons are disabled (dimmed) and, on Android, a tap shows the snackbar "No French
   voice installed" with an **Install** action that opens the system voice-data install (Figma X-08).
 - The icon has the accessible label "Listen: \<form>", an 18 dp glyph and a 48 dp touch area. New strings in en, fr and ro.
-- Delivered on Android first. Until the iOS slice ships, the iOS speaker reports "unavailable" and shows the disabled icons.
+- Delivered on Android first. Until the iOS slice ships, the iOS app
+  shows the icons enabled and says nothing; the disabled state comes with the "No French voice" slice.
 - Removes the "speaker icons excepted" exception from the *Built from the design system and Figma* requirement.
 
 Not in this change:

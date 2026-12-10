@@ -66,8 +66,7 @@ available, the icons SHALL become enabled without reopening the screen.
 - **THEN** the icons are enabled
 
 ### Requirement: Platforms
-Listening SHALL work on every supported Android version and on iOS 17 or later. Until the iOS slice ships, the iOS app
-SHALL treat the voice as unavailable.
+Listening SHALL work on every supported Android version and on iOS 17 or later.
 
 #### Scenario: Old Android
 - **WHEN** the app runs on the lowest supported Android version with a French voice
