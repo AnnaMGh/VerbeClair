@@ -3,6 +3,7 @@ package com.vamvisions.verbeclair.core.data.di
 import com.vamvisions.verbeclair.core.data.bundle.IosResourceFileOpener
 import com.vamvisions.verbeclair.core.data.bundle.ResourceFileOpener
 import com.vamvisions.verbeclair.core.data.bundle.excludeFromBackup
+import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
 import kotlinx.cinterop.ExperimentalForeignApi
 import okio.FileSystem
 import okio.Path.Companion.toPath
@@ -52,4 +53,5 @@ actual val platformModule: Module =
     module {
         single<PlatformPaths> { IosPlatformPaths() }
         single<ResourceFileOpener> { IosResourceFileOpener() }
+        single<FormSpeaker> { SilentFormSpeaker() }
     }

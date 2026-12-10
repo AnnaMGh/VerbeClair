@@ -1,5 +1,6 @@
 package com.vamvisions.verbeclair.core.designsystem.component
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -14,6 +15,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -24,10 +27,13 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isBetween
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isGreaterThan
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import kotlin.test.Test
 
@@ -74,6 +80,91 @@ class VerbDetailsComponentsTest {
             setContent { VerbeClairTheme { ConjugationRow(parts = regular) } }
             assertTextNodes("je termine")
             onNodeWithText("termin").assertDoesNotExist()
+        }
+
+    @Test
+    fun aRowWithoutAListenActionHasNoButton() =
+        runComposeUiTest {
+            setContent { VerbeClairTheme { ConjugationRow(parts = regular) } }
+
+            onAllNodes(hasClickAction()).assertCountEquals(0)
+        }
+
+    @Test
+    fun theListenButtonIsLabelledWithTheWholeFormAndCallsOncePerTap() =
+        runComposeUiTest {
+            var taps = 0
+            setContent { VerbeClairTheme { ConjugationRow(parts = regular, onListen = { taps++ }) } }
+
+            onNodeWithContentDescription("Listen: je termine")
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .performClick()
+
+            assertThat(taps).isEqualTo(1)
+            assertTextNodes("je termine")
+        }
+
+    /** Figma 7:63: the row stays 28 dp high, while the 18 dp icon takes taps over 48 dp. */
+    @Test
+    fun theListenButtonHasALargeTouchAreaAndDoesNotGrowTheRow() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme {
+                    ConjugationRow(parts = regular, onListen = {}, modifier = Modifier.testTag("row"))
+                }
+            }
+
+            onNodeWithTag("row").assertHeightIsEqualTo(28.dp)
+            onNodeWithContentDescription("Listen: je termine")
+                .assertTouchHeightIsEqualTo(48.dp)
+                .assertTouchWidthIsEqualTo(48.dp)
+        }
+
+    /** The button keeps its own size and overflows the icon's slot, so its state layer is not cut to 18 dp. */
+    @Test
+    fun theListenButtonIsLargerThanItsSlot() =
+        runComposeUiTest {
+            setContent { VerbeClairTheme { ConjugationRow(parts = regular, onListen = {}) } }
+
+            val button = onNodeWithContentDescription("Listen: je termine").getUnclippedBoundsInRoot()
+            assertThat(button.width.value).isGreaterThan(18f)
+        }
+
+    @Test
+    fun aLongFormWrapsAndLeavesTheListenButtonAtTheEndOfTheRow() =
+        runComposeUiTest {
+            val long = listOf(ConjugationPart("qu'il se soit appelé / qu'elle se soit appelée", ConjugationPartKind.Stem))
+            setContent {
+                VerbeClairTheme {
+                    ConjugationRow(parts = long, onListen = {}, modifier = Modifier.width(200.dp).testTag("row"))
+                }
+            }
+
+            val row = onNodeWithTag("row").getUnclippedBoundsInRoot()
+            val button =
+                onNodeWithContentDescription("Listen: ", substring = true).getUnclippedBoundsInRoot()
+            // The centre of the 18 dp slot, 9 dp inside the row's right edge.
+            val centre = (button.left.value + button.right.value) / 2
+            assertThat(centre).isBetween(row.right.value - 10f, row.right.value - 8f)
+        }
+
+    @Test
+    fun aTenseCardReportsTheRowThatWasTapped() =
+        runComposeUiTest {
+            val taps = mutableListOf<Int>()
+            setContent {
+                VerbeClairTheme {
+                    TenseCard(
+                        tense = "Présent",
+                        rows = listOf(regular, listOf(ConjugationPart("tu vas", ConjugationPartKind.Stem))),
+                        onListen = { taps += it },
+                    )
+                }
+            }
+
+            onNodeWithContentDescription("Listen: tu vas").performClick()
+
+            assertThat(taps).containsExactly(1)
         }
 
     @Test

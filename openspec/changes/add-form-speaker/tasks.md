@@ -3,19 +3,20 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
 
 ## 1. Slice 1 — Hear a form (Android)
 
-- [ ] 1.1 Record the R16 library check in design.md D1 (official docs and Kotlin Multiplatform text-to-speech
+- [x] 1.1 Record the R16 library check in design.md D1 (official docs and Kotlin Multiplatform text-to-speech
       libraries: which, why not); verify design.md names the library considered
-- [ ] 1.2 Add `speakableText` (D3) and the `FormSpeaker` port in `:core:domain`; verify unit tests for the first
+- [x] 1.2 Add `speakableText` (D3) and the `FormSpeaker` port in `:core:domain`; verify unit tests for the first
       pronoun, the first spelling, elision, Impératif, and a JVM test over the pinned dataset (no blank, no double space)
-- [ ] 1.3 Add the Android `TextToSpeech` implementation and its Koin wiring in `:core:data` (D2, D7); verify a unit
+- [x] 1.3 Add the Android `TextToSpeech` implementation, its Koin wiring in `:core:data` (D2, D7), a silent iOS
+      speaker until slice 3 and the `<queries>` entry (without it Android 11+ finds no engine); verify a unit
       test with a fake engine for speak, stop, speak-again and a tap before `onInit`
-- [ ] 1.4 Add the listen button to `ConjugationRow` (D5) with previews with the icon, light and dark (Figma 7:63);
+- [x] 1.4 Add the listen button to `ConjugationRow` (D5) with previews with the icon, light and dark (Figma 7:63);
       verify UI tests for one call per tap, the 48 dp area, "Listen: je termine" and one-text reading of the row
-- [ ] 1.5 Add `OnListen`, the Root wiring, the strings in en/fr/ro and the spec delta; verify ViewModel tests with a
+- [x] 1.5 Add `OnListen`, the Root wiring, the strings in en/fr/ro and the spec delta; verify ViewModel tests with a
       fake speaker and Konsist passes
-- [ ] 1.6 Add previews of the screen with icons (D-01 light and dark, PL-02, TP-01, TL-01) and check the paired cards
+- [x] 1.6 Add previews of the screen with icons (D-01 light and dark, PL-02, TP-01, TL-01) and check the paired cards
       (D-05, TL-05); verify a UI test that a one-row card whose icon does not fit goes full width
-- [ ] 1.7 Slice done gate: all tests pass and `./gradlew build` passes for every affected module; device tests on
+- [x] 1.7 Slice done gate: all tests pass and `./gradlew build` passes for every affected module; device tests on
       `emulator-5574`; the Android listening check is in the PR description
 
 ## 2. Slice 2 — Pronunciation hints and one at a time
@@ -38,8 +39,7 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
       availability value and for a voice installed meanwhile
 - [ ] 4.2 Add the disabled icon state in the row and the snackbar action (D5, D6) with previews for X-08 light and dark
       (nodes 62:8078, 62:8250, snackbar 62:8239); verify UI tests for disabled, the action callback and the strings
-- [ ] 4.3 Add `NoFrenchVoice` and `OnInstallVoice`, the Android install intent with its fallback and the `<queries>`
-      entry; verify ViewModel tests and a device test that the intent is sent
+- [ ] 4.3 Add `NoFrenchVoice` and `OnInstallVoice`, the Android install intent with its fallback; verify ViewModel tests and a device test that the intent is sent
 - [ ] 4.4 Confirm the two open questions in the proposal (disabled token, iOS tap) and update the specs if the answer differs
 - [ ] 4.5 Slice done gate: tests, `./gradlew build`, device tests
 

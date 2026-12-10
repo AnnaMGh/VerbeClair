@@ -21,10 +21,11 @@ for why and for the slices.
 
 **D1. Platform speech APIs, no library (rule R16).** Notion D-13 names Android `TextToSpeech` and iOS
 `AVSpeechSynthesizer`. No speech library is in `gradle/libs.versions.toml`, and neither Compose Multiplatform nor AndroidX
-has a speech API. The first task (1.1) re-checks the official docs and the community Kotlin Multiplatform text-to-speech
-libraries and records here which one was looked at and why it was rejected. The expected reason is that a wrapper hides the
-two things this change needs: availability of a French voice, and the install intent. Default if nothing better turns up:
-call the platform APIs directly.
+has a speech API. Checked on 2026-12-10 (web search of the official docs and Kotlin Multiplatform libraries):
+[TextToSpeechKt](https://github.com/Marc-JB/TextToSpeechKt) 2.5.0 is stable for Android and browser only, with iOS in
+alpha builds; [CopiloTTS](https://klibs.io/project/sigmadeltasoftware/CopiloTTS) needs a Swift bridge for iOS and adds
+queuing and model support this change has no use for. Neither documents the Android voice-data install that slice 4
+needs. Decision: call the platform APIs directly.
 
 **D2. Port in `:core:domain`, implementations in `:core:data` platform source sets.**
 `FormSpeaker` has `speak(text)`, `stop()` and `availability: StateFlow<SpeechAvailability>` (`Available`,
@@ -45,9 +46,9 @@ open the voice installation (an event, because opening a screen is a one-shot ef
 tap: the port's `speak` stops what is playing first, which gives "another icon stops the current one" and "same icon
 restarts" with one rule and no "playing" state.
 
-**D5. Row API.** `ConjugationRow(parts, onListen: (() -> Unit)? = null, listenEnabled = true, listenLabel)`. With no
+**D5. Row API.** `ConjugationRow(parts, onListen: (() -> Unit)? = null, listenEnabled = true)`. With no
 `onListen` the row is unchanged (so existing previews and callers keep working). The icon is an `IconButton`-style 48 dp
-target around the 18 dp `Volume` glyph, `Role.Button`, content description from a string resource with the form. The row
+target around the 18 dp `Volume` glyph, `Role.Button`, content description from a design-system string resource filled with the row's own text (as the app bar owns "Back"). The row
 text stays one text, so TalkBack still reads "je termine" whole. The disabled look uses a theme token; no hard-coded alpha
 (proposal open question).
 
@@ -57,7 +58,9 @@ Material 3 `SnackbarHost` already supports `actionLabel`; the design-system snac
 **D7. Android.** `TextToSpeech` created lazily and kept for the process; language `Locale.FRANCE`. Availability comes
 from `isLanguageAvailable`; a missing voice maps to `NoFrenchVoice`. Install opens `TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA`
 and falls back to the system TTS settings if no activity handles it. Android 11+ needs a `<queries>` entry for the TTS
-service in the app manifest. Re-check availability on `ON_RESUME`, so a voice installed meanwhile enables the icons.
+service in the app manifest. Google's default `fr-FR` voice is synthesized on its server while online, so every request carries the
+(deprecated) embedded-synthesis flags: the default voice stays and nothing goes to the network (D-13; checked in the
+engine's log). Re-check availability on `ON_RESUME`, so a voice installed meanwhile enables the icons.
 
 **D8. iOS (slice 3).** `AVSpeechSynthesizer` with `AVSpeechSynthesisVoice(language = "fr-FR")`; no voice →
 `NoFrenchVoice`. The audio session category is `playback` with `duckOthers`, so speech is heard with the silent switch

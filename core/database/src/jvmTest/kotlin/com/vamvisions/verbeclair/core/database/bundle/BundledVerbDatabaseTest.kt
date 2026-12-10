@@ -20,7 +20,10 @@ import com.vamvisions.verbeclair.core.database.verb.entity.MetadataKeys
 import com.vamvisions.verbeclair.core.database.verb.toDetails
 import com.vamvisions.verbeclair.core.database.verb.toEntities
 import com.vamvisions.verbeclair.core.database.verb.toRecord
+import com.vamvisions.verbeclair.core.domain.verb.VerbForm
+import com.vamvisions.verbeclair.core.domain.verb.VerbMood
 import com.vamvisions.verbeclair.core.domain.verb.formText
+import com.vamvisions.verbeclair.core.domain.verb.speakableText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -81,10 +84,23 @@ class BundledVerbDatabaseTest {
             val slugs = bundledStrings("SELECT slug FROM verbs")
             val storedForms = bundledStrings("SELECT COUNT(*) FROM forms").single().toInt()
 
-            val written = writeEveryForm(slugs)
+            val written = writeEveryForm(slugs) { form, mood -> formText(form, mood).text }
 
             assertThat(written.filterNot { (_, text) -> text.isClean() }.take(BAD_ROWS_SHOWN)).isEmpty()
             assertThat(written.size).isEqualTo(storedForms)
+        }
+
+    /** Every form the voice can be asked to say (D-13). */
+    @Test
+    fun everyFormOfTheDatasetCanBeSpoken() =
+        runTest(timeout = 5.minutes) {
+            val slugs = bundledStrings("SELECT slug FROM verbs")
+            val storedForms = bundledStrings("SELECT COUNT(*) FROM forms").single().toInt()
+
+            val spoken = writeEveryForm(slugs, ::speakableText)
+
+            assertThat(spoken.filterNot { (_, text) -> text.isClean() }.take(BAD_ROWS_SHOWN)).isEmpty()
+            assertThat(spoken.size).isEqualTo(storedForms)
         }
 
     @Test
@@ -147,7 +163,10 @@ class BundledVerbDatabaseTest {
     }
 
     /** Each form of [slugs] as "slug mood" to its written text. */
-    private suspend fun writeEveryForm(slugs: List<String>): List<Pair<String, String>> {
+    private suspend fun writeEveryForm(
+        slugs: List<String>,
+        write: (VerbForm, VerbMood) -> String,
+    ): List<Pair<String, String>> {
         val database =
             Room
                 .databaseBuilder<VerbDatabase>(name = databaseFile.absolutePath)
@@ -157,17 +176,20 @@ class BundledVerbDatabaseTest {
                 .build()
 
         return try {
-            slugs.flatMap { database.writtenForms(it) }
+            slugs.flatMap { database.writtenForms(it, write) }
         } finally {
             database.close()
         }
     }
 
-    private suspend fun VerbDatabase.writtenForms(slug: String): List<Pair<String, String>> {
+    private suspend fun VerbDatabase.writtenForms(
+        slug: String,
+        write: (VerbForm, VerbMood) -> String,
+    ): List<Pair<String, String>> {
         val rows = requireNotNull(verbDao().observeVerbWithRows(slug).first()) { "$slug is not stored" }
 
         return rows.toEntities().toRecord().toDetails().moods.flatMap { mood ->
-            mood.tenses.flatMap { it.forms }.map { "$slug ${mood.code}" to formText(it, mood).text }
+            mood.tenses.flatMap { it.forms }.map { "$slug ${mood.code}" to write(it, mood) }
         }
     }
 

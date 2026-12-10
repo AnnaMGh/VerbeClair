@@ -9,6 +9,7 @@ import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
 import com.vamvisions.verbeclair.core.domain.verb.VerbSynonym
 import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode
 import com.vamvisions.verbeclair.core.domain.verb.formText
+import com.vamvisions.verbeclair.core.domain.verb.speakableText
 import com.vamvisions.verbeclair.core.presentation.verb.verbMetaLabels
 import org.jetbrains.compose.resources.StringResource
 
@@ -37,6 +38,8 @@ data class TenseUi(
     val code: VerbTenseCode,
     val name: String,
     val rows: List<List<ConjugationPart>>,
+    /** What the voice says for each of [rows], in the same order (D-13). */
+    val spokenTexts: List<String>,
 )
 
 fun VerbDetails.toUi(): VerbDetailsUi =
@@ -59,6 +62,7 @@ fun VerbDetails.toUi(): VerbDetailsUi =
                                 code = tense.code,
                                 name = tense.name,
                                 rows = tense.forms.map { formText(it, mood).toParts() },
+                                spokenTexts = tense.forms.map { speakableText(it, mood) },
                             )
                         },
                 )

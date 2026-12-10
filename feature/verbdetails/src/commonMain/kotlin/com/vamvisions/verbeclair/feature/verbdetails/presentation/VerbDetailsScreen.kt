@@ -182,15 +182,26 @@ fun VerbDetailsScreen(
                 onTitleRowHeightChange = onTitleRowHeightChange,
             )
         }
+    val onListen = { spokenText: String -> onAction(VerbDetailsAction.OnListen(spokenText)) }
     when (layout) {
         WindowLayout.Compact -> {
-            PortraitDetails(state.content, header, onBackClick, onBackToListClick, listState, scrollAnchor, modifier)
+            PortraitDetails(
+                state.content,
+                header,
+                onListen,
+                onBackClick,
+                onBackToListClick,
+                listState,
+                scrollAnchor,
+                modifier,
+            )
         }
 
         WindowLayout.PhoneLandscape -> {
             LandscapeDetails(
                 state.content,
                 header,
+                onListen,
                 onBackClick,
                 onBackToListClick,
                 listState,
@@ -201,7 +212,7 @@ fun VerbDetailsScreen(
         }
 
         WindowLayout.ListDetail -> {
-            PaneDetails(state.content, header, onBackToListClick, listState, scrollAnchor, modifier)
+            PaneDetails(state.content, header, onListen, onBackToListClick, listState, scrollAnchor, modifier)
         }
     }
 }
@@ -212,6 +223,7 @@ private typealias Header = @Composable (Modifier, VerbDetailsUi, (Int) -> Unit) 
 private fun PortraitDetails(
     content: VerbDetailsContent,
     header: Header,
+    onListen: (String) -> Unit,
     onBackClick: () -> Unit,
     onBackToListClick: () -> Unit,
     listState: LazyListState,
@@ -249,6 +261,7 @@ private fun PortraitDetails(
                     moods = content.verb.moods,
                     listState = listState,
                     scrollAnchor = scrollAnchor,
+                    onListen = onListen,
                     contentPadding = PaddingValues(),
                     header = { header(Modifier, content.verb) { titleRowHeight = it } },
                 )
@@ -261,6 +274,7 @@ private fun PortraitDetails(
 private fun LandscapeDetails(
     content: VerbDetailsContent,
     header: Header,
+    onListen: (String) -> Unit,
     onBackClick: () -> Unit,
     onBackToListClick: () -> Unit,
     listState: LazyListState,
@@ -294,6 +308,7 @@ private fun LandscapeDetails(
             moods = content.verb.moods,
             listState = listState,
             scrollAnchor = scrollAnchor,
+            onListen = onListen,
             // Figma PL-02 (87:9867): the first mood header sits 4 dp below the top of the conjugation.
             contentPadding = PaddingValues(top = VerbeClairTheme.spacing.space4, bottom = bottomInset),
             modifier = Modifier.weight(1f),
@@ -305,6 +320,7 @@ private fun LandscapeDetails(
 private fun PaneDetails(
     content: VerbDetailsContent,
     header: Header,
+    onListen: (String) -> Unit,
     onBackToListClick: () -> Unit,
     listState: LazyListState,
     scrollAnchor: ScrollAnchorHolder,
@@ -325,6 +341,7 @@ private fun PaneDetails(
                     moods = content.verb.moods,
                     listState = listState,
                     scrollAnchor = scrollAnchor,
+                    onListen = onListen,
                     contentPadding =
                         PaddingValues(top = VerbeClairTheme.spacing.space16, bottom = navigationBarHeight()),
                     header = { header(Modifier, content.verb) {} },

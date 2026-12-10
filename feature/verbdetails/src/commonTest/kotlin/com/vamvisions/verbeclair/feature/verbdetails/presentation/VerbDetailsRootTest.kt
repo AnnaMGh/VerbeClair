@@ -29,6 +29,7 @@ import com.vamvisions.verbeclair.core.designsystem.generated.resources.test_star
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.domain.favourite.FavouritesRepository
 import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
+import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
 import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
 import com.vamvisions.verbeclair.core.presentation.generated.resources.score_percent
@@ -61,6 +62,7 @@ class VerbDetailsRootTest {
     private val catalog = RoomVerbCatalog(database)
     private val favourites = FakeFavouritesRepository()
     private val scores = FakeTestScoreRepository(mapOf("terminer" to 80))
+    private val speaker = FakeFormSpeaker()
     private val events = mutableListOf<String>()
 
     /** Runs [body] on a screen over the seeded database, and closes the database afterwards. */
@@ -80,9 +82,9 @@ class VerbDetailsRootTest {
         }
     }
 
-    private fun viewModel() = VerbDetailsViewModel(catalog, favourites, scores)
+    private fun viewModel() = VerbDetailsViewModel(catalog, favourites, scores, speaker)
 
-    private fun ComposeUiTest.show(viewModel: VerbDetailsViewModel) {
+    private fun ComposeUiTest.show(viewModel: VerbDetailsViewModel, layout: WindowLayout = WindowLayout.Compact) {
         setContent {
             VerbeClairTheme {
                 VerbDetailsRoot(
@@ -91,7 +93,7 @@ class VerbDetailsRootTest {
                     onSynonymClick = { events += "synonym $it" },
                     onBackToListClick = { events += "list" },
                     onTestClick = { events += "test $it" },
-                    layout = WindowLayout.Compact,
+                    layout = layout,
                     viewModel = viewModel,
                     appLanguage = "en",
                 )
@@ -110,6 +112,35 @@ class VerbDetailsRootTest {
 
             onNodeWithText("je termine").assertExists()
             onNodeWithText(string(CpRes.string.score_percent, 80)).assertExists()
+        }
+
+    @Test
+    fun theListenButtonOfAFormSpeaksIt() =
+        runRootTest {
+            show(viewModel())
+            waitForText("to end")
+
+            onNodeWithContentDescription("Listen: je termine").performClick()
+            waitForIdle()
+
+            assertThat(speaker.spoken).containsExactly("je termine")
+        }
+
+    @Test
+    fun theListenButtonSpeaksInPhoneLandscape() = assertListenSpeaksIn(WindowLayout.PhoneLandscape)
+
+    @Test
+    fun theListenButtonSpeaksInTheTabletPane() = assertListenSpeaksIn(WindowLayout.ListDetail)
+
+    private fun assertListenSpeaksIn(layout: WindowLayout) =
+        runRootTest {
+            show(viewModel(), layout)
+            waitForText("to end")
+
+            onNodeWithContentDescription("Listen: je termine").performClick()
+            waitForIdle()
+
+            assertThat(speaker.spoken).containsExactly("je termine")
         }
 
     @Test
@@ -184,6 +215,7 @@ class VerbDetailsRootTest {
                     single<VerbCatalog> { catalog }
                     single<FavouritesRepository> { favourites }
                     single<TestScoreRepository> { scores }
+                    single<FormSpeaker> { speaker }
                 }
             setContent {
                 KoinApplication(configuration = koinConfiguration { modules(data, verbDetailsPresentationModule) }) {
@@ -217,7 +249,7 @@ class VerbDetailsRootTest {
                     override fun observeVerb(slug: String): Flow<VerbDetails?> =
                         if (slug == "finir") flow { awaitCancellation() } else catalog.observeVerb(slug)
                 }
-            val viewModel = VerbDetailsViewModel(stalled, favourites, scores)
+            val viewModel = VerbDetailsViewModel(stalled, favourites, scores, speaker)
             var slug by mutableStateOf("terminer")
             setContent {
                 VerbeClairTheme {

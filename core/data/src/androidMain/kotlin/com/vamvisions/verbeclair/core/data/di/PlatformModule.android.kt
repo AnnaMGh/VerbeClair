@@ -3,6 +3,9 @@ package com.vamvisions.verbeclair.core.data.di
 import android.content.Context
 import com.vamvisions.verbeclair.core.data.bundle.AndroidResourceFileOpener
 import com.vamvisions.verbeclair.core.data.bundle.ResourceFileOpener
+import com.vamvisions.verbeclair.core.data.speech.AndroidSpeechEngine
+import com.vamvisions.verbeclair.core.data.speech.QueuedFormSpeaker
+import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -23,4 +26,8 @@ actual val platformModule: Module =
     module {
         single<PlatformPaths> { AndroidPlatformPaths(androidContext()) }
         single<ResourceFileOpener> { AndroidResourceFileOpener(androidContext()) }
+        single<FormSpeaker> {
+            val context = androidContext()
+            QueuedFormSpeaker { onInit -> AndroidSpeechEngine(context, onInit) }
+        }
     }
