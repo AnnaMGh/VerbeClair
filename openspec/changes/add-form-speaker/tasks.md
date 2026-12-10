@@ -43,9 +43,17 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
 - [ ] 4.4 Confirm the two open questions in the proposal (disabled token, iOS tap) and update the specs if the answer differs
 - [ ] 4.5 Slice done gate: tests, `./gradlew build`, device tests
 
-## 5. Slice 5 — Docs
+## 5. Slice 5 — Smooth scrolling in Verb details
 
-- [ ] 5.1 Compare every changed screen with its Figma frame (phone portrait, landscape, tablet, light and dark) and put
+- [ ] 5.1 Reproduce the scroll delay on a non-debuggable build (Galaxy Note 20 Ultra 5G, Android 13), with and without
+      the listen buttons (`dev`); record frame timings and the cause
+- [ ] 5.2 Fix the cause, keeping the Figma layout; verify the existing UI tests pass and a test covers the fix where
+      the cause can be tested
+- [ ] 5.3 Slice done gate: tests, `./gradlew build`, device tests; before and after timings in the PR description
+
+## 6. Slice 6 — Docs
+
+- [ ] 6.1 Compare every changed screen with its Figma frame (phone portrait, landscape, tablet, light and dark) and put
       the result in the PR description
-- [ ] 5.2 Done gate: all tests pass and `./gradlew build` passes for every affected module (or the whole project from
+- [ ] 6.2 Done gate: all tests pass and `./gradlew build` passes for every affected module (or the whole project from
       the root); then sync the specs and archive (before `/finalize`)

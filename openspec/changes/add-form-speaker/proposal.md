@@ -56,6 +56,9 @@ Not in this change:
 - **Tapping the playing icon.** Notion is silent. Decided with the developer: it starts that form again (no "playing"
   state and no toggle).
 
+- **Scrolling target.** Notion N-2 sets how fast Verb details opens, not how it scrolls. Which frame-timing target
+  should slice 5 meet?
+
 ## Figma
 
 Preview comments use these URLs. Frame ids are in file `1TyF6efL7m5d6DSTktnnLy`; each URL is
@@ -80,4 +83,6 @@ with its Listen instance 52:283 (18×18), Snackbar [7-144](https://www.figma.com
    background stops the current form; tapping the playing icon restarts it.
 3. **Hear a form (iOS).** `AVSpeechSynthesizer`, audio session and silent-switch behaviour, tests.
 4. **No French voice.** Availability in the port, disabled icons, Android Install snackbar, previews for X-08.
-5. **Docs.** Sync the specs and archive (before `/finalize`, per AGENTS.md item 9).
+5. **Smooth scrolling.** Scrolling Verb details lags on a Galaxy Note 20 Ultra 5G (Android 13): measure, find the
+   cause and fix it. The cause is not known yet, so the layers it touches are not either.
+6. **Docs.** Sync the specs and archive (before `/finalize`, per AGENTS.md item 9).
