@@ -1,7 +1,10 @@
 package com.vamvisions.verbeclair.feature.verbdetails.presentation
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -12,9 +15,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEqualTo
 import com.vamvisions.verbeclair.core.data.verb.RoomVerbCatalog
 import com.vamvisions.verbeclair.core.database.dataset.FormRecord
 import com.vamvisions.verbeclair.core.database.dataset.MoodRecord
@@ -84,19 +92,26 @@ class VerbDetailsRootTest {
 
     private fun viewModel() = VerbDetailsViewModel(catalog, favourites, scores, speaker)
 
-    private fun ComposeUiTest.show(viewModel: VerbDetailsViewModel, layout: WindowLayout = WindowLayout.Compact) {
+    /** [host] stands for what holds the screen: it can leave it out or give it another lifecycle. */
+    private fun ComposeUiTest.show(
+        viewModel: VerbDetailsViewModel,
+        layout: WindowLayout = WindowLayout.Compact,
+        host: @Composable (@Composable () -> Unit) -> Unit = { it() },
+    ) {
         setContent {
-            VerbeClairTheme {
-                VerbDetailsRoot(
-                    slug = "terminer",
-                    onBackClick = { events += "back" },
-                    onSynonymClick = { events += "synonym $it" },
-                    onBackToListClick = { events += "list" },
-                    onTestClick = { events += "test $it" },
-                    layout = layout,
-                    viewModel = viewModel,
-                    appLanguage = "en",
-                )
+            host {
+                VerbeClairTheme {
+                    VerbDetailsRoot(
+                        slug = "terminer",
+                        onBackClick = { events += "back" },
+                        onSynonymClick = { events += "synonym $it" },
+                        onBackToListClick = { events += "list" },
+                        onTestClick = { events += "test $it" },
+                        layout = layout,
+                        viewModel = viewModel,
+                        appLanguage = "en",
+                    )
+                }
             }
         }
     }
@@ -125,6 +140,74 @@ class VerbDetailsRootTest {
 
             assertThat(speaker.spoken).containsExactly("je termine")
         }
+
+    @Test
+    fun theListenButtonSaysThePronunciationHint() =
+        runRootTest {
+            runBlocking {
+                database.verbDao().replace(
+                    listOf(record("terminer", "to end", "termine", synonym = null, hint = "je termin").toEntities()),
+                )
+            }
+            show(viewModel())
+            waitForText("to end")
+
+            onNodeWithContentDescription("Listen: je termine").performClick()
+            waitForIdle()
+
+            assertThat(speaker.spoken).containsExactly("je termin")
+        }
+
+    @Test
+    fun leavingTheScreenStopsTheVoice() =
+        runRootTest {
+            var shown by mutableStateOf(true)
+            show(viewModel()) { screen -> if (shown) screen() }
+            waitForText("to end")
+            assertThat(speaker.stops).isEqualTo(0)
+
+            shown = false
+            waitForIdle()
+
+            assertThat(speaker.stops).isEqualTo(1)
+        }
+
+    @Test
+    fun theAppGoingToTheBackgroundStopsTheVoice() =
+        runRootTest {
+            lateinit var owner: TestLifecycleOwner
+            show(viewModel()) { screen ->
+                owner = remember { TestLifecycleOwner() }
+                CompositionLocalProvider(LocalLifecycleOwner provides owner, content = screen)
+            }
+            waitForText("to end")
+            assertThat(speaker.stops).isEqualTo(0)
+
+            runOnIdle { owner.lifecycle.currentState = Lifecycle.State.CREATED }
+            waitForIdle()
+
+            assertThat(speaker.stops).isEqualTo(1)
+        }
+
+    @Test
+    fun aPauseAloneDoesNotStopTheVoice() =
+        runRootTest {
+            lateinit var owner: TestLifecycleOwner
+            show(viewModel()) { screen ->
+                owner = remember { TestLifecycleOwner() }
+                CompositionLocalProvider(LocalLifecycleOwner provides owner, content = screen)
+            }
+            waitForText("to end")
+
+            runOnIdle { owner.lifecycle.currentState = Lifecycle.State.STARTED }
+            waitForIdle()
+
+            assertThat(speaker.stops).isEqualTo(0)
+        }
+
+    private class TestLifecycleOwner : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+    }
 
     @Test
     fun theListenButtonSpeaksInPhoneLandscape() = assertListenSpeaksIn(WindowLayout.PhoneLandscape)
@@ -279,6 +362,7 @@ class VerbDetailsRootTest {
         translation: String,
         spelling: String,
         synonym: String?,
+        hint: String? = null,
     ) = VerbDetailsRecord(
         slug = slug,
         name = slug,
@@ -313,7 +397,7 @@ class VerbDetailsRootTest {
                                     conjunction = null,
                                     preposition = null,
                                     pronoun = listOf("je"),
-                                    spokenText = null,
+                                    spokenText = hint,
                                 ),
                             ),
                         ),

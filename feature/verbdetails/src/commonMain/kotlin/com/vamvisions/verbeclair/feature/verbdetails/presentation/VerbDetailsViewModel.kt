@@ -63,10 +63,22 @@ class VerbDetailsViewModel(
 
     fun onAction(action: VerbDetailsAction) {
         when (action) {
-            is VerbDetailsAction.OnOpenVerb -> openSlug.value = action.slug
+            is VerbDetailsAction.OnOpenVerb -> openVerb(action.slug)
             VerbDetailsAction.OnToggleFavourite -> toggleFavourite()
             is VerbDetailsAction.OnListen -> speaker.speak(action.spokenText)
+            VerbDetailsAction.OnStop -> speaker.stop()
         }
+    }
+
+    override fun onCleared() {
+        speaker.stop()
+    }
+
+    /** Opening another verb silences the previous one's form (D-13). */
+    private fun openVerb(slug: String) {
+        val previous = openSlug.value
+        if (previous != null && previous != slug) speaker.stop()
+        openSlug.value = slug
     }
 
     private fun toggleFavourite() {
