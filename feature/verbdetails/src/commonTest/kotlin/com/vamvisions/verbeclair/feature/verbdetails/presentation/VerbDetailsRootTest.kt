@@ -189,6 +189,22 @@ class VerbDetailsRootTest {
             assertThat(speaker.stops).isEqualTo(1)
         }
 
+    @Test
+    fun aPauseAloneDoesNotStopTheVoice() =
+        runRootTest {
+            lateinit var owner: TestLifecycleOwner
+            show(viewModel()) { screen ->
+                owner = remember { TestLifecycleOwner() }
+                CompositionLocalProvider(LocalLifecycleOwner provides owner, content = screen)
+            }
+            waitForText("to end")
+
+            runOnIdle { owner.lifecycle.currentState = Lifecycle.State.STARTED }
+            waitForIdle()
+
+            assertThat(speaker.stops).isEqualTo(0)
+        }
+
     private class TestLifecycleOwner : LifecycleOwner {
         override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
     }
