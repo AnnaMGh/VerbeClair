@@ -5,6 +5,8 @@ import com.vamvisions.verbeclair.core.designsystem.component.ConjugationPartKind
 import com.vamvisions.verbeclair.core.domain.verb.FormText
 import com.vamvisions.verbeclair.core.domain.verb.FormTextRole
 import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
+import com.vamvisions.verbeclair.core.domain.verb.VerbForm
+import com.vamvisions.verbeclair.core.domain.verb.VerbMood
 import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
 import com.vamvisions.verbeclair.core.domain.verb.VerbSynonym
 import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode
@@ -37,10 +39,11 @@ data class MoodUi(
 data class TenseUi(
     val code: VerbTenseCode,
     val name: String,
-    val rows: List<List<ConjugationPart>>,
-    /** What the voice says for each of [rows], in the same order (D-13). */
-    val spokenTexts: List<String>,
+    val rows: List<FormRowUi>,
 )
+
+/** One form: what the row shows and what the voice says for it (D-13). */
+data class FormRowUi(val parts: List<ConjugationPart>, val spokenText: String)
 
 fun VerbDetails.toUi(): VerbDetailsUi =
     VerbDetailsUi(
@@ -61,13 +64,15 @@ fun VerbDetails.toUi(): VerbDetailsUi =
                             TenseUi(
                                 code = tense.code,
                                 name = tense.name,
-                                rows = tense.forms.map { formText(it, mood).toParts() },
-                                spokenTexts = tense.forms.map { speakableText(it, mood) },
+                                rows = tense.forms.map { it.toRow(mood) },
                             )
                         },
                 )
             },
     )
+
+private fun VerbForm.toRow(mood: VerbMood): FormRowUi =
+    FormRowUi(parts = formText(this, mood).toParts(), spokenText = speakableText(this, mood))
 
 private fun FormText.toParts(): List<ConjugationPart> =
     parts.map { part ->

@@ -81,6 +81,7 @@ class VerbDetailsViewModelTest {
                     .first()
                     .rows
                     .first()
+                    .parts
             assertThat(je).containsExactly(
                 ConjugationPart("je ", ConjugationPartKind.Context),
                 ConjugationPart("termin", ConjugationPartKind.Stem),
@@ -266,8 +267,7 @@ class VerbDetailsViewModelTest {
                     .tenses
                     .first()
 
-            assertThat(present.spokenTexts).hasSize(present.rows.size)
-            assertThat(present.spokenTexts[2]).isEqualTo("il termine")
+            assertThat(present.rows[2].spokenText).isEqualTo("il termine")
         }
 
     @Test

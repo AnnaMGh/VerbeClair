@@ -163,7 +163,7 @@ class ConjugationListTest {
                         if (width == null) {
                             Column(Modifier.width(IntrinsicSize.Max)) {
                                 infinitive.tenses.forEach {
-                                    TenseCard(it.name, it.rows, Modifier.testTag("plain"))
+                                    TenseCard(it.name, it.rows.map { row -> row.parts }, Modifier.testTag("plain"))
                                 }
                             }
                         } else {
