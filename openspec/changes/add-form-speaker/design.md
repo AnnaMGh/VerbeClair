@@ -42,7 +42,9 @@ a double space.
 **D4. State and actions.** `VerbDetailsAction.OnListen(form)` calls `speak`. The state holds `speechAvailable`
 (collected from the port). `VerbDetailsEvent.NoFrenchVoice` shows the snackbar and `OnInstallVoice` asks the platform to
 open the voice installation (an event, because opening a screen is a one-shot effect, rule R3). The ViewModel calls `stop()` in
-`onCleared`, when a different verb is opened, and on `OnStop` from the Root (app to background). One `speak` call per
+`onCleared`, when a different verb is opened, and on `OnStop`. The Root sends `OnStop` when it stops or leaves the
+composition (`LifecycleStartEffect`): the app goes to the background, or the user leaves the screen, which does not
+clear the ViewModel. A rotation stops speech too. One `speak` call per
 tap: the port's `speak` stops what is playing first, which gives "another icon stops the current one" and "same icon
 restarts" with one rule and no "playing" state.
 

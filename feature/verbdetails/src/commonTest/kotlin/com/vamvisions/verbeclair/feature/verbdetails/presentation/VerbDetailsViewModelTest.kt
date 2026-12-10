@@ -1,5 +1,9 @@
 package com.vamvisions.verbeclair.feature.verbdetails.presentation
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -278,5 +282,69 @@ class VerbDetailsViewModelTest {
             viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
 
             assertThat(speaker.spoken).containsExactly("je termine")
+        }
+
+    @Test
+    fun anotherFormIsSpokenAfterTheFirst() =
+        runViewModelTest {
+            val viewModel = viewModel()
+
+            viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+            viewModel.onAction(VerbDetailsAction.OnListen("tu termines"))
+
+            assertThat(speaker.spoken).containsExactly("je termine", "tu termines")
+        }
+
+    @Test
+    fun tappingTheSameFormAgainSpeaksItAgain() =
+        runViewModelTest {
+            val viewModel = viewModel()
+
+            viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+            viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+
+            assertThat(speaker.spoken).containsExactly("je termine", "je termine")
+        }
+
+    @Test
+    fun openingAnotherVerbStopsTheVoice() =
+        runViewModelTest {
+            val viewModel = viewModel()
+
+            viewModel.onAction(VerbDetailsAction.OnOpenVerb("finir"))
+
+            assertThat(speaker.stops).isEqualTo(1)
+        }
+
+    @Test
+    fun openingTheSameVerbAgainDoesNotStopTheVoice() =
+        runViewModelTest {
+            val viewModel = viewModel()
+
+            viewModel.onAction(VerbDetailsAction.OnOpenVerb("terminer"))
+
+            assertThat(speaker.stops).isEqualTo(0)
+        }
+
+    @Test
+    fun leavingTheScreenStopsTheVoice() =
+        runViewModelTest {
+            val viewModel = viewModel()
+
+            viewModel.onAction(VerbDetailsAction.OnStop)
+
+            assertThat(speaker.stops).isEqualTo(1)
+        }
+
+    @Test
+    fun clearingTheViewModelStopsTheVoice() =
+        runViewModelTest {
+            val store = ViewModelStore()
+            ViewModelProvider
+                .create(store, viewModelFactory { initializer { viewModel() } })[VerbDetailsViewModel::class]
+
+            store.clear()
+
+            assertThat(speaker.stops).isEqualTo(1)
         }
 }
