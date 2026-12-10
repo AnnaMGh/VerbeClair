@@ -2,117 +2,138 @@ package com.vamvisions.verbeclair.core.data.speech
 
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
-import assertk.assertions.isEqualTo
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class QueuedFormSpeakerTest {
-    private val engines = mutableListOf<FakeSpeechEngine>()
-    private val speaker =
-        QueuedFormSpeaker { onInit -> FakeSpeechEngine(onInit).also { engines += it } }
+    private val engine = FakeSpeechEngine()
 
-    private class FakeSpeechEngine(val onInit: (Boolean) -> Unit) : SpeechEngine {
-        val calls = mutableListOf<String>()
+    /** One entry for each start of the engine; completing it ends that start. */
+    private val starts = mutableListOf<CompletableDeferred<SpeechEngine?>>()
 
-        override fun speak(text: String) {
-            calls += "speak $text"
+    private fun TestScope.speaker() =
+        QueuedFormSpeaker(
+            startEngine = { CompletableDeferred<SpeechEngine?>().also { starts += it }.await() },
+            scope = backgroundScope,
+        )
+
+    private fun runSpeakerTest(block: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher(), testBody = block)
+
+    @Test
+    fun noEngineIsStartedBeforeTheFirstTap() =
+        runSpeakerTest {
+            speaker().stop()
+
+            assertThat(starts).isEmpty()
         }
 
-        override fun stop() {
-            calls += "stop"
+    @Test
+    fun aTapBeforeTheEngineIsReadyIsSpokenOnceItIs() =
+        runSpeakerTest {
+            speaker().speak("je termine")
+            assertThat(engine.calls).isEmpty()
+
+            starts.single().complete(engine)
+
+            assertThat(engine.calls).containsExactly("speak je termine")
         }
 
-        override fun shutdown() {
-            calls += "shutdown"
+    @Test
+    fun onlyTheLastTapBeforeTheEngineIsReadyIsSpoken() =
+        runSpeakerTest {
+            val speaker = speaker()
+            speaker.speak("je termine")
+            speaker.speak("tu termines")
+            speaker.speak("il termine")
+
+            starts.single().complete(engine)
+
+            assertThat(engine.calls).containsExactly("speak il termine")
         }
-    }
 
     @Test
-    fun noEngineIsCreatedBeforeTheFirstTap() {
-        speaker.stop()
+    fun aReadyEngineSpeaksAtOnceAndIsReused() =
+        runSpeakerTest {
+            val speaker = speaker()
+            speaker.speak("je termine")
+            starts.single().complete(engine)
 
-        assertThat(engines).isEmpty()
-    }
+            speaker.speak("je termine")
 
-    @Test
-    fun aTapBeforeTheEngineIsReadyIsSpokenOnceItIs() {
-        speaker.speak("je termine")
-        assertThat(engines.single().calls).isEmpty()
-
-        engines.single().onInit(true)
-
-        assertThat(engines.single().calls).containsExactly("speak je termine")
-    }
+            assertThat(starts).hasSize(1)
+            assertThat(engine.calls).containsExactly("speak je termine", "speak je termine")
+        }
 
     @Test
-    fun onlyTheLastTapBeforeTheEngineIsReadyIsSpoken() {
-        speaker.speak("je termine")
-        speaker.speak("tu termines")
+    fun stopStopsTheEngine() =
+        runSpeakerTest {
+            val speaker = speaker()
+            speaker.speak("je termine")
+            starts.single().complete(engine)
 
-        engines.single().onInit(true)
+            speaker.stop()
 
-        assertThat(engines.single().calls).containsExactly("speak tu termines")
-    }
-
-    @Test
-    fun aReadyEngineSpeaksAtOnceAndIsReused() {
-        speaker.speak("je termine")
-        engines.single().onInit(true)
-
-        speaker.speak("je termine")
-
-        assertThat(engines.single().calls).containsExactly("speak je termine", "speak je termine")
-    }
+            assertThat(engine.calls).containsExactly("speak je termine", "stop")
+        }
 
     @Test
-    fun stopStopsTheEngine() {
-        speaker.speak("je termine")
-        engines.single().onInit(true)
+    fun stopForgetsATapThatIsStillWaiting() =
+        runSpeakerTest {
+            val speaker = speaker()
+            speaker.speak("je termine")
+            speaker.stop()
 
-        speaker.stop()
+            starts.single().complete(engine)
 
-        assertThat(engines.single().calls).containsExactly("speak je termine", "stop")
-    }
-
-    @Test
-    fun stopForgetsATapThatIsStillWaiting() {
-        speaker.speak("je termine")
-        speaker.stop()
-
-        engines.single().onInit(true)
-
-        assertThat(engines.single().calls).containsExactly("stop")
-    }
+            assertThat(engine.calls).containsExactly("stop")
+        }
 
     @Test
-    fun aFailedStartIsRetriedOnTheNextTap() {
-        speaker.speak("je termine")
-        engines.single().onInit(false)
+    fun aFailedStartIsRetriedOnTheNextTap() =
+        runSpeakerTest {
+            val speaker = speaker()
+            speaker.speak("je termine")
+            starts.single().complete(null)
 
-        speaker.speak("tu termines")
-        engines.last().onInit(true)
+            speaker.speak("tu termines")
+            starts.last().complete(engine)
 
-        assertThat(engines.size).isEqualTo(2)
-        assertThat(engines.first().calls).containsExactly("shutdown")
-        assertThat(engines.last().calls).containsExactly("speak tu termines")
+            assertThat(starts).hasSize(2)
+            assertThat(engine.calls).containsExactly("speak tu termines")
+        }
+
+    @Test
+    fun aTapMadeDuringAFailedStartIsDroppedWithIt() =
+        runSpeakerTest {
+            val speaker = speaker()
+            speaker.speak("je termine")
+            speaker.speak("tu termines")
+
+            starts.single().complete(null)
+
+            assertThat(starts).hasSize(1)
+        }
+}
+
+internal class FakeSpeechEngine : SpeechEngine {
+    val calls = mutableListOf<String>()
+
+    override fun speak(text: String) {
+        calls += "speak $text"
     }
 
-    /** `TextToSpeech` may report a failure from inside its constructor. */
-    @Test
-    fun aStartThatFailsAtOnceIsAlsoShutDown() {
-        val failed = mutableListOf<FakeSpeechEngine>()
-        val failing =
-            QueuedFormSpeaker { onInit ->
-                FakeSpeechEngine(onInit).also {
-                    failed += it
-                    onInit(false)
-                }
-            }
+    override fun stop() {
+        calls += "stop"
+    }
 
-        failing.speak("je termine")
-        failing.speak("je termine")
-
-        assertThat(failed.size).isEqualTo(2)
-        assertThat(failed.first().calls).containsExactly("shutdown")
+    override fun shutdown() {
+        calls += "shutdown"
     }
 }

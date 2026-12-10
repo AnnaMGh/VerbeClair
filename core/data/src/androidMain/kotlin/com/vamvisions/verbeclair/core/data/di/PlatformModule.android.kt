@@ -5,10 +5,17 @@ import com.vamvisions.verbeclair.core.data.bundle.AndroidResourceFileOpener
 import com.vamvisions.verbeclair.core.data.bundle.ResourceFileOpener
 import com.vamvisions.verbeclair.core.data.speech.AndroidSpeechEngine
 import com.vamvisions.verbeclair.core.data.speech.QueuedFormSpeaker
+import com.vamvisions.verbeclair.core.data.speech.startSpeechEngine
 import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import org.koin.dsl.onClose
 import java.io.File
 
 class AndroidPlatformPaths(context: Context) : PlatformPaths {
@@ -22,12 +29,19 @@ class AndroidPlatformPaths(context: Context) : PlatformPaths {
         File(context.noBackupFilesDir, "datastore/$FIRST_STEPS_FILE_NAME").absolutePath
 }
 
+/** `TextToSpeech` is driven from the main thread. */
+private val FormSpeakerScope = named("formSpeakerScope")
+
 actual val platformModule: Module =
     module {
         single<PlatformPaths> { AndroidPlatformPaths(androidContext()) }
         single<ResourceFileOpener> { AndroidResourceFileOpener(androidContext()) }
+        single(FormSpeakerScope) { CoroutineScope(Dispatchers.Main + SupervisorJob()) } onClose { it?.cancel() }
         single<FormSpeaker> {
             val context = androidContext()
-            QueuedFormSpeaker { onInit -> AndroidSpeechEngine(context, onInit) }
+            QueuedFormSpeaker(
+                startEngine = { startSpeechEngine { onInit -> AndroidSpeechEngine(context, onInit) } },
+                scope = get(FormSpeakerScope),
+            )
         }
     }

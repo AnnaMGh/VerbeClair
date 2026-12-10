@@ -71,8 +71,8 @@ on and music is lowered rather than stopped; deactivate it when speech ends. Unt
 
 - [Voice quality differs between devices] → forms the voice misreads are covered by `spokenText` (A-8), which was
   listening-tested on both platforms.
-- [`TextToSpeech` initialises asynchronously, so an early tap could be lost] → the port queues one pending text until
-  `onInit` reports success, and a test covers it with a fake engine.
+- [`TextToSpeech` initialises asynchronously, so an early tap could be lost] → the port keeps the latest request in a
+  conflated channel until `onInit` reports success, and a test covers it with a fake engine.
 - [The icon makes one-row cards less likely to pair] → the layout already measures the row; the spec says the icon
   counts. Check D-05 and TL-05 frames at 393 dp.
 - [Disabled look unspecified in Figma] → proposal open question; the token is one line to change.

@@ -1,6 +1,10 @@
 package com.vamvisions.verbeclair.core.data.speech
 
 import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 
 /** A platform voice that is not ready until it has called back. */
 internal interface SpeechEngine {
@@ -14,55 +18,60 @@ internal interface SpeechEngine {
 }
 
 /**
- * [FormSpeaker] over an engine that starts asynchronously (design D7). The engine is created on the first tap and
- * kept. A tap made while it is starting waits for it, and only the last one is spoken. An engine that could not
- * start is dropped, so the next tap tries again. Used from the main thread only.
+ * [FormSpeaker] over an engine that starts asynchronously (design D7). The engine is started on the first tap and
+ * kept. A tap or a stop made while it is starting waits for it, and only the last one counts. An engine that could
+ * not start is dropped with what was waiting, so the next tap tries again. [speak] and [stop] may be called from
+ * any thread; the engine is only used from [scope].
  */
-internal class QueuedFormSpeaker(private val createEngine: (onInit: (success: Boolean) -> Unit) -> SpeechEngine) :
+internal class QueuedFormSpeaker(private val startEngine: suspend () -> SpeechEngine?, scope: CoroutineScope) :
     FormSpeaker {
 
-    private var engine: SpeechEngine? = null
+    /** A text to say, or null to stop. Conflated: only the latest request waits. */
+    private val requests = Channel<String?>(Channel.CONFLATED)
 
-    /** Null while the engine has not reported yet. */
-    private var started: Boolean? = null
-    private var pending: String? = null
+    init {
+        scope.launch { serve() }
+    }
 
     override fun speak(text: String) {
-        pending = text
-        if (engine == null) {
-            engine =
-                createEngine { success ->
-                    started = success
-                    flush()
-                }
-        }
-        flush()
+        requests.trySend(text)
     }
 
     override fun stop() {
-        pending = null
-        engine?.stop()
+        requests.trySend(null)
     }
 
-    /** Does nothing while [createEngine] is still running; [speak] calls it again afterwards. */
-    private fun flush() {
-        val current = engine ?: return
-        when (started) {
-            true -> {
-                pending?.let(current::speak)
-                pending = null
-            }
-
-            false -> {
-                current.shutdown()
-                engine = null
-                started = null
-                pending = null
-            }
-
-            null -> {
-                // Still starting.
+    private suspend fun serve() {
+        var engine: SpeechEngine? = null
+        for (request in requests) {
+            if (engine != null) {
+                engine.handle(request)
+            } else if (request != null) {
+                engine = startEngine()
+                // Read after the start: it replaces the tap that started the engine.
+                val newer = requests.tryReceive()
+                engine?.handle(if (newer.isSuccess) newer.getOrNull() else request)
             }
         }
     }
+
+    private fun SpeechEngine.handle(request: String?) {
+        if (request == null) stop() else speak(request)
+    }
+}
+
+/**
+ * The engine made by [create], once it has reported through `onInit`, which it may do from inside [create]. An
+ * engine that does not start, or whose start is abandoned, is shut down.
+ */
+internal suspend fun <E : SpeechEngine> startSpeechEngine(create: (onInit: (success: Boolean) -> Unit) -> E): E? {
+    val report = CompletableDeferred<Boolean>()
+    val engine = create { report.complete(it) }
+    var started = false
+    try {
+        started = report.await()
+    } finally {
+        if (!started) engine.shutdown()
+    }
+    return engine.takeIf { started }
 }
