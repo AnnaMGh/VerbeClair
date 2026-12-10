@@ -40,7 +40,11 @@ data class TenseUi(
     val code: VerbTenseCode,
     val name: String,
     val rows: List<FormRowUi>,
-)
+) {
+
+    /** The shown part of each of [rows], built once so the card gets the same list on every recomposition. */
+    val rowParts: List<List<ConjugationPart>> = rows.map { it.parts }
+}
 
 /** One form: what the row shows and what the voice says for it (D-13). */
 data class FormRowUi(val parts: List<ConjugationPart>, val spokenText: String)

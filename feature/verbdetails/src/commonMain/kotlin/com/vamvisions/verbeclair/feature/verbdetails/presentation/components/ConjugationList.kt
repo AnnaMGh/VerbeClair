@@ -315,10 +315,9 @@ private fun Tense(
     onListen: (spokenText: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rows = remember(tense) { tense.rows.map { it.parts } }
     TenseCard(
         tense = tense.name,
-        rows = rows,
+        rows = tense.rowParts,
         modifier = modifier.testTag(tenseCardTag(moodCode, tense.code)),
         onListen = { index -> onListen(tense.rows[index].spokenText) },
     )
