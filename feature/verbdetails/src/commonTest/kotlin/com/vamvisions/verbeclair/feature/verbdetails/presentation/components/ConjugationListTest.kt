@@ -1,8 +1,11 @@
 package com.vamvisions.verbeclair.feature.verbdetails.presentation.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,11 +13,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -27,6 +35,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isBetween
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
+import com.vamvisions.verbeclair.core.designsystem.component.TenseCard
 import com.vamvisions.verbeclair.core.designsystem.theme.Spacing
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
@@ -48,6 +57,7 @@ class ConjugationListTest {
         width: Dp = 393.dp,
         layout: WindowLayout = WindowLayout.Compact,
         fontScale: Float = 1f,
+        onListen: (String) -> Unit = {},
     ) {
         setContent {
             val density = LocalDensity.current.density
@@ -59,6 +69,7 @@ class ConjugationListTest {
                         // The list takes its columns from its width: 753 dp gives three in a tablet pane.
                         layout = layout,
                         scrollAnchor = remember { ScrollAnchorHolder() },
+                        onListen = onListen,
                         modifier = Modifier.requiredWidth(width).requiredHeight(700.dp),
                     )
                 }
@@ -104,6 +115,31 @@ class ConjugationListTest {
         }
 
     @Test
+    fun aListenTapSpeaksTheFormOfItsOwnRow() =
+        runComposeUiTest {
+            val spoken = mutableListOf<String>()
+            show(listOf(mood(PreviewData.terminer.toUi(), VerbMoodCode.INDICATIF)), onListen = { spoken += it })
+
+            onAllNodes(hasContentDescription("Listen: tu termines"))[0].performClick()
+            waitForIdle()
+
+            assertThat(spoken).containsExactly("tu termines")
+        }
+
+    @Test
+    fun aListenTapOnEitherPairedCardSpeaksItsForm() =
+        runComposeUiTest {
+            val spoken = mutableListOf<String>()
+            show(listOf(mood(PreviewData.falloir.toUi(), VerbMoodCode.INFINITIF)), onListen = { spoken += it })
+
+            onNodeWithContentDescription("Listen: falloir").performClick()
+            onNodeWithContentDescription("Listen: avoir fallu").performClick()
+            waitForIdle()
+
+            assertThat(spoken).containsExactly("falloir", "avoir fallu")
+        }
+
+    @Test
     fun aOneRowCardWithNoOneRowNeighbourIsFullWidth() =
         runComposeUiTest {
             val sixRows = mood(PreviewData.terminer.toUi(), VerbMoodCode.INDICATIF).tenses.first()
@@ -111,6 +147,45 @@ class ConjugationListTest {
             show(listOf(MoodUi(VerbMoodCode.INDICATIF, "Mood", listOf(sixRows, oneRow))))
 
             assertWidth(card(VerbMoodCode.INDICATIF, VerbTenseCode.IMPARFAIT), 361f)
+        }
+
+    /** The list is just wide enough for both cards without their listen buttons (Figma 7:63). */
+    @Test
+    fun aPairThatFitsOnlyWithoutTheListenButtonsIsStacked() =
+        runComposeUiTest {
+            val infinitive = mood(PreviewData.falloir.toUi(), VerbMoodCode.INFINITIF)
+            var listWidth by mutableStateOf<Dp?>(null)
+            setContent {
+                val density = LocalDensity.current.density
+                CompositionLocalProvider(LocalDensity provides Density(minOf(density, 1f), 1f)) {
+                    VerbeClairTheme {
+                        val width = listWidth
+                        if (width == null) {
+                            Column(Modifier.width(IntrinsicSize.Max)) {
+                                infinitive.tenses.forEach {
+                                    TenseCard(it.name, it.rows.map { row -> row.parts }, Modifier.testTag("plain"))
+                                }
+                            }
+                        } else {
+                            ConjugationList(
+                                moods = listOf(infinitive),
+                                layout = WindowLayout.Compact,
+                                scrollAnchor = remember { ScrollAnchorHolder() },
+                                onListen = {},
+                                modifier = Modifier.requiredWidth(width).requiredHeight(700.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            val plainCard = onAllNodes(hasTestTag("plain"))[0].getUnclippedBoundsInRoot().width
+            // 16 dp at each side, 12 dp between the halves, and 8 dp to spare in each half.
+            listWidth = (plainCard + 8.dp) * 2 + 44.dp
+            waitForIdle()
+
+            val present = card(VerbMoodCode.INFINITIF, VerbTenseCode.PRESENT)
+            val past = card(VerbMoodCode.INFINITIF, VerbTenseCode.PASSE)
+            assertThat(past.top.value).isGreaterThan(present.bottom.value)
         }
 
     @Test
@@ -180,6 +255,7 @@ class ConjugationListTest {
                                 ),
                             layout = layout,
                             scrollAnchor = remember { ScrollAnchorHolder() },
+                            onListen = {},
                             modifier = Modifier.requiredWidth(393.dp).requiredHeight(700.dp),
                             // Portrait scrolls the header with the list; landscape keeps it in its own column.
                             header = if (layout == WindowLayout.Compact) ({ Box(Modifier.requiredHeight(200.dp)) }) else null,

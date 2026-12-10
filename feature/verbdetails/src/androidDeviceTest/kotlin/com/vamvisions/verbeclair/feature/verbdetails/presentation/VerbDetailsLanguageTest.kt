@@ -8,6 +8,7 @@ import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
@@ -33,7 +34,7 @@ class VerbDetailsLanguageTest {
         try {
             val catalog = FakeDetailsCatalog().apply { emit(verb) }
             val viewModel =
-                VerbDetailsViewModel(catalog, FakeFavouritesRepository(), FakeTestScoreRepository())
+                VerbDetailsViewModel(catalog, FakeFavouritesRepository(), FakeTestScoreRepository(), FakeFormSpeaker())
             runAndroidComposeUiTest<ComponentActivity> {
                 // Set once the activity is up: launching it resets the default locale to the device's.
                 val locale = Locale.forLanguageTag(language)
@@ -75,6 +76,16 @@ class VerbDetailsLanguageTest {
             onNodeWithText("Synonymes").assertExists()
             onAllNodesWithContentDescription("en anglais").assertCountEquals(0)
         }
+
+    @Test
+    fun theListenLabelIsFrenchOrRomanian() {
+        runIn("fr", PreviewData.terminer) {
+            onNodeWithContentDescription("Écouter : je termine").assertExists()
+        }
+        runIn("ro", PreviewData.terminer) {
+            onNodeWithContentDescription("Ascultă: je termine").assertExists()
+        }
+    }
 
     @Test
     fun theUnavailableStateIsFrench() =

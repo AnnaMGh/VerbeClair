@@ -15,4 +15,5 @@
     <!-- App bar and language fallback tag (verb details, D-16, N-6) -->
     <string name="app_bar_back">Înapoi</string>
     <string name="language_fallback_english">în engleză</string>
+    <string name="listen_form">Ascultă: %1$s</string>
 </resources>

@@ -201,6 +201,7 @@ internal fun conjugationItems(moods: List<MoodUi>, columns: Int): List<Conjugati
 internal fun ConjugationList(
     moods: List<MoodUi>,
     scrollAnchor: ScrollAnchorHolder,
+    onListen: (spokenText: String) -> Unit,
     modifier: Modifier = Modifier,
     layout: WindowLayout = currentWindowLayout(),
     listState: LazyListState = rememberLazyListState(),
@@ -226,7 +227,7 @@ internal fun ConjugationList(
             if (header != null) {
                 item(key = "header") { header() }
             }
-            conjugation(items)
+            conjugation(items, onListen)
         }
     }
 }
@@ -265,7 +266,7 @@ private fun KeepThePlaceAcrossLayouts(
 internal fun List<ConjugationItem>.indexToRestore(anchor: ScrollAnchor, headerCount: Int): Int =
     if (anchor.moodCode == null) 0 else indexOfAnchor(anchor)?.plus(headerCount) ?: 0
 
-private fun LazyListScope.conjugation(items: List<ConjugationItem>) {
+private fun LazyListScope.conjugation(items: List<ConjugationItem>, onListen: (String) -> Unit) {
     items(items, key = { it.key }) { item ->
         val spacing = VerbeClairTheme.spacing
         // Figma `Tenses` frames end a mood with 8 dp below the last card.
@@ -281,8 +282,8 @@ private fun LazyListScope.conjugation(items: List<ConjugationItem>) {
             is ConjugationItem.Pair -> {
                 TensePair(
                     modifier = Modifier.lineSpacing(sidePadding, moodEnd.takeIf { item.endsMood } ?: cardGap),
-                    first = { Tense(item.moodCode, item.first) },
-                    second = { Tense(item.moodCode, item.second) },
+                    first = { Tense(item.moodCode, item.first, onListen) },
+                    second = { Tense(item.moodCode, item.second, onListen) },
                 )
             }
 
@@ -295,7 +296,7 @@ private fun LazyListScope.conjugation(items: List<ConjugationItem>) {
                         ),
                     horizontalArrangement = Arrangement.spacedBy(cardGap),
                 ) {
-                    item.tenses.forEach { Tense(item.moodCode, it, Modifier.weight(1f)) }
+                    item.tenses.forEach { Tense(item.moodCode, it, onListen, Modifier.weight(1f)) }
                     // An unfinished line keeps the column width.
                     repeat(item.columns - item.tenses.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -311,9 +312,15 @@ private fun Modifier.lineSpacing(sidePadding: Dp, bottom: Dp): Modifier =
 private fun Tense(
     moodCode: VerbMoodCode,
     tense: TenseUi,
+    onListen: (spokenText: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    TenseCard(tense = tense.name, rows = tense.rows, modifier = modifier.testTag(tenseCardTag(moodCode, tense.code)))
+    TenseCard(
+        tense = tense.name,
+        rows = tense.rowParts,
+        modifier = modifier.testTag(tenseCardTag(moodCode, tense.code)),
+        onListen = { index -> onListen(tense.rows[index].spokenText) },
+    )
 }
 
 /**
@@ -366,6 +373,7 @@ private fun ConjugationSharedLineLightPreview() {
                 ),
             layout = WindowLayout.Compact,
             scrollAnchor = remember { ScrollAnchorHolder() },
+            onListen = {},
         )
     }
 }
@@ -385,6 +393,7 @@ private fun ConjugationSharedLineDarkPreview() {
                 ),
             layout = WindowLayout.Compact,
             scrollAnchor = remember { ScrollAnchorHolder() },
+            onListen = {},
         )
     }
 }
@@ -402,6 +411,7 @@ private fun ConjugationStackedPairLightPreview() {
                     .takeLast(1),
             layout = WindowLayout.Compact,
             scrollAnchor = remember { ScrollAnchorHolder() },
+            onListen = {},
         )
     }
 }
@@ -419,6 +429,7 @@ private fun ConjugationStackedPairDarkPreview() {
                     .takeLast(1),
             layout = WindowLayout.Compact,
             scrollAnchor = remember { ScrollAnchorHolder() },
+            onListen = {},
         )
     }
 }
@@ -432,6 +443,7 @@ private fun ConjugationThreeColumnsLightPreview() {
             moods = PreviewData.terminer.toUi().moods,
             layout = WindowLayout.ListDetail,
             scrollAnchor = remember { ScrollAnchorHolder() },
+            onListen = {},
         )
     }
 }
@@ -445,6 +457,7 @@ private fun ConjugationThreeColumnsDarkPreview() {
             moods = PreviewData.terminer.toUi().moods,
             layout = WindowLayout.ListDetail,
             scrollAnchor = remember { ScrollAnchorHolder() },
+            onListen = {},
         )
     }
 }
@@ -458,6 +471,7 @@ private fun ConjugationAlternativeSpellingsLightPreview() {
             moods = PreviewData.payer.toUi().moods,
             layout = WindowLayout.Compact,
             scrollAnchor = remember { ScrollAnchorHolder() },
+            onListen = {},
         )
     }
 }
@@ -471,6 +485,7 @@ private fun ConjugationAlternativeSpellingsDarkPreview() {
             moods = PreviewData.payer.toUi().moods,
             layout = WindowLayout.Compact,
             scrollAnchor = remember { ScrollAnchorHolder() },
+            onListen = {},
         )
     }
 }

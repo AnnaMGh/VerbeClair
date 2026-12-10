@@ -19,13 +19,15 @@ private val BorderWidth = 1.dp
 
 /**
  * Tense card (Figma 7:72, Notion D-4): the [tense] name over one [ConjugationRow] per entry of [rows], on an outlined
- * `surface-container-low` card. [rows] holds the parts of each form, in display order.
+ * `surface-container-low` card. [rows] holds the parts of each form, in display order. With [onListen] every row has a
+ * speaker button, which reports the row's index.
  */
 @Composable
 fun TenseCard(
     tense: String,
     rows: List<List<ConjugationPart>>,
     modifier: Modifier = Modifier,
+    onListen: ((rowIndex: Int) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val spacing = VerbeClairTheme.spacing
@@ -48,7 +50,9 @@ fun TenseCard(
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.primary,
             )
-            rows.forEach { ConjugationRow(parts = it) }
+            rows.forEachIndexed { index, parts ->
+                ConjugationRow(parts = parts, onListen = onListen?.let { { it(index) } })
+            }
         }
     }
 }
@@ -58,7 +62,11 @@ fun TenseCard(
 @Composable
 private fun TenseCardOneRowLightPreview() {
     ComponentPreview(darkTheme = false) {
-        TenseCard(tense = "Présent", rows = listOf(previewRow(pronoun = "", stem = "termin", ending = "er")))
+        TenseCard(
+            tense = "Présent",
+            rows = listOf(previewRow(pronoun = "", stem = "termin", ending = "er")),
+            onListen = {},
+        )
     }
 }
 
@@ -67,7 +75,11 @@ private fun TenseCardOneRowLightPreview() {
 @Composable
 private fun TenseCardOneRowDarkPreview() {
     ComponentPreview(darkTheme = true) {
-        TenseCard(tense = "Présent", rows = listOf(previewRow(pronoun = "", stem = "termin", ending = "er")))
+        TenseCard(
+            tense = "Présent",
+            rows = listOf(previewRow(pronoun = "", stem = "termin", ending = "er")),
+            onListen = {},
+        )
     }
 }
 
@@ -87,6 +99,7 @@ private fun TenseCardSixRowsLightPreview() {
                     "vous " to "ez",
                     "ils/elles " to "ent",
                 ).map { (pronoun, ending) -> previewRow(pronoun, "termin", ending) },
+            onListen = {},
         )
     }
 }
@@ -107,6 +120,7 @@ private fun TenseCardSixRowsDarkPreview() {
                     "vous " to "ez",
                     "ils/elles " to "ent",
                 ).map { (pronoun, ending) -> previewRow(pronoun, "termin", ending) },
+            onListen = {},
         )
     }
 }
@@ -123,6 +137,7 @@ private fun TenseCardWrappingLightPreview() {
                     previewRow("il s'est appelé / elle s'est ", "appel", "ée"),
                     previewRow("ils se sont appelés / elles se sont ", "appel", "ées"),
                 ),
+            onListen = {},
         )
     }
 }
@@ -139,6 +154,7 @@ private fun TenseCardWrappingDarkPreview() {
                     previewRow("il s'est appelé / elle s'est ", "appel", "ée"),
                     previewRow("ils se sont appelés / elles se sont ", "appel", "ées"),
                 ),
+            onListen = {},
         )
     }
 }

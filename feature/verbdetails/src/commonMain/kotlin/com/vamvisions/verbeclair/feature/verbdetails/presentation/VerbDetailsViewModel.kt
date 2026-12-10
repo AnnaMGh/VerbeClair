@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.vamvisions.verbeclair.core.domain.favourite.FavouritesRepository
 import com.vamvisions.verbeclair.core.domain.result.onFailure
 import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
+import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -31,6 +32,7 @@ class VerbDetailsViewModel(
     catalog: VerbCatalog,
     private val favourites: FavouritesRepository,
     scores: TestScoreRepository,
+    private val speaker: FormSpeaker,
 ) : ViewModel() {
 
     private val _events = Channel<VerbDetailsEvent>(Channel.BUFFERED)
@@ -63,6 +65,7 @@ class VerbDetailsViewModel(
         when (action) {
             is VerbDetailsAction.OnOpenVerb -> openSlug.value = action.slug
             VerbDetailsAction.OnToggleFavourite -> toggleFavourite()
+            is VerbDetailsAction.OnListen -> speaker.speak(action.spokenText)
         }
     }
 

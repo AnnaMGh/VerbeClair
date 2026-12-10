@@ -1,16 +1,32 @@
 package com.vamvisions.verbeclair.core.designsystem.component
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.Res
+import com.vamvisions.verbeclair.core.designsystem.generated.resources.listen_form
+import com.vamvisions.verbeclair.core.designsystem.icon.VerbeClairIcons
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
+import org.jetbrains.compose.resources.stringResource
+
+// Figma 7:63, instance 52:283.
+private val ListenIconSize = 18.dp
 
 /** What a part of a conjugated form is, which decides its style. */
 enum class ConjugationPartKind {
@@ -30,12 +46,15 @@ data class ConjugationPart(val text: String, val kind: ConjugationPartKind)
 
 /**
  * Conjugation row (Figma 7:63, Notion D-5, D-8): one conjugated form, made of [parts]. It is a single text, so it
- * wraps when it does not fit and a screen reader reads it whole (N-4).
- *
- * The speaker button Figma draws (D-13) comes with listening to forms.
+ * wraps when it does not fit and a screen reader reads it whole (N-4). With [onListen] it has Figma's speaker button
+ * on its right (D-13), labelled with the form; the button takes taps over 48 dp without making the row higher.
  */
 @Composable
-fun ConjugationRow(parts: List<ConjugationPart>, modifier: Modifier = Modifier) {
+fun ConjugationRow(
+    parts: List<ConjugationPart>,
+    modifier: Modifier = Modifier,
+    onListen: (() -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val baseStyle = VerbeClairTheme.typography.conjugationForm
     val contextStyle = baseStyle.toSpanStyle().copy(color = colors.onSurfaceVariant)
@@ -57,11 +76,37 @@ fun ConjugationRow(parts: List<ConjugationPart>, modifier: Modifier = Modifier) 
                 withStyle(style) { append(part.text) }
             }
         }
-    Text(
-        text = form,
-        modifier = modifier.fillMaxWidth().padding(vertical = VerbeClairTheme.spacing.space2),
-        style = baseStyle,
-    )
+    val rowModifier = modifier.fillMaxWidth().padding(vertical = VerbeClairTheme.spacing.space2)
+    if (onListen == null) {
+        Text(text = form, modifier = rowModifier, style = baseStyle)
+    } else {
+        Row(
+            modifier = rowModifier,
+            horizontalArrangement = Arrangement.spacedBy(VerbeClairTheme.spacing.space8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = form, modifier = Modifier.weight(1f), style = baseStyle)
+            ListenButton(form = form.text, onClick = onListen)
+        }
+    }
+}
+
+/**
+ * A default `IconButton` in a slot of the icon's 18 dp, so the row stays as high as Figma draws it; the button's
+ * state layer and touch area overflow the slot.
+ */
+@Composable
+private fun ListenButton(form: String, onClick: () -> Unit) {
+    Box(modifier = Modifier.size(ListenIconSize), contentAlignment = Alignment.Center) {
+        IconButton(onClick = onClick, modifier = Modifier.wrapContentSize(unbounded = true)) {
+            Icon(
+                imageVector = VerbeClairIcons.Volume,
+                contentDescription = stringResource(Res.string.listen_form, form),
+                modifier = Modifier.size(ListenIconSize),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=7-63
@@ -159,3 +204,54 @@ private fun ConjugationRowWrappingDarkPreview() {
         )
     }
 }
+
+// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=7-63
+@Preview(widthDp = 329)
+@Composable
+private fun ConjugationRowListenLightPreview() {
+    ComponentPreview(darkTheme = false) {
+        ConjugationRow(parts = listenPreviewParts, onListen = {})
+    }
+}
+
+// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=7-63
+@Preview(widthDp = 329)
+@Composable
+private fun ConjugationRowListenDarkPreview() {
+    ComponentPreview(darkTheme = true) {
+        ConjugationRow(parts = listenPreviewParts, onListen = {})
+    }
+}
+
+// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=7-63
+@Preview(widthDp = 200)
+@Composable
+private fun ConjugationRowListenWrappingLightPreview() {
+    ComponentPreview(darkTheme = false) {
+        ConjugationRow(parts = longPreviewParts, onListen = {})
+    }
+}
+
+// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=7-63
+@Preview(widthDp = 200)
+@Composable
+private fun ConjugationRowListenWrappingDarkPreview() {
+    ComponentPreview(darkTheme = true) {
+        ConjugationRow(parts = longPreviewParts, onListen = {})
+    }
+}
+
+private val listenPreviewParts =
+    listOf(
+        ConjugationPart("je ", ConjugationPartKind.Context),
+        ConjugationPart("termin", ConjugationPartKind.Stem),
+        ConjugationPart("e", ConjugationPartKind.Ending),
+    )
+
+private val longPreviewParts =
+    listOf(
+        ConjugationPart("qu'il se soit ", ConjugationPartKind.Context),
+        ConjugationPart("appelé", ConjugationPartKind.Stem),
+        ConjugationPart(" / qu'elle se soit ", ConjugationPartKind.Context),
+        ConjugationPart("appelée", ConjugationPartKind.Stem),
+    )

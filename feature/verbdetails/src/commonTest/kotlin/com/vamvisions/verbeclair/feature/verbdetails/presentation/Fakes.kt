@@ -6,6 +6,7 @@ import com.vamvisions.verbeclair.core.domain.result.DataError
 import com.vamvisions.verbeclair.core.domain.result.EmptyResult
 import com.vamvisions.verbeclair.core.domain.result.Result
 import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
+import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
 import com.vamvisions.verbeclair.core.domain.verb.ListQuery
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
 import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
@@ -81,4 +82,14 @@ class FakeTestScoreRepository(initial: Map<String, Int> = emptyMap()) : TestScor
     override fun observeScores(slugs: Set<String>): Flow<Map<String, Int>> = scores.map { all -> all.filterKeys { it in slugs } }
 
     override fun observeHasAnyAttempt(): Flow<Boolean> = scores.map { it.isNotEmpty() }
+}
+
+class FakeFormSpeaker : FormSpeaker {
+    val spoken = mutableListOf<String>()
+
+    override fun speak(text: String) {
+        spoken += text
+    }
+
+    override fun stop() = Unit
 }

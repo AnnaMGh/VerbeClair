@@ -7,4 +7,7 @@ sealed interface VerbDetailsAction {
     data class OnOpenVerb(val slug: String) : VerbDetailsAction
 
     data object OnToggleFavourite : VerbDetailsAction
+
+    /** A form's speaker button (D-13). [spokenText] is what the voice says for it. */
+    data class OnListen(val spokenText: String) : VerbDetailsAction
 }

@@ -15,4 +15,5 @@
     <!-- App bar and language fallback tag (verb details, D-16, N-6) -->
     <string name="app_bar_back">Retour</string>
     <string name="language_fallback_english">en anglais</string>
+    <string name="listen_form">Écouter : %1$s</string>
 </resources>

@@ -1,0 +1,37 @@
+package com.vamvisions.verbeclair.core.data.speech
+
+import android.content.Context
+import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import java.util.Locale
+
+/**
+ * The device's `TextToSpeech` voice in `fr-FR` (D-13). It reports a failed start when there is no engine or no
+ * French voice. The app manifest declares the TTS service, without which Android 11+ hides every engine.
+ */
+internal class AndroidSpeechEngine(context: Context, onInit: (success: Boolean) -> Unit) : SpeechEngine {
+
+    private val textToSpeech: TextToSpeech =
+        TextToSpeech(context) { status -> onInit(status == TextToSpeech.SUCCESS && useFrench()) }
+
+    private fun useFrench(): Boolean = textToSpeech.setLanguage(Locale.FRANCE) >= TextToSpeech.LANG_AVAILABLE
+
+    override fun speak(text: String) {
+        // The older flags for "synthesize on the device", which keep the default voice (D-13: no network call).
+        @Suppress("DEPRECATION")
+        val parameters =
+            Bundle().apply {
+                putString(TextToSpeech.Engine.KEY_FEATURE_EMBEDDED_SYNTHESIS, "true")
+                putString(TextToSpeech.Engine.KEY_FEATURE_NETWORK_SYNTHESIS, "false")
+            }
+        textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, parameters, text)
+    }
+
+    override fun stop() {
+        textToSpeech.stop()
+    }
+
+    override fun shutdown() {
+        textToSpeech.shutdown()
+    }
+}

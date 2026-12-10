@@ -30,6 +30,7 @@ class VerbDetailsViewModelTest {
     private val catalog = FakeDetailsCatalog()
     private val favourites = FakeFavouritesRepository()
     private val scores = FakeTestScoreRepository()
+    private val speaker = FakeFormSpeaker()
 
     /** Runs [body] with the ViewModel's main dispatcher replaced. */
     private fun runViewModelTest(body: suspend TestScope.() -> Unit) =
@@ -46,7 +47,7 @@ class VerbDetailsViewModelTest {
 
     /** The state is only built while it is collected, so the tests collect it like the screen does. */
     private fun TestScope.viewModel(): VerbDetailsViewModel {
-        val viewModel = VerbDetailsViewModel(catalog, favourites, scores)
+        val viewModel = VerbDetailsViewModel(catalog, favourites, scores, speaker)
         viewModel.onAction(VerbDetailsAction.OnOpenVerb("terminer"))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         return viewModel
@@ -80,6 +81,7 @@ class VerbDetailsViewModelTest {
                     .first()
                     .rows
                     .first()
+                    .parts
             assertThat(je).containsExactly(
                 ConjugationPart("je ", ConjugationPartKind.Context),
                 ConjugationPart("termin", ConjugationPartKind.Stem),
@@ -217,7 +219,7 @@ class VerbDetailsViewModelTest {
     @Test
     fun itIsLoadingUntilItIsToldWhichVerbToOpen() =
         runViewModelTest {
-            val viewModel = VerbDetailsViewModel(catalog, favourites, scores)
+            val viewModel = VerbDetailsViewModel(catalog, favourites, scores, speaker)
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
 
             assertThat(viewModel.state.value).isEqualTo(VerbDetailsState())
@@ -249,5 +251,32 @@ class VerbDetailsViewModelTest {
             viewModel.onAction(VerbDetailsAction.OnToggleFavourite)
 
             assertThat(favourites.slugs.value).isEqualTo(setOf("finir"))
+        }
+
+    @Test
+    fun everyRowCarriesWhatTheVoiceSaysForIt() =
+        runViewModelTest {
+            val viewModel = viewModel()
+            catalog.emit(PreviewData.terminer)
+
+            val present =
+                viewModel
+                    .loaded()
+                    .moods
+                    .first { it.code == VerbMoodCode.INDICATIF }
+                    .tenses
+                    .first()
+
+            assertThat(present.rows[2].spokenText).isEqualTo("il termine")
+        }
+
+    @Test
+    fun listeningSpeaksTheTappedForm() =
+        runViewModelTest {
+            val viewModel = viewModel()
+
+            viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+
+            assertThat(speaker.spoken).containsExactly("je termine")
         }
 }

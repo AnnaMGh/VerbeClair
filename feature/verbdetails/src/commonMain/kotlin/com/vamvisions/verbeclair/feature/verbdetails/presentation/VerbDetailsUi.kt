@@ -5,10 +5,13 @@ import com.vamvisions.verbeclair.core.designsystem.component.ConjugationPartKind
 import com.vamvisions.verbeclair.core.domain.verb.FormText
 import com.vamvisions.verbeclair.core.domain.verb.FormTextRole
 import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
+import com.vamvisions.verbeclair.core.domain.verb.VerbForm
+import com.vamvisions.verbeclair.core.domain.verb.VerbMood
 import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
 import com.vamvisions.verbeclair.core.domain.verb.VerbSynonym
 import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode
 import com.vamvisions.verbeclair.core.domain.verb.formText
+import com.vamvisions.verbeclair.core.domain.verb.speakableText
 import com.vamvisions.verbeclair.core.presentation.verb.verbMetaLabels
 import org.jetbrains.compose.resources.StringResource
 
@@ -36,8 +39,15 @@ data class MoodUi(
 data class TenseUi(
     val code: VerbTenseCode,
     val name: String,
-    val rows: List<List<ConjugationPart>>,
-)
+    val rows: List<FormRowUi>,
+) {
+
+    /** The shown part of each of [rows], built once so the card gets the same list on every recomposition. */
+    val rowParts: List<List<ConjugationPart>> = rows.map { it.parts }
+}
+
+/** One form: what the row shows and what the voice says for it (D-13). */
+data class FormRowUi(val parts: List<ConjugationPart>, val spokenText: String)
 
 fun VerbDetails.toUi(): VerbDetailsUi =
     VerbDetailsUi(
@@ -58,12 +68,15 @@ fun VerbDetails.toUi(): VerbDetailsUi =
                             TenseUi(
                                 code = tense.code,
                                 name = tense.name,
-                                rows = tense.forms.map { formText(it, mood).toParts() },
+                                rows = tense.forms.map { it.toRow(mood) },
                             )
                         },
                 )
             },
     )
+
+private fun VerbForm.toRow(mood: VerbMood): FormRowUi =
+    FormRowUi(parts = formText(this, mood).toParts(), spokenText = speakableText(this, mood))
 
 private fun FormText.toParts(): List<ConjugationPart> =
     parts.map { part ->
