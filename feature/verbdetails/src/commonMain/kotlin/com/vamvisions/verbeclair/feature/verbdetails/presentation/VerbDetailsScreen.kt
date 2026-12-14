@@ -41,6 +41,7 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vamvisions.verbeclair.core.designsystem.component.AppBarTitleStyle
 import com.vamvisions.verbeclair.core.designsystem.component.EmptyState
@@ -98,6 +99,8 @@ fun VerbDetailsRoot(
     scrollAnchor: ScrollAnchorHolder = remember(slug) { ScrollAnchorHolder() },
 ) {
     LaunchedEffect(slug) { viewModel.onAction(VerbDetailsAction.OnOpenVerb(slug)) }
+    // The ViewModel outlives the screen, so leaving it and the app going to the background are told from here.
+    LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onAction(VerbDetailsAction.OnStop) } }
     val viewModelState by viewModel.state.collectAsStateWithLifecycle()
     // Until the ViewModel follows the new slug, the previous verb must not show: it is Loading, as for a first open.
     val state = if (viewModelState.slug == slug) viewModelState else VerbDetailsState()

@@ -87,9 +87,14 @@ class FakeTestScoreRepository(initial: Map<String, Int> = emptyMap()) : TestScor
 class FakeFormSpeaker : FormSpeaker {
     val spoken = mutableListOf<String>()
 
+    var stops = 0
+        private set
+
     override fun speak(text: String) {
         spoken += text
     }
 
-    override fun stop() = Unit
+    override fun stop() {
+        stops++
+    }
 }

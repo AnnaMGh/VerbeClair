@@ -21,10 +21,10 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
 
 ## 2. Slice 2 — Pronunciation hints and one at a time
 
-- [ ] 2.1 Make `spokenText` win in `speakableText`; verify tests for a hinted form and for a blank hint
-- [ ] 2.2 Stop on another icon, on leaving the screen, on opening another verb and on the app going to the background
+- [x] 2.1 Make `spokenText` win in `speakableText`; verify tests for a hinted form and for a blank hint
+- [x] 2.2 Stop on another icon, on leaving the screen, on opening another verb and on the app going to the background
       (D4); verify ViewModel tests for each and a Root test for the lifecycle
-- [ ] 2.3 Slice done gate: tests, `./gradlew build`, device tests
+- [x] 2.3 Slice done gate: tests, `./gradlew build`, device tests
 
 ## 3. Slice 3 — Hear a form (iOS)
 

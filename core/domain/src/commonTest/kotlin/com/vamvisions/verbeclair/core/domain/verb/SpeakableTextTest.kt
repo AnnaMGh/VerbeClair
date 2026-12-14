@@ -55,4 +55,21 @@ class SpeakableTextTest {
 
         assertThat(speakableText(form, imperatif)).isEqualTo("appelle-toi")
     }
+
+    @Test
+    fun aPronunciationHintWins() {
+        val form =
+            VerbForm(conjugation = listOf("président"), pronoun = listOf("ils", "elles"), spokenText = "ils préside")
+
+        assertThat(speakableText(form, indicatif)).isEqualTo("ils préside")
+    }
+
+    @Test
+    fun aBlankHintIsIgnored() {
+        listOf("", "   ").forEach { hint ->
+            val form = VerbForm(conjugation = listOf("président"), pronoun = listOf("ils"), spokenText = hint)
+
+            assertThat(speakableText(form, indicatif)).isEqualTo("ils président")
+        }
+    }
 }
