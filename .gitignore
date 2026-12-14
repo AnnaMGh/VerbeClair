@@ -22,3 +22,22 @@ __pycache__/
 *.pyc
 # Local /finalize pass marker
 .claude/state/
+# Secrets and per-machine files: never commit
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+keystore.properties
+*.p8
+*.p12
+*.pem
+*.key
+*.cer
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+*credentials*.json
+.claude/settings.local.json
+# Session handoff notes
+handoffs/
