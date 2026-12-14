@@ -61,7 +61,7 @@ internal class AvSpeechSynthesizer : Synthesizer {
 
     /** The cancel of an older form arrives after the next one started: only the current one counts. */
     private fun ended(utterance: AVSpeechUtterance) {
-        if (utterance !== current) return
+        if (utterance != current) return
         val callback = onEnd
         current = null
         onEnd = null
