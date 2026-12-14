@@ -31,7 +31,7 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
 
 - [x] 3.1 Add the `AVSpeechSynthesizer` implementation, the audio session and its Koin wiring (D8); verify iOS
       simulator tests with a fake synthesizer for speak, stop and no voice
-- [ ] 3.2 Verify on a device: silent switch on, music playing, flight mode; result in the PR description
+- [x] 3.2 Verify on a device: silent switch on, music playing, flight mode; result in the PR description
 - [x] 3.3 Slice done gate: tests with `DEVELOPER_DIR`, `./gradlew build`, device tests
 
 ## 4. Slice 4 — No French voice
