@@ -48,16 +48,17 @@ capability. A paired one-row card SHALL count the icon when it decides whether i
 ### Requirement: No French voice state
 When the device has no French voice, the screen SHALL show the speaker icons disabled and, after a tap on an icon, a
 snackbar: on Android "No French voice installed" with "Install", as in X-08; on iOS "No French voice is installed on this
-device" without an action. When the speech engine cannot start, the icons are disabled the same way. The `form-speech`
-capability defines what the actions do. The texts come in en, fr and ro.
+device" without an action. When the speech engine cannot start, the icons are disabled the same way and a tap shows
+"Speech isn’t working. Restart the app and try again." with "Restart" on Android. The `form-speech` capability defines
+what the actions do. The texts come in en, fr and ro.
 
 #### Scenario: X-08
 - **WHEN** no French voice is installed
 - **THEN** the screen matches X-08, light and dark
 
 #### Scenario: Engine does not start
-- **WHEN** the speech engine cannot start
-- **THEN** the icons are dimmed
+- **WHEN** the speech engine cannot start and an icon is tapped
+- **THEN** the icons are dimmed and the "Speech isn’t working" snackbar is shown, with "Restart" on Android
 
 #### Scenario: Languages
 - **WHEN** the app language is fr or ro

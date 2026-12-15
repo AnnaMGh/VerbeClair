@@ -40,10 +40,11 @@ identical to the screen. A JVM test runs it over the whole pinned dataset and ch
 a double space.
 
 **D4. State and actions.** `VerbDetailsAction.OnListen(form)` calls `speak`. The state holds `speechAvailable`
-(collected from the port). A tap on an icon while the speaker is not `Available` sends `VerbDetailsEvent.NoFrenchVoice(canInstall)` (one-shot, rule R3) instead of speaking; at most one such message is outstanding until the Root sends
+(collected from the port). A tap on an icon while the speaker is not `Available` sends `VerbDetailsEvent.NoFrenchVoice(canInstall)` or
+`SpeechUnavailable` (one-shot, rule R3) instead of speaking; at most one `NoFrenchVoice` message is outstanding until the Root sends
 `OnNoFrenchVoiceMessageGone`, and the Root dismisses it when a voice becomes available. `availability` is `Available`
 until the engine has started, so a tap made before that can also end without a voice: the port calls the tap's
-`onNoFrenchVoice`, which sends the same event; on `Unavailable` it only calls `refreshAvailability()` (the snackbar and Restart come with slice 4b); `OnInstallVoice` calls `installVoice()` on the port, which
+`onNoFrenchVoice`, which sends the same event; on `Unavailable` it also calls `refreshAvailability()`; `OnInstallVoice` calls `installVoice()` on the port, which
 the platform implements (Android opens the installation, iOS cannot). `OnResume` calls `refreshAvailability()`. The ViewModel calls `stop()` in
 `onCleared`, when a different verb is opened, and on `OnStop`. The Root sends `OnStop` when it stops or leaves the
 composition (`LifecycleStartEffect`): the app goes to the background, or the user leaves the screen, which does not
@@ -70,7 +71,7 @@ engine's log). Re-check availability on `ON_RESUME`, so a voice installed meanwh
 `Unavailable`; a missing French language with a working engine is `NoFrenchVoice` and keeps the engine, so the next
 check sees a new voice.
 
-**D9. Restart on the same verb (Android, slice 4b).** `MainActivity` restarts with `Intent.makeRestartActivityTask` plus the open
+**D9. Restart on the same verb (Android).** `MainActivity` restarts with `Intent.makeRestartActivityTask` plus the open
 verb's slug as an extra, then ends its process; a killed process loses saved state, so the slug travels in the intent. The
 new activity gives it to `App(startVerbSlug)`, which `VerbsPanes` opens once. The platform's restart reaches the
 details screen as `onRestartApp`, null on iOS, which cannot restart an app. The scroll position is not restored.

@@ -8,4 +8,7 @@ sealed interface VerbDetailsEvent {
 
     /** A speaker icon was tapped on a device with no French voice (X-08). [canInstall] says whether to offer "Install". */
     data class NoFrenchVoice(val canInstall: Boolean) : VerbDetailsEvent
+
+    /** A speaker icon was tapped but the speech engine could not start: the user is told to restart the app. */
+    data object SpeechUnavailable : VerbDetailsEvent
 }

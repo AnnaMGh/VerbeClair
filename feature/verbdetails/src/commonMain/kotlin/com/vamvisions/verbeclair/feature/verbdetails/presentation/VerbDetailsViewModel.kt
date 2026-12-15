@@ -93,6 +93,7 @@ class VerbDetailsViewModel(
 
             SpeechAvailability.Unavailable -> {
                 speaker.refreshAvailability()
+                _events.trySend(VerbDetailsEvent.SpeechUnavailable)
             }
         }
     }

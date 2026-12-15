@@ -443,13 +443,16 @@ class VerbDetailsViewModelTest {
         }
 
     @Test
-    fun listeningWithAnEngineThatFailedLooksAtTheEngineAgain() =
+    fun listeningWithAnEngineThatFailedTellsSoAndLooksAtTheEngineAgain() =
         runViewModelTest {
             speaker.availability.value = SpeechAvailability.Unavailable
             val viewModel = viewModel()
 
-            viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+            viewModel.events.test {
+                viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
 
+                assertThat(awaitItem()).isEqualTo(VerbDetailsEvent.SpeechUnavailable)
+            }
             assertThat(speaker.spoken).isEmpty()
             assertThat(speaker.refreshes).isEqualTo(1)
         }

@@ -130,7 +130,11 @@ class VerbsNavigationTest {
     private var scope: CoroutineScope? = null
 
     /** Shows the app at [initial]; the test window is phone-wide, so [isMediumWidth] stands in for the window's width. */
-    private fun ComposeUiTest.show(initial: WindowLayout = WindowLayout.Compact, isMediumWidth: Boolean = false) {
+    private fun ComposeUiTest.show(
+        initial: WindowLayout = WindowLayout.Compact,
+        isMediumWidth: Boolean = false,
+        startVerbSlug: String? = null,
+    ) {
         layout = initial
         setContent {
             KoinContext(app.koin) {
@@ -149,6 +153,7 @@ class VerbsNavigationTest {
                                     layout = layout,
                                     modifier = contentModifier,
                                     isMediumWidth = isMediumWidth,
+                                    startVerbSlug = startVerbSlug,
                                 )
                             }
                         }
@@ -184,6 +189,28 @@ class VerbsNavigationTest {
         onNode(listCell("terminer")).performClick()
         waitForNode(titleIs("terminer"))
     }
+
+    /** The app restarted itself from a verb (speech did not start): the new process opens that verb. */
+    @Test
+    fun aStartVerbIsOpenedOnceTheAppIsShownAndBackReturnsToTheList() =
+        navigationTest {
+            show(startVerbSlug = "terminer")
+            waitForNode(titleIs("terminer"))
+
+            onNodeWithContentDescription("Back").performClick()
+
+            waitForNode(hasTestTag(VerbListTestTags.GRID))
+            onNode(title).assertDoesNotExist()
+        }
+
+    @Test
+    fun withoutAStartVerbTheListIsShown() =
+        navigationTest {
+            show()
+
+            waitForNode(hasTestTag(VerbListTestTags.GRID))
+            onNode(title).assertDoesNotExist()
+        }
 
     @Test
     fun tappingACellOpensItsDetailsAndBackReturnsToTheList() =

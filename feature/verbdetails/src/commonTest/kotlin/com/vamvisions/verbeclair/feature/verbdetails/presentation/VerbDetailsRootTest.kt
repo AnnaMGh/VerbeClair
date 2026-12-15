@@ -94,10 +94,13 @@ class VerbDetailsRootTest {
 
     private fun viewModel() = VerbDetailsViewModel(catalog, favourites, scores, speaker)
 
+    private val restarts = mutableListOf<String>()
+
     /** [host] stands for what holds the screen: it can leave it out or give it another lifecycle. */
     private fun ComposeUiTest.show(
         viewModel: VerbDetailsViewModel,
         layout: WindowLayout = WindowLayout.Compact,
+        onRestartApp: ((String) -> Unit)? = null,
         host: @Composable (@Composable () -> Unit) -> Unit = { it() },
     ) {
         setContent {
@@ -109,6 +112,7 @@ class VerbDetailsRootTest {
                         onSynonymClick = { events += "synonym $it" },
                         onBackToListClick = { events += "list" },
                         onTestClick = { events += "test $it" },
+                        onRestartApp = onRestartApp,
                         layout = layout,
                         viewModel = viewModel,
                         appLanguage = "en",
@@ -254,6 +258,34 @@ class VerbDetailsRootTest {
             onNodeWithContentDescription("Listen: je termine").performClick()
 
             waitForText("No French voice installed")
+        }
+
+    @Test
+    fun aFailedEngineShowsRestartAndRestartCallsTheHostWithTheVerb() =
+        runRootTest {
+            speaker.availability.value = SpeechAvailability.Unavailable
+            show(viewModel(), onRestartApp = { restarts += it })
+            waitForText("to end")
+
+            onNodeWithContentDescription("Listen: je termine").performClick()
+            waitForText("Speech isn’t working. Restart the app and try again.")
+            onNodeWithText("Restart").performClick()
+            waitForIdle()
+
+            assertThat(restarts).containsExactly("terminer")
+        }
+
+    @Test
+    fun withoutARestartTheFailedEngineSnackbarHasNoAction() =
+        runRootTest {
+            speaker.availability.value = SpeechAvailability.Unavailable
+            show(viewModel())
+            waitForText("to end")
+
+            onNodeWithContentDescription("Listen: je termine").performClick()
+
+            waitForText("Speech isn’t working. Restart the app and try again.")
+            onAllNodes(hasText("Restart")).assertCountEquals(0)
         }
 
     @Test

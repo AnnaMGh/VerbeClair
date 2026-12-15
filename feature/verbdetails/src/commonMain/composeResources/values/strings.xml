@@ -5,8 +5,10 @@
     <string name="unavailable_title">This verb is no longer available</string>
     <string name="unavailable_body">It was removed in the latest verb data update.</string>
     <string name="unavailable_back_to_list">Back to the list</string>
-    <!-- No French voice (X-08) -->
+    <!-- No French voice (X-08) and a speech engine that does not start -->
     <string name="no_french_voice">No French voice installed</string>
     <string name="no_french_voice_install">Install</string>
     <string name="no_french_voice_on_device">No French voice is installed on this device</string>
+    <string name="speech_unavailable">Speech isn’t working. Restart the app and try again.</string>
+    <string name="speech_unavailable_restart">Restart</string>
 </resources>

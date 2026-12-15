@@ -32,6 +32,7 @@ object AppShellTestTags {
 /**
  * The app shell (design D12, Notion NV-1, NV-4): the bottom bar on [WindowLayout.Compact], the navigation rail
  * otherwise, with Verbs selected. Tests and Settings are not built yet, so tapping them keeps Verbs selected.
+ * [startVerbSlug] and [onRestartApp] are passed to the Verbs stack (see [VerbsPanes]).
  *
  * The tree is the same in every layout (rail · column of content and bar), so [content] keeps its place in the
  * composition, and its saved state, when rotating or resizing switches between bar and rail.
@@ -44,8 +45,16 @@ fun AppShell(
     modifier: Modifier = Modifier,
     layout: WindowLayout = currentWindowLayout(),
     navigator: ThreePaneScaffoldNavigator<String> = rememberVerbsNavigator(layout),
+    startVerbSlug: String? = null,
+    onRestartApp: ((slug: String) -> Unit)? = null,
     content: @Composable (Modifier) -> Unit = { contentModifier ->
-        VerbsPanes(navigator = navigator, layout = layout, modifier = contentModifier)
+        VerbsPanes(
+            navigator = navigator,
+            layout = layout,
+            modifier = contentModifier,
+            startVerbSlug = startVerbSlug,
+            onRestartApp = onRestartApp,
+        )
     },
 ) {
     val scope = rememberCoroutineScope()

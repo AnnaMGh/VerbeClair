@@ -67,6 +67,8 @@ import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.Res
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.no_french_voice
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.no_french_voice_install
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.no_french_voice_on_device
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.speech_unavailable
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.speech_unavailable_restart
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_back_to_list
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_body
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_title
@@ -90,7 +92,9 @@ private val NoInsets = WindowInsets(0, 0, 0, 0)
 /**
  * Screen 2 for the verb [slug], wired to its ViewModel (design D3), which is told the new slug when it changes. The
  * scroll states start over for another slug and are saved across recreation. A failed favourite change and a device
- * with no French voice (X-08) are shown as snackbars; the other callbacks are the caller's navigation.
+ * that cannot speak (X-08) are shown as snackbars; the other callbacks are the caller's navigation. [onRestartApp] is
+ * the platform's restart, which reopens [slug]: without it (iOS cannot restart an app) the "speech does not work"
+ * snackbar has no action.
  */
 @Composable
 fun VerbDetailsRoot(
@@ -100,6 +104,7 @@ fun VerbDetailsRoot(
     onBackToListClick: () -> Unit,
     onTestClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onRestartApp: ((slug: String) -> Unit)? = null,
     layout: WindowLayout = currentWindowLayout(),
     viewModel: VerbDetailsViewModel = koinViewModel(),
     appLanguage: String = Locale.current.language,
@@ -126,6 +131,9 @@ fun VerbDetailsRoot(
     val noFrenchVoiceOnDeviceMessage = stringResource(Res.string.no_french_voice_on_device)
     val installLabel = stringResource(Res.string.no_french_voice_install)
 
+    val speechUnavailableMessage = stringResource(Res.string.speech_unavailable)
+    val restartLabel = stringResource(Res.string.speech_unavailable_restart)
+
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             VerbDetailsEvent.FavouriteUpdateFailed -> {
@@ -146,6 +154,17 @@ fun VerbDetailsRoot(
                 } finally {
                     // Also when the screen stops and cancels the snackbar, or no tap would show it again.
                     viewModel.onAction(VerbDetailsAction.OnNoFrenchVoiceMessageGone)
+                }
+            }
+
+            VerbDetailsEvent.SpeechUnavailable -> {
+                val visuals =
+                    VerbeClairSnackbarVisuals(
+                        message = speechUnavailableMessage,
+                        actionLabel = restartLabel.takeIf { onRestartApp != null },
+                    )
+                if (snackbarHostState.showSnackbar(visuals) == SnackbarResult.ActionPerformed) {
+                    onRestartApp?.invoke(slug)
                 }
             }
         }
