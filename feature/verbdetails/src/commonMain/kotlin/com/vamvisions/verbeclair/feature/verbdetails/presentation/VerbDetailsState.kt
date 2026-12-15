@@ -1,5 +1,7 @@
 package com.vamvisions.verbeclair.feature.verbdetails.presentation
 
+import com.vamvisions.verbeclair.core.domain.speech.SpeechAvailability
+
 /** Screen 2 state (design D3). */
 data class VerbDetailsState(
     val content: VerbDetailsContent = VerbDetailsContent.Loading,
@@ -8,6 +10,8 @@ data class VerbDetailsState(
     val score: Int? = null,
     /** The verb this state is for; null until the ViewModel was told which verb to open. */
     val slug: String? = null,
+    /** Whether the device can say a form; the speaker icons are dimmed when it cannot (X-08). */
+    val speechAvailability: SpeechAvailability = SpeechAvailability.Available,
 )
 
 /** What the screen has to show. */

@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.vamvisions.verbeclair.core.data.verb.RoomVerbCatalog
 import com.vamvisions.verbeclair.core.database.dataset.FormRecord
@@ -38,6 +39,7 @@ import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import com.vamvisions.verbeclair.core.domain.favourite.FavouritesRepository
 import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
 import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
+import com.vamvisions.verbeclair.core.domain.speech.SpeechAvailability
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
 import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
 import com.vamvisions.verbeclair.core.presentation.generated.resources.score_percent
@@ -139,6 +141,45 @@ class VerbDetailsRootTest {
             waitForIdle()
 
             assertThat(speaker.spoken).containsExactly("je termine")
+        }
+
+    @Test
+    fun withoutAFrenchVoiceATapShowsTheSnackbarAndInstallOpensTheInstallation() =
+        runRootTest {
+            speaker.availability.value = SpeechAvailability.NoFrenchVoice
+            show(viewModel())
+            waitForText("to end")
+
+            onNodeWithContentDescription("Listen: je termine").performClick()
+            waitForText("No French voice installed")
+            onNodeWithText("Install").performClick()
+            waitForIdle()
+
+            assertThat(speaker.spoken).isEmpty()
+            assertThat(speaker.installs).isEqualTo(1)
+        }
+
+    @Test
+    fun whereNoVoiceCanBeInstalledTheSnackbarHasNoInstallAction() =
+        runRootTest {
+            speaker.availability.value = SpeechAvailability.NoFrenchVoice
+            speaker.canInstallVoice = false
+            show(viewModel())
+            waitForText("to end")
+
+            onNodeWithContentDescription("Listen: je termine").performClick()
+
+            waitForText("No French voice is installed on this device")
+            onAllNodes(hasText("Install")).assertCountEquals(0)
+        }
+
+    @Test
+    fun showingTheScreenLooksAtTheVoicesAgain() =
+        runRootTest {
+            show(viewModel())
+            waitForText("to end")
+
+            assertThat(speaker.refreshes).isEqualTo(1)
         }
 
     @Test

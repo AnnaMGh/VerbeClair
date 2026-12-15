@@ -203,6 +203,7 @@ internal fun ConjugationList(
     scrollAnchor: ScrollAnchorHolder,
     onListen: (spokenText: String) -> Unit,
     modifier: Modifier = Modifier,
+    listenEnabled: Boolean = true,
     layout: WindowLayout = currentWindowLayout(),
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(),
@@ -227,7 +228,7 @@ internal fun ConjugationList(
             if (header != null) {
                 item(key = "header") { header() }
             }
-            conjugation(items, onListen)
+            conjugation(items, onListen, listenEnabled)
         }
     }
 }
@@ -266,7 +267,11 @@ private fun KeepThePlaceAcrossLayouts(
 internal fun List<ConjugationItem>.indexToRestore(anchor: ScrollAnchor, headerCount: Int): Int =
     if (anchor.moodCode == null) 0 else indexOfAnchor(anchor)?.plus(headerCount) ?: 0
 
-private fun LazyListScope.conjugation(items: List<ConjugationItem>, onListen: (String) -> Unit) {
+private fun LazyListScope.conjugation(
+    items: List<ConjugationItem>,
+    onListen: (String) -> Unit,
+    listenEnabled: Boolean,
+) {
     items(items, key = { it.key }) { item ->
         val spacing = VerbeClairTheme.spacing
         // Figma `Tenses` frames end a mood with 8 dp below the last card.
@@ -282,8 +287,8 @@ private fun LazyListScope.conjugation(items: List<ConjugationItem>, onListen: (S
             is ConjugationItem.Pair -> {
                 TensePair(
                     modifier = Modifier.lineSpacing(sidePadding, moodEnd.takeIf { item.endsMood } ?: cardGap),
-                    first = { Tense(item.moodCode, item.first, onListen) },
-                    second = { Tense(item.moodCode, item.second, onListen) },
+                    first = { Tense(item.moodCode, item.first, onListen, listenEnabled) },
+                    second = { Tense(item.moodCode, item.second, onListen, listenEnabled) },
                 )
             }
 
@@ -296,7 +301,7 @@ private fun LazyListScope.conjugation(items: List<ConjugationItem>, onListen: (S
                         ),
                     horizontalArrangement = Arrangement.spacedBy(cardGap),
                 ) {
-                    item.tenses.forEach { Tense(item.moodCode, it, onListen, Modifier.weight(1f)) }
+                    item.tenses.forEach { Tense(item.moodCode, it, onListen, listenEnabled, Modifier.weight(1f)) }
                     // An unfinished line keeps the column width.
                     repeat(item.columns - item.tenses.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -313,6 +318,7 @@ private fun Tense(
     moodCode: VerbMoodCode,
     tense: TenseUi,
     onListen: (spokenText: String) -> Unit,
+    listenEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     TenseCard(
@@ -320,6 +326,7 @@ private fun Tense(
         rows = tense.rowParts,
         modifier = modifier.testTag(tenseCardTag(moodCode, tense.code)),
         onListen = { index -> onListen(tense.rows[index].spokenText) },
+        listenEnabled = listenEnabled,
     )
 }
 

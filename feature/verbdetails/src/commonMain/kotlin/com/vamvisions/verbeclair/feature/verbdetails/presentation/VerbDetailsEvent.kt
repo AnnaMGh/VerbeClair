@@ -5,4 +5,7 @@ sealed interface VerbDetailsEvent {
 
     /** Adding or removing the favourite failed; the star stays as it was. */
     data object FavouriteUpdateFailed : VerbDetailsEvent
+
+    /** A speaker icon was tapped on a device with no French voice (X-08). [canInstall] says whether to offer "Install". */
+    data class NoFrenchVoice(val canInstall: Boolean) : VerbDetailsEvent
 }

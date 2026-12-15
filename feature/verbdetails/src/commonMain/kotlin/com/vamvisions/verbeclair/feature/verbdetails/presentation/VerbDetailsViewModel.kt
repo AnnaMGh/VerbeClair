@@ -6,6 +6,7 @@ import com.vamvisions.verbeclair.core.domain.favourite.FavouritesRepository
 import com.vamvisions.verbeclair.core.domain.result.onFailure
 import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
 import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
+import com.vamvisions.verbeclair.core.domain.speech.SpeechAvailability
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -51,7 +52,10 @@ class VerbDetailsViewModel(
                     observeContent(catalog, slug),
                     favourites.observeSlugs().map { slug in it }.distinctUntilChanged(),
                     scores.observeScores(setOf(slug)).map { it[slug] }.distinctUntilChanged(),
-                ) { content, isFavourite, score -> VerbDetailsState(content, isFavourite, score, slug) }
+                    speaker.availability,
+                ) { content, isFavourite, score, availability ->
+                    VerbDetailsState(content, isFavourite, score, slug, availability)
+                }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), VerbDetailsState())
 
     private fun observeContent(catalog: VerbCatalog, slug: String): Flow<VerbDetailsContent> =
@@ -65,8 +69,27 @@ class VerbDetailsViewModel(
         when (action) {
             is VerbDetailsAction.OnOpenVerb -> openVerb(action.slug)
             VerbDetailsAction.OnToggleFavourite -> toggleFavourite()
-            is VerbDetailsAction.OnListen -> speaker.speak(action.spokenText)
+            is VerbDetailsAction.OnListen -> listen(action.spokenText)
             VerbDetailsAction.OnStop -> speaker.stop()
+            VerbDetailsAction.OnResume -> speaker.refreshAvailability()
+            VerbDetailsAction.OnInstallVoice -> speaker.installVoice()
+        }
+    }
+
+    /** Says the form, or tells why it cannot be said (X-08). A tap on an engine that failed looks at it again. */
+    private fun listen(spokenText: String) {
+        when (speaker.availability.value) {
+            SpeechAvailability.Available -> {
+                speaker.speak(spokenText)
+            }
+
+            SpeechAvailability.NoFrenchVoice -> {
+                _events.trySend(VerbDetailsEvent.NoFrenchVoice(canInstall = speaker.canInstallVoice))
+            }
+
+            SpeechAvailability.Unavailable -> {
+                speaker.refreshAvailability()
+            }
         }
     }
 

@@ -13,4 +13,10 @@ sealed interface VerbDetailsAction {
 
     /** The screen stopped being shown, or the app went to the background: the voice stops. */
     data object OnStop : VerbDetailsAction
+
+    /** The screen is in front again: the device is looked at once more, as a French voice may have been installed. */
+    data object OnResume : VerbDetailsAction
+
+    /** "Install" on the no-French-voice snackbar (X-08): the system's voice installation opens. */
+    data object OnInstallVoice : VerbDetailsAction
 }

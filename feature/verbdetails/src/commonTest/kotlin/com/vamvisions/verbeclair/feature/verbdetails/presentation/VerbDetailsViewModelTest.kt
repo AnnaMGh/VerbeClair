@@ -15,6 +15,7 @@ import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.vamvisions.verbeclair.core.designsystem.component.ConjugationPart
 import com.vamvisions.verbeclair.core.designsystem.component.ConjugationPartKind
+import com.vamvisions.verbeclair.core.domain.speech.SpeechAvailability
 import com.vamvisions.verbeclair.core.domain.verb.Auxiliary
 import com.vamvisions.verbeclair.core.domain.verb.VerbGroup
 import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode
@@ -334,6 +335,85 @@ class VerbDetailsViewModelTest {
             viewModel.onAction(VerbDetailsAction.OnStop)
 
             assertThat(speaker.stops).isEqualTo(1)
+        }
+
+    @Test
+    fun theSpeechAvailabilityIsPartOfTheState() =
+        runViewModelTest {
+            val viewModel = viewModel()
+            catalog.emit(PreviewData.terminer)
+            assertThat(viewModel.state.value.speechAvailability).isEqualTo(SpeechAvailability.Available)
+
+            speaker.availability.value = SpeechAvailability.NoFrenchVoice
+            assertThat(viewModel.state.value.speechAvailability).isEqualTo(SpeechAvailability.NoFrenchVoice)
+
+            speaker.availability.value = SpeechAvailability.Unavailable
+            assertThat(viewModel.state.value.speechAvailability).isEqualTo(SpeechAvailability.Unavailable)
+        }
+
+    @Test
+    fun aVoiceInstalledMeanwhileEnablesTheIconsOnResume() =
+        runViewModelTest {
+            speaker.availability.value = SpeechAvailability.NoFrenchVoice
+            val viewModel = viewModel()
+            catalog.emit(PreviewData.terminer)
+            assertThat(viewModel.state.value.speechAvailability).isEqualTo(SpeechAvailability.NoFrenchVoice)
+
+            viewModel.onAction(VerbDetailsAction.OnResume)
+            speaker.availability.value = SpeechAvailability.Available
+
+            assertThat(speaker.refreshes).isEqualTo(1)
+            assertThat(viewModel.state.value.speechAvailability).isEqualTo(SpeechAvailability.Available)
+        }
+
+    @Test
+    fun listeningWithoutAFrenchVoiceSpeaksNothingAndOffersTheInstallation() =
+        runViewModelTest {
+            speaker.availability.value = SpeechAvailability.NoFrenchVoice
+            val viewModel = viewModel()
+
+            viewModel.events.test {
+                viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+
+                assertThat(awaitItem()).isEqualTo(VerbDetailsEvent.NoFrenchVoice(canInstall = true))
+            }
+            assertThat(speaker.spoken).isEmpty()
+        }
+
+    @Test
+    fun whereNoVoiceCanBeInstalledTheEventSaysSo() =
+        runViewModelTest {
+            speaker.availability.value = SpeechAvailability.NoFrenchVoice
+            speaker.canInstallVoice = false
+            val viewModel = viewModel()
+
+            viewModel.events.test {
+                viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+
+                assertThat(awaitItem()).isEqualTo(VerbDetailsEvent.NoFrenchVoice(canInstall = false))
+            }
+        }
+
+    @Test
+    fun listeningWithAnEngineThatFailedLooksAtTheEngineAgain() =
+        runViewModelTest {
+            speaker.availability.value = SpeechAvailability.Unavailable
+            val viewModel = viewModel()
+
+            viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+
+            assertThat(speaker.spoken).isEmpty()
+            assertThat(speaker.refreshes).isEqualTo(1)
+        }
+
+    @Test
+    fun theInstallActionOpensTheVoiceInstallation() =
+        runViewModelTest {
+            val viewModel = viewModel()
+
+            viewModel.onAction(VerbDetailsAction.OnInstallVoice)
+
+            assertThat(speaker.installs).isEqualTo(1)
         }
 
     @Test
