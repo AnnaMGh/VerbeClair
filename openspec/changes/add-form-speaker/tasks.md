@@ -23,15 +23,16 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
 
 - [x] 2.1 Make `spokenText` win in `speakableText`; verify tests for a hinted form and for a blank hint
 - [x] 2.2 Stop on another icon, on leaving the screen, on opening another verb and on the app going to the background
-      (D4); verify ViewModel tests for each and a Root test for the lifecycle
+      (D4); verify ViewModel tests for each and a Root test for the lifecycle; the first form stopping when
+      another starts (`QUEUE_FLUSH` in `AndroidSpeechEngine`) is checked by hand on a Galaxy Note 20, no automated test
 - [x] 2.3 Slice done gate: tests, `./gradlew build`, device tests
 
 ## 3. Slice 3 — Hear a form (iOS)
 
-- [ ] 3.1 Add the `AVSpeechSynthesizer` implementation, the audio session and its Koin wiring (D8); verify iOS
+- [x] 3.1 Add the `AVSpeechSynthesizer` implementation, the audio session and its Koin wiring (D8); verify iOS
       simulator tests with a fake synthesizer for speak, stop and no voice
-- [ ] 3.2 Verify on a device: silent switch on, music playing, flight mode; result in the PR description
-- [ ] 3.3 Slice done gate: tests with `DEVELOPER_DIR`, `./gradlew build`, device tests
+- [x] 3.2 Verify on a device: silent switch on, music playing, flight mode; result in the PR description
+- [x] 3.3 Slice done gate: tests with `DEVELOPER_DIR`, `./gradlew build`, device tests
 
 ## 4. Slice 4 — No French voice
 

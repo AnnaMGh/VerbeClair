@@ -3,12 +3,22 @@ package com.vamvisions.verbeclair.core.data.di
 import com.vamvisions.verbeclair.core.data.bundle.IosResourceFileOpener
 import com.vamvisions.verbeclair.core.data.bundle.ResourceFileOpener
 import com.vamvisions.verbeclair.core.data.bundle.excludeFromBackup
+import com.vamvisions.verbeclair.core.data.speech.AvSpeechAudioSession
+import com.vamvisions.verbeclair.core.data.speech.AvSpeechSynthesizer
+import com.vamvisions.verbeclair.core.data.speech.QueuedFormSpeaker
+import com.vamvisions.verbeclair.core.data.speech.iosSpeechEngineOrNull
 import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.koin.core.module.Module
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import org.koin.dsl.onClose
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
@@ -49,9 +59,18 @@ private fun directory(directory: NSSearchPathDirectory): String {
 
 private const val FIRST_STEPS_DIRECTORY_NAME = "FirstSteps"
 
+/** `AVSpeechSynthesizer` is driven from the main thread. */
+private val FormSpeakerScope = named("formSpeakerScope")
+
 actual val platformModule: Module =
     module {
         single<PlatformPaths> { IosPlatformPaths() }
         single<ResourceFileOpener> { IosResourceFileOpener() }
-        single<FormSpeaker> { SilentFormSpeaker() }
+        single(FormSpeakerScope) { CoroutineScope(Dispatchers.Main + SupervisorJob()) } onClose { it?.cancel() }
+        single<FormSpeaker> {
+            QueuedFormSpeaker(
+                startEngine = { iosSpeechEngineOrNull(AvSpeechSynthesizer(), AvSpeechAudioSession()) },
+                scope = get(FormSpeakerScope),
+            )
+        }
     }
