@@ -17,8 +17,12 @@ to a form), A-8 (pronunciation hints), N-4 (accessible label). The speech needs 
   the default spelling (index 0). The screen text never changes.
 - One form at a time: tapping another icon, or leaving the screen, stops the current one. Tapping the icon that is
   already playing starts that form again.
-- No French voice on the device: the icons are disabled (dimmed) and, on Android, a tap shows the snackbar "No French
-  voice installed" with an **Install** action that opens the system voice-data install (Figma X-08).
+- No French voice on the device: the icons are disabled (dimmed, 30% as in Figma) and a tap shows a snackbar: on Android
+  "No French voice installed" with an **Install** action that opens the system voice-data install (Figma X-08); on iOS
+  "No French voice is installed on this device" without an action.
+- A speech engine that cannot start: the icons are dimmed and a tap looks at the engine again. Slice 4b adds the
+  snackbar "Speech isn’t working. Restart the app and try again." with a **Restart** action on Android, which restarts
+  the app and reopens the same verb.
 - The icon has the accessible label "Listen: \<form>", an 18 dp glyph and a 48 dp touch area. New strings in en, fr and ro.
 - Delivered on Android first. Until the iOS slice ships, the iOS app
   shows the icons enabled and says nothing; the disabled state comes with the "No French voice" slice.
@@ -50,10 +54,11 @@ Not in this change:
 
 ## Open questions (for the developer)
 
-- **Disabled look.** Figma X-08 says "speaker icons disabled" but gives no token or opacity for the dimmed icon. Proposed:
-  the theme's disabled content colour. Confirm or provide it in Figma.
-- **iOS with no French voice.** Notion and Figma only say that Android offers to install a voice. Proposed: on iOS the
-  disabled icon does nothing when tapped. Confirm.
+- **Disabled look.** Answered: the Listen instance in X-08 is `on-surface-variant` at 30% opacity; used as drawn.
+- **iOS with no French voice.** Answered by the developer: the icon is disabled and a tap shows the snackbar "No French
+  voice is installed on this device" without an action (copy written for this change, not in Figma).
+- **Speech engine that cannot start.** Answered by the developer: dimmed icons and a snackbar telling the user to restart
+  the app, with a Restart action that reopens the same verb (copy written for this change, not in Figma).
 - **Tapping the playing icon.** Notion is silent. Decided with the developer: it starts that form again (no "playing"
   state and no toggle).
 

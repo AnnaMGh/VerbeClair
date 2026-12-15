@@ -46,13 +46,19 @@ capability. A paired one-row card SHALL count the icon when it decides whether i
 - **THEN** they use the colours of that mode, as in Figma
 
 ### Requirement: No French voice state
-When the device has no French voice, the screen SHALL show the speaker icons disabled and, on Android, the snackbar "No
-French voice installed" with "Install" after a tap on an icon, as in X-08. The texts come in en, fr and ro.
+When the device has no French voice, the screen SHALL show the speaker icons disabled and, after a tap on an icon, a
+snackbar: on Android "No French voice installed" with "Install", as in X-08; on iOS "No French voice is installed on this
+device" without an action. When the speech engine cannot start, the icons are disabled the same way. The `form-speech`
+capability defines what the actions do. The texts come in en, fr and ro.
 
 #### Scenario: X-08
 - **WHEN** no French voice is installed
 - **THEN** the screen matches X-08, light and dark
 
+#### Scenario: Engine does not start
+- **WHEN** the speech engine cannot start
+- **THEN** the icons are dimmed
+
 #### Scenario: Languages
 - **WHEN** the app language is fr or ro
-- **THEN** the label "Listen: \<form>", the snackbar message and its action are in that language
+- **THEN** the label "Listen: \<form>", the snackbar messages and their actions are in that language
