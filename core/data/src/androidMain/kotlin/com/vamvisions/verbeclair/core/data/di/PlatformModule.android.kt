@@ -5,6 +5,7 @@ import com.vamvisions.verbeclair.core.data.bundle.AndroidResourceFileOpener
 import com.vamvisions.verbeclair.core.data.bundle.ResourceFileOpener
 import com.vamvisions.verbeclair.core.data.speech.AndroidSpeechEngine
 import com.vamvisions.verbeclair.core.data.speech.QueuedFormSpeaker
+import com.vamvisions.verbeclair.core.data.speech.installFrenchVoice
 import com.vamvisions.verbeclair.core.data.speech.startSpeechEngine
 import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
 import kotlinx.coroutines.CoroutineScope
@@ -42,6 +43,8 @@ actual val platformModule: Module =
             QueuedFormSpeaker(
                 startEngine = { startSpeechEngine { onInit -> AndroidSpeechEngine(context, onInit) } },
                 scope = get(FormSpeakerScope),
+                canInstallVoice = true,
+                openVoiceInstallation = { context.installFrenchVoice() },
             )
         }
     }

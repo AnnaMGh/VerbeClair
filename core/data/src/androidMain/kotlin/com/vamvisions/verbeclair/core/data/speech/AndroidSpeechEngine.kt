@@ -6,15 +6,16 @@ import android.speech.tts.TextToSpeech
 import java.util.Locale
 
 /**
- * The device's `TextToSpeech` voice in `fr-FR` (D-13). It reports a failed start when there is no engine or no
- * French voice. The app manifest declares the TTS service, without which Android 11+ hides every engine.
+ * The device's `TextToSpeech` voice in `fr-FR` (D-13). It reports a failed start only when there is no engine; a
+ * missing French voice is [hasFrenchVoice] being false, so the engine stays to be asked again after an install. The
+ * app manifest declares the TTS service, without which Android 11+ hides every engine.
  */
 internal class AndroidSpeechEngine(context: Context, onInit: (success: Boolean) -> Unit) : SpeechEngine {
 
     private val textToSpeech: TextToSpeech =
-        TextToSpeech(context) { status -> onInit(status == TextToSpeech.SUCCESS && useFrench()) }
+        TextToSpeech(context) { status -> onInit(status == TextToSpeech.SUCCESS) }
 
-    private fun useFrench(): Boolean = textToSpeech.setLanguage(Locale.FRANCE) >= TextToSpeech.LANG_AVAILABLE
+    override fun hasFrenchVoice(): Boolean = textToSpeech.setLanguage(Locale.FRANCE) >= TextToSpeech.LANG_AVAILABLE
 
     override fun speak(text: String) {
         // The older flags for "synthesize on the device", which keep the default voice (D-13: no network call).

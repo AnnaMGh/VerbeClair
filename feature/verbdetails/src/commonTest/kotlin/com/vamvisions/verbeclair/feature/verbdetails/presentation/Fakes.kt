@@ -7,6 +7,7 @@ import com.vamvisions.verbeclair.core.domain.result.EmptyResult
 import com.vamvisions.verbeclair.core.domain.result.Result
 import com.vamvisions.verbeclair.core.domain.score.TestScoreRepository
 import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
+import com.vamvisions.verbeclair.core.domain.speech.SpeechAvailability
 import com.vamvisions.verbeclair.core.domain.verb.ListQuery
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
 import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
@@ -86,6 +87,24 @@ class FakeTestScoreRepository(initial: Map<String, Int> = emptyMap()) : TestScor
 
 class FakeFormSpeaker : FormSpeaker {
     val spoken = mutableListOf<String>()
+
+    override val availability = MutableStateFlow(SpeechAvailability.Available)
+
+    override var canInstallVoice = true
+
+    var refreshes = 0
+        private set
+
+    var installs = 0
+        private set
+
+    override fun refreshAvailability() {
+        refreshes++
+    }
+
+    override fun installVoice() {
+        installs++
+    }
 
     var stops = 0
         private set
