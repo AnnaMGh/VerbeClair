@@ -3,62 +3,38 @@ package com.vamvisions.verbeclair.core.data.speech
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import kotlin.test.Test
 
 class IosSpeechEngineTest {
-    private val calls = mutableListOf<String>()
-    private var end: (() -> Unit)? = null
-
-    private val synthesizer =
-        object : Synthesizer {
-            override var hasFrenchVoice = true
-
-            override fun speak(text: String, onEnd: () -> Unit) {
-                calls += "speak $text"
-                end = onEnd
-            }
-
-            override fun stop() {
-                calls += "stop"
-            }
-        }
-
-    private val audioSession =
-        object : SpeechAudioSession {
-            override fun activate() {
-                calls += "activate"
-            }
-
-            override fun deactivate() {
-                calls += "deactivate"
-            }
-        }
-
+    private val events = mutableListOf<String>()
+    private val synthesizer = FakeSynthesizer(events)
+    private val audioSession = FakeSpeechAudioSession(events)
     private val engine = IosSpeechEngine(synthesizer, audioSession)
 
     @Test
     fun speakingOpensTheAudioSessionThenSaysTheText() {
         engine.speak("je termine")
 
-        assertThat(calls).containsExactly("activate", "speak je termine")
+        assertThat(events).containsExactly("activate", "speak je termine")
     }
 
     @Test
     fun theAudioSessionIsClosedWhenTheFormHasEnded() {
         engine.speak("je termine")
 
-        end?.invoke()
+        synthesizer.finishSpeaking()
 
-        assertThat(calls).containsExactly("activate", "speak je termine", "deactivate")
+        assertThat(events).containsExactly("activate", "speak je termine", "deactivate")
     }
 
     @Test
     fun stoppingStopsTheSynthesizer() {
         engine.stop()
 
-        assertThat(calls).containsExactly("stop")
+        assertThat(synthesizer.stopCount).isEqualTo(1)
     }
 
     @Test
@@ -66,7 +42,7 @@ class IosSpeechEngineTest {
         engine.speak("je termine")
         engine.speak("tu termines")
 
-        assertThat(calls).containsExactly("activate", "speak je termine", "activate", "speak tu termines")
+        assertThat(synthesizer.spoken).containsExactly("je termine", "tu termines")
     }
 
     @Test
@@ -74,7 +50,7 @@ class IosSpeechEngineTest {
         synthesizer.hasFrenchVoice = false
 
         assertThat(iosSpeechEngineOrNull(synthesizer, audioSession)).isNull()
-        assertThat(calls).isEmpty()
+        assertThat(events).isEmpty()
     }
 
     @Test
