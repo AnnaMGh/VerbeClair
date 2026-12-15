@@ -13,6 +13,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
@@ -34,6 +35,7 @@ import assertk.assertions.isBetween
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
+import com.vamvisions.verbeclair.core.designsystem.icon.VerbeClairIcons
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
 import kotlin.test.Test
 
@@ -102,6 +104,50 @@ class VerbDetailsComponentsTest {
 
             assertThat(taps).isEqualTo(1)
             assertTextNodes("je termine")
+        }
+
+    /** X-08: the icon is dimmed, yet a tap still arrives so the screen can say why nothing is spoken. */
+    @Test
+    fun aDisabledListenButtonStillCallsOnTap() =
+        runComposeUiTest {
+            var taps = 0
+            setContent {
+                VerbeClairTheme { ConjugationRow(parts = regular, onListen = { taps++ }, listenEnabled = false) }
+            }
+
+            onNodeWithContentDescription("Listen: je termine").assertIsEnabled().performClick()
+
+            assertThat(taps).isEqualTo(1)
+        }
+
+    @Test
+    fun aSnackbarWithAnActionCallsItOnTap() =
+        runComposeUiTest {
+            var actions = 0
+            setContent {
+                VerbeClairTheme {
+                    VerbeClairSnackbar(
+                        message = "No French voice installed",
+                        icon = VerbeClairIcons.CloudOff,
+                        action = VerbeClairSnackbarAction("Install") { actions++ },
+                    )
+                }
+            }
+
+            onNodeWithText("No French voice installed").assertExists()
+            onNodeWithText("Install").performClick()
+
+            assertThat(actions).isEqualTo(1)
+        }
+
+    @Test
+    fun aSnackbarWithoutAnActionHasNoButton() =
+        runComposeUiTest {
+            setContent {
+                VerbeClairTheme { VerbeClairSnackbar(message = "Hello", icon = VerbeClairIcons.Alert) }
+            }
+
+            onAllNodes(hasClickAction()).assertCountEquals(0)
         }
 
     /** Figma 7:63: the row stays 28 dp high, while the 18 dp icon takes taps over 48 dp. */

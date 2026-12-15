@@ -28,6 +28,9 @@ import org.jetbrains.compose.resources.stringResource
 // Figma 7:63, instance 52:283.
 private val ListenIconSize = 18.dp
 
+// Figma X-08 (62:8112, instance 52:283): the disabled Listen icon is drawn at 30% opacity.
+private const val LISTEN_DISABLED_ALPHA = 0.3f
+
 /** What a part of a conjugated form is, which decides its style. */
 enum class ConjugationPartKind {
     /** Every word other than the verb word, with spaces and separators: `on-surface-variant`. */
@@ -47,13 +50,15 @@ data class ConjugationPart(val text: String, val kind: ConjugationPartKind)
 /**
  * Conjugation row (Figma 7:63, Notion D-5, D-8): one conjugated form, made of [parts]. It is a single text, so it
  * wraps when it does not fit and a screen reader reads it whole (N-4). With [onListen] it has Figma's speaker button
- * on its right (D-13), labelled with the form; the button takes taps over 48 dp without making the row higher.
+ * on its right (D-13), labelled with the form; the button takes taps over 48 dp without making the row higher. With
+ * [listenEnabled] false the icon is dimmed (X-08) but still takes taps, so the screen can say why nothing is spoken.
  */
 @Composable
 fun ConjugationRow(
     parts: List<ConjugationPart>,
     modifier: Modifier = Modifier,
     onListen: (() -> Unit)? = null,
+    listenEnabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val baseStyle = VerbeClairTheme.typography.conjugationForm
@@ -86,7 +91,7 @@ fun ConjugationRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text = form, modifier = Modifier.weight(1f), style = baseStyle)
-            ListenButton(form = form.text, onClick = onListen)
+            ListenButton(form = form.text, enabled = listenEnabled, onClick = onListen)
         }
     }
 }
@@ -96,14 +101,21 @@ fun ConjugationRow(
  * state layer and touch area overflow the slot.
  */
 @Composable
-private fun ListenButton(form: String, onClick: () -> Unit) {
+private fun ListenButton(
+    form: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
     Box(modifier = Modifier.size(ListenIconSize), contentAlignment = Alignment.Center) {
         IconButton(onClick = onClick, modifier = Modifier.wrapContentSize(unbounded = true)) {
             Icon(
                 imageVector = VerbeClairIcons.Volume,
                 contentDescription = stringResource(Res.string.listen_form, form),
                 modifier = Modifier.size(ListenIconSize),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint =
+                    MaterialTheme.colorScheme.onSurfaceVariant.let {
+                        if (enabled) it else it.copy(alpha = LISTEN_DISABLED_ALPHA)
+                    },
             )
         }
     }
@@ -238,6 +250,24 @@ private fun ConjugationRowListenWrappingLightPreview() {
 private fun ConjugationRowListenWrappingDarkPreview() {
     ComponentPreview(darkTheme = true) {
         ConjugationRow(parts = longPreviewParts, onListen = {})
+    }
+}
+
+// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=62-8112
+@Preview(widthDp = 329)
+@Composable
+private fun ConjugationRowListenDisabledLightPreview() {
+    ComponentPreview(darkTheme = false) {
+        ConjugationRow(parts = listenPreviewParts, onListen = {}, listenEnabled = false)
+    }
+}
+
+// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=62-8284
+@Preview(widthDp = 329)
+@Composable
+private fun ConjugationRowListenDisabledDarkPreview() {
+    ComponentPreview(darkTheme = true) {
+        ConjugationRow(parts = listenPreviewParts, onListen = {}, listenEnabled = false)
     }
 }
 
