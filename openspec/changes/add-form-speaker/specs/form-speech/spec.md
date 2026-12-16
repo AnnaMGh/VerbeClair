@@ -68,6 +68,18 @@ icons without reopening the screen.
 - **WHEN** no French voice is installed on iOS and the user taps an icon
 - **THEN** the snackbar "No French voice is installed on this device" appears without an action, and nothing is spoken
 
+#### Scenario: Several taps without a voice
+- **WHEN** no French voice is installed and the user taps icons several times while the snackbar is shown
+- **THEN** one snackbar is shown, and once it is gone the next tap shows it again
+
+#### Scenario: Voice available while the snackbar is shown
+- **WHEN** the snackbar is shown and a French voice becomes available
+- **THEN** the snackbar goes away
+
+#### Scenario: Tap while the engine is starting
+- **WHEN** the user taps an icon before the speech engine has started and the device turns out to have no French voice
+- **THEN** nothing is spoken and the same snackbar appears
+
 #### Scenario: Voice installed later
 - **WHEN** the user installs a French voice and returns to the app
 - **THEN** the icons are enabled

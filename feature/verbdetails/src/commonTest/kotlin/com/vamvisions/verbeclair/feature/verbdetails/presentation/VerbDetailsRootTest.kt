@@ -233,6 +233,30 @@ class VerbDetailsRootTest {
         }
 
     @Test
+    fun aSnackbarCutShortByLeavingIsShownAgainOnTheNextTap() =
+        runRootTest {
+            speaker.availability.value = SpeechAvailability.NoFrenchVoice
+            lateinit var owner: TestLifecycleOwner
+            show(viewModel()) { screen ->
+                owner = remember { TestLifecycleOwner() }
+                CompositionLocalProvider(LocalLifecycleOwner provides owner, content = screen)
+            }
+            waitForText("to end")
+            onNodeWithContentDescription("Listen: je termine").performClick()
+            waitForText("No French voice installed")
+
+            runOnIdle { owner.lifecycle.currentState = Lifecycle.State.CREATED }
+            waitForIdle()
+            runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+            waitForIdle()
+            onAllNodes(hasText("No French voice installed")).assertCountEquals(0)
+
+            onNodeWithContentDescription("Listen: je termine").performClick()
+
+            waitForText("No French voice installed")
+        }
+
+    @Test
     fun showingTheScreenLooksAtTheVoicesAgain() =
         runRootTest {
             show(viewModel())

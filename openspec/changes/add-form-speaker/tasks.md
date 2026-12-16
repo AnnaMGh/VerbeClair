@@ -44,7 +44,7 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
       phone landscape and tablet pane), the action callback and the strings
 - [x] 4.3 Add `NoFrenchVoice` and `OnInstallVoice`, the Android install intent with its fallback; verify ViewModel and Root
       tests (one message at a time: `severalTapsWithoutAFrenchVoiceSendOneMessage`, `onceTheMessageIsGoneTheNextTapSendsItAgain`,
-      `theNoVoiceSnackbarGoesAwayOnceAVoiceIsAvailable`, `tapsMadeBeforeLeavingLeaveNoSnackbarsBehindOnceAVoiceIsInstalled`)
+      `theNoVoiceSnackbarGoesAwayOnceAVoiceIsAvailable`, `tapsMadeBeforeLeavingLeaveNoSnackbarsBehindOnceAVoiceIsInstalled`, `aSnackbarCutShortByLeavingIsShownAgainOnTheNextTap`)
       and a device test that the intent is sent; a tap made before the engine has started shows the same message
       (`aTapMadeWhileTheEngineStartsReportsThatThereIsNoFrenchVoice`, `aTapThatTurnsOutToHaveNoFrenchVoiceSendsTheMessage`,
       `aTapThatTurnsOutToHaveNoFrenchVoiceShowsTheSnackbar`)
