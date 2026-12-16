@@ -41,8 +41,8 @@ a double space.
 
 **D4. State and actions.** `VerbDetailsAction.OnListen(form)` calls `speak`. The state holds `speechAvailable`
 (collected from the port). A tap on an icon while the speaker is not `Available` sends `VerbDetailsEvent.NoFrenchVoice(canInstall)` or
-`SpeechUnavailable` (one-shot, rule R3) instead of speaking; at most one `NoFrenchVoice` message is outstanding until the Root sends
-`OnNoFrenchVoiceMessageGone`, and the Root dismisses it when a voice becomes available. `availability` is `Available`
+`SpeechUnavailable` (one-shot, rule R3) instead of speaking; at most one message of each kind is outstanding until the Root sends
+`OnNoFrenchVoiceMessageGone` or `OnSpeechUnavailableMessageGone`, and the Root dismisses the no-voice one when a voice becomes available. `availability` is `Available`
 until the engine has started, so a tap made before that can also end without a voice: the port calls the tap's
 `onNoFrenchVoice`, which sends the same event; on `Unavailable` it also calls `refreshAvailability()`; `OnInstallVoice` calls `installVoice()` on the port, which
 the platform implements (Android opens the installation, iOS cannot). `OnResume` calls `refreshAvailability()`. The ViewModel calls `stop()` in

@@ -42,6 +42,9 @@ class VerbDetailsViewModel(
     /** Whether a no-French-voice message was sent and is not gone yet: further taps must not queue more of them. */
     private val noFrenchVoiceMessagePending = MutableStateFlow(false)
 
+    /** The same for the "speech isn't working" message. */
+    private val speechUnavailableMessagePending = MutableStateFlow(false)
+
     private val openSlug = MutableStateFlow<String?>(null)
 
     /** Built from the three observed sources of the open verb, so nothing is read until the screen collects it. */
@@ -77,6 +80,7 @@ class VerbDetailsViewModel(
             VerbDetailsAction.OnResume -> speaker.refreshAvailability()
             VerbDetailsAction.OnInstallVoice -> speaker.installVoice()
             VerbDetailsAction.OnNoFrenchVoiceMessageGone -> noFrenchVoiceMessagePending.value = false
+            VerbDetailsAction.OnSpeechUnavailableMessageGone -> speechUnavailableMessagePending.value = false
         }
     }
 
@@ -93,7 +97,9 @@ class VerbDetailsViewModel(
 
             SpeechAvailability.Unavailable -> {
                 speaker.refreshAvailability()
-                _events.trySend(VerbDetailsEvent.SpeechUnavailable)
+                if (speechUnavailableMessagePending.compareAndSet(expect = false, update = true)) {
+                    _events.trySend(VerbDetailsEvent.SpeechUnavailable)
+                }
             }
         }
     }

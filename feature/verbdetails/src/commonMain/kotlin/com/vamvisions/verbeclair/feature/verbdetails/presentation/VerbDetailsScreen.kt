@@ -158,13 +158,17 @@ fun VerbDetailsRoot(
             }
 
             VerbDetailsEvent.SpeechUnavailable -> {
-                val visuals =
-                    VerbeClairSnackbarVisuals(
-                        message = speechUnavailableMessage,
-                        actionLabel = restartLabel.takeIf { onRestartApp != null },
-                    )
-                if (snackbarHostState.showSnackbar(visuals) == SnackbarResult.ActionPerformed) {
-                    onRestartApp?.invoke(slug)
+                try {
+                    val visuals =
+                        VerbeClairSnackbarVisuals(
+                            message = speechUnavailableMessage,
+                            actionLabel = restartLabel.takeIf { onRestartApp != null },
+                        )
+                    if (snackbarHostState.showSnackbar(visuals) == SnackbarResult.ActionPerformed) {
+                        onRestartApp?.invoke(slug)
+                    }
+                } finally {
+                    viewModel.onAction(VerbDetailsAction.OnSpeechUnavailableMessageGone)
                 }
             }
         }

@@ -22,4 +22,7 @@ sealed interface VerbDetailsAction {
 
     /** The no-French-voice snackbar is gone, however it went: the next tap may show it again. */
     data object OnNoFrenchVoiceMessageGone : VerbDetailsAction
+
+    /** The "speech isn't working" snackbar is gone, however it went: the next tap may show it again. */
+    data object OnSpeechUnavailableMessageGone : VerbDetailsAction
 }

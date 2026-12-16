@@ -289,6 +289,31 @@ class VerbDetailsRootTest {
         }
 
     @Test
+    fun aFailedEngineSnackbarCutShortByLeavingIsShownAgainOnTheNextTap() =
+        runRootTest {
+            val message = "Speech isn’t working. Restart the app and try again."
+            speaker.availability.value = SpeechAvailability.Unavailable
+            lateinit var owner: TestLifecycleOwner
+            show(viewModel()) { screen ->
+                owner = remember { TestLifecycleOwner() }
+                CompositionLocalProvider(LocalLifecycleOwner provides owner, content = screen)
+            }
+            waitForText("to end")
+            onNodeWithContentDescription("Listen: je termine").performClick()
+            waitForText(message)
+
+            runOnIdle { owner.lifecycle.currentState = Lifecycle.State.CREATED }
+            waitForIdle()
+            runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+            waitForIdle()
+            onAllNodes(hasText(message)).assertCountEquals(0)
+
+            onNodeWithContentDescription("Listen: je termine").performClick()
+
+            waitForText(message)
+        }
+
+    @Test
     fun showingTheScreenLooksAtTheVoicesAgain() =
         runRootTest {
             show(viewModel())
