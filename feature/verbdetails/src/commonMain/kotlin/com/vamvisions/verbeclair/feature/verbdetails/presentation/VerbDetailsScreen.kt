@@ -33,6 +33,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -134,6 +135,8 @@ fun VerbDetailsRoot(
     val speechUnavailableMessage = stringResource(Res.string.speech_unavailable)
     val restartLabel = stringResource(Res.string.speech_unavailable_restart)
 
+    // Read when Restart is tapped: another verb may have been opened while the snackbar was showing.
+    val currentSlug by rememberUpdatedState(slug)
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             VerbDetailsEvent.FavouriteUpdateFailed -> {
@@ -165,7 +168,7 @@ fun VerbDetailsRoot(
                             actionLabel = restartLabel.takeIf { onRestartApp != null },
                         )
                     if (snackbarHostState.showSnackbar(visuals) == SnackbarResult.ActionPerformed) {
-                        onRestartApp?.invoke(slug)
+                        onRestartApp?.invoke(currentSlug)
                     }
                 } finally {
                     viewModel.onAction(VerbDetailsAction.OnSpeechUnavailableMessageGone)

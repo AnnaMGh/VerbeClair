@@ -101,13 +101,14 @@ class VerbDetailsRootTest {
         viewModel: VerbDetailsViewModel,
         layout: WindowLayout = WindowLayout.Compact,
         onRestartApp: ((String) -> Unit)? = null,
+        slug: () -> String = { "terminer" },
         host: @Composable (@Composable () -> Unit) -> Unit = { it() },
     ) {
         setContent {
             host {
                 VerbeClairTheme {
                     VerbDetailsRoot(
-                        slug = "terminer",
+                        slug = slug(),
                         onBackClick = { events += "back" },
                         onSynonymClick = { events += "synonym $it" },
                         onBackToListClick = { events += "list" },
@@ -273,6 +274,24 @@ class VerbDetailsRootTest {
             waitForIdle()
 
             assertThat(restarts).containsExactly("terminer")
+        }
+
+    @Test
+    fun restartReopensTheVerbOpenedWhileTheSnackbarWasShowing() =
+        runRootTest {
+            speaker.availability.value = SpeechAvailability.Unavailable
+            var slug by mutableStateOf("terminer")
+            show(viewModel(), onRestartApp = { restarts += it }, slug = { slug })
+            waitForText("to end")
+            onNodeWithContentDescription("Listen: je termine").performClick()
+            waitForText("Speech isn’t working. Restart the app and try again.")
+
+            slug = "finir"
+            waitForText("to finish")
+            onNodeWithText("Restart").performClick()
+            waitForIdle()
+
+            assertThat(restarts).containsExactly("finir")
         }
 
     @Test
