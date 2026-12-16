@@ -19,4 +19,7 @@ sealed interface VerbDetailsAction {
 
     /** "Install" on the no-French-voice snackbar (X-08): the system's voice installation opens. */
     data object OnInstallVoice : VerbDetailsAction
+
+    /** The no-French-voice snackbar is gone, however it went: the next tap may show it again. */
+    data object OnNoFrenchVoiceMessageGone : VerbDetailsAction
 }

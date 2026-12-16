@@ -133,16 +133,29 @@ fun VerbDetailsRoot(
             }
 
             is VerbDetailsEvent.NoFrenchVoice -> {
-                val visuals =
-                    VerbeClairSnackbarVisuals(
-                        message = if (event.canInstall) noFrenchVoiceMessage else noFrenchVoiceOnDeviceMessage,
-                        icon = VerbeClairIcons.CloudOff,
-                        actionLabel = installLabel.takeIf { event.canInstall },
-                    )
-                if (snackbarHostState.showSnackbar(visuals) == SnackbarResult.ActionPerformed) {
-                    viewModel.onAction(VerbDetailsAction.OnInstallVoice)
+                try {
+                    val visuals =
+                        VerbeClairSnackbarVisuals(
+                            message = if (event.canInstall) noFrenchVoiceMessage else noFrenchVoiceOnDeviceMessage,
+                            icon = VerbeClairIcons.CloudOff,
+                            actionLabel = installLabel.takeIf { event.canInstall },
+                        )
+                    if (snackbarHostState.showSnackbar(visuals) == SnackbarResult.ActionPerformed) {
+                        viewModel.onAction(VerbDetailsAction.OnInstallVoice)
+                    }
+                } finally {
+                    // Also when the screen stops and cancels the snackbar, or no tap would show it again.
+                    viewModel.onAction(VerbDetailsAction.OnNoFrenchVoiceMessageGone)
                 }
             }
+        }
+    }
+    // A voice installed meanwhile makes the message wrong. Other snackbars in this host are left alone.
+    LaunchedEffect(viewModelState.speechAvailability) {
+        val shown = snackbarHostState.currentSnackbarData
+        val isNoFrenchVoiceMessage = (shown?.visuals as? VerbeClairSnackbarVisuals)?.icon == VerbeClairIcons.CloudOff
+        if (isNoFrenchVoiceMessage && viewModelState.speechAvailability != SpeechAvailability.NoFrenchVoice) {
+            shown.dismiss()
         }
     }
 

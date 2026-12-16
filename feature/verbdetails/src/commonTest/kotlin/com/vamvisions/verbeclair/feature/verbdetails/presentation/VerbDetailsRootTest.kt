@@ -174,6 +174,49 @@ class VerbDetailsRootTest {
         }
 
     @Test
+    fun theNoVoiceSnackbarGoesAwayOnceAVoiceIsAvailable() =
+        runRootTest {
+            speaker.availability.value = SpeechAvailability.NoFrenchVoice
+            show(viewModel())
+            waitForText("to end")
+            onNodeWithContentDescription("Listen: je termine").performClick()
+            waitForText("No French voice installed")
+
+            mainClock.autoAdvance = false
+            speaker.availability.value = SpeechAvailability.Available
+            mainClock.advanceTimeBy(1_500)
+
+            onAllNodes(hasText("No French voice installed")).assertCountEquals(0)
+        }
+
+    @Test
+    fun tapsMadeBeforeLeavingLeaveNoSnackbarsBehindOnceAVoiceIsInstalled() =
+        runRootTest {
+            speaker.availability.value = SpeechAvailability.NoFrenchVoice
+            lateinit var owner: TestLifecycleOwner
+            show(viewModel()) { screen ->
+                owner = remember { TestLifecycleOwner() }
+                CompositionLocalProvider(LocalLifecycleOwner provides owner, content = screen)
+            }
+            waitForText("to end")
+            repeat(3) {
+                onNodeWithContentDescription("Listen: je termine").performClick()
+                waitForIdle()
+            }
+            waitForText("No French voice installed")
+
+            runOnIdle { owner.lifecycle.currentState = Lifecycle.State.CREATED }
+            waitForIdle()
+            runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+            waitForIdle()
+            mainClock.autoAdvance = false
+            speaker.availability.value = SpeechAvailability.Available
+            mainClock.advanceTimeBy(1_500)
+
+            onAllNodes(hasText("No French voice installed")).assertCountEquals(0)
+        }
+
+    @Test
     fun showingTheScreenLooksAtTheVoicesAgain() =
         runRootTest {
             show(viewModel())

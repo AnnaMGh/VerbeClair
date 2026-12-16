@@ -40,7 +40,8 @@ identical to the screen. A JVM test runs it over the whole pinned dataset and ch
 a double space.
 
 **D4. State and actions.** `VerbDetailsAction.OnListen(form)` calls `speak`. The state holds `speechAvailable`
-(collected from the port). A tap on an icon while the speaker is not `Available` sends `VerbDetailsEvent.NoFrenchVoice(canInstall)` (one-shot, rule R3) instead of speaking; on `Unavailable` it only calls `refreshAvailability()` (the snackbar and Restart come with slice 4b); `OnInstallVoice` calls `installVoice()` on the port, which
+(collected from the port). A tap on an icon while the speaker is not `Available` sends `VerbDetailsEvent.NoFrenchVoice(canInstall)` (one-shot, rule R3) instead of speaking; at most one such message is outstanding until the Root sends
+`OnNoFrenchVoiceMessageGone`, and the Root dismisses it when a voice becomes available; on `Unavailable` it only calls `refreshAvailability()` (the snackbar and Restart come with slice 4b); `OnInstallVoice` calls `installVoice()` on the port, which
 the platform implements (Android opens the installation, iOS cannot). `OnResume` calls `refreshAvailability()`. The ViewModel calls `stop()` in
 `onCleared`, when a different verb is opened, and on `OnStop`. The Root sends `OnStop` when it stops or leaves the
 composition (`LifecycleStartEffect`): the app goes to the background, or the user leaves the screen, which does not
