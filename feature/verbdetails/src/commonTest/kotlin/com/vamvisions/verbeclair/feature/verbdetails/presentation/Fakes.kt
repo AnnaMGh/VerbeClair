@@ -109,8 +109,13 @@ class FakeFormSpeaker : FormSpeaker {
     var stops = 0
         private set
 
-    override fun speak(text: String) {
+    /** What the last [speak] wants called if the device turns out to have no French voice. */
+    var onNoFrenchVoice: () -> Unit = {}
+        private set
+
+    override fun speak(text: String, onNoFrenchVoice: () -> Unit) {
         spoken += text
+        this.onNoFrenchVoice = onNoFrenchVoice
     }
 
     override fun stop() {

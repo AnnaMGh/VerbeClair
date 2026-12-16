@@ -174,6 +174,22 @@ class VerbDetailsRootTest {
         }
 
     @Test
+    fun aTapThatTurnsOutToHaveNoFrenchVoiceShowsTheSnackbar() =
+        runRootTest {
+            show(viewModel())
+            waitForText("to end")
+            onNodeWithContentDescription("Listen: je termine").performClick()
+            waitForIdle()
+
+            runOnIdle {
+                speaker.availability.value = SpeechAvailability.NoFrenchVoice
+                speaker.onNoFrenchVoice()
+            }
+
+            waitForText("No French voice installed")
+        }
+
+    @Test
     fun theNoVoiceSnackbarGoesAwayOnceAVoiceIsAvailable() =
         runRootTest {
             speaker.availability.value = SpeechAvailability.NoFrenchVoice

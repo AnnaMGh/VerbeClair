@@ -28,7 +28,7 @@ queuing and model support this change has no use for. Neither documents the Andr
 needs. Decision: call the platform APIs directly.
 
 **D2. Port in `:core:domain`, implementations in `:core:data` platform source sets.**
-`FormSpeaker` has `speak(text)`, `stop()`, `availability: StateFlow<SpeechAvailability>` (`Available`,
+`FormSpeaker` has `speak(text, onNoFrenchVoice)`, `stop()`, `availability: StateFlow<SpeechAvailability>` (`Available`,
 `NoFrenchVoice`, `Unavailable`), `refreshAvailability()`, `canInstallVoice` and `installVoice()`. Implementations live in `core/data/src/androidMain` and `iosMain`, are provided by the
 platform Koin module, and the ViewModel only sees the interface. Alternative: a separate `:core:speech` module. Rejected:
 the module rules (R2) put platform data sources in `:core:data`, and one small class per platform does not justify a
@@ -41,7 +41,9 @@ a double space.
 
 **D4. State and actions.** `VerbDetailsAction.OnListen(form)` calls `speak`. The state holds `speechAvailable`
 (collected from the port). A tap on an icon while the speaker is not `Available` sends `VerbDetailsEvent.NoFrenchVoice(canInstall)` (one-shot, rule R3) instead of speaking; at most one such message is outstanding until the Root sends
-`OnNoFrenchVoiceMessageGone`, and the Root dismisses it when a voice becomes available; on `Unavailable` it only calls `refreshAvailability()` (the snackbar and Restart come with slice 4b); `OnInstallVoice` calls `installVoice()` on the port, which
+`OnNoFrenchVoiceMessageGone`, and the Root dismisses it when a voice becomes available. `availability` is `Available`
+until the engine has started, so a tap made before that can also end without a voice: the port calls the tap's
+`onNoFrenchVoice`, which sends the same event; on `Unavailable` it only calls `refreshAvailability()` (the snackbar and Restart come with slice 4b); `OnInstallVoice` calls `installVoice()` on the port, which
 the platform implements (Android opens the installation, iOS cannot). `OnResume` calls `refreshAvailability()`. The ViewModel calls `stop()` in
 `onCleared`, when a different verb is opened, and on `OnStop`. The Root sends `OnStop` when it stops or leaves the
 composition (`LifecycleStartEffect`): the app goes to the background, or the user leaves the screen, which does not

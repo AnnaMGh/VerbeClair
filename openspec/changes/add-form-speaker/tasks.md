@@ -45,7 +45,9 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
 - [x] 4.3 Add `NoFrenchVoice` and `OnInstallVoice`, the Android install intent with its fallback; verify ViewModel and Root
       tests (one message at a time: `severalTapsWithoutAFrenchVoiceSendOneMessage`, `onceTheMessageIsGoneTheNextTapSendsItAgain`,
       `theNoVoiceSnackbarGoesAwayOnceAVoiceIsAvailable`, `tapsMadeBeforeLeavingLeaveNoSnackbarsBehindOnceAVoiceIsInstalled`)
-      and a device test that the intent is sent
+      and a device test that the intent is sent; a tap made before the engine has started shows the same message
+      (`aTapMadeWhileTheEngineStartsReportsThatThereIsNoFrenchVoice`, `aTapThatTurnsOutToHaveNoFrenchVoiceSendsTheMessage`,
+      `aTapThatTurnsOutToHaveNoFrenchVoiceShowsTheSnackbar`)
 - [x] 4.4 Confirm the two open questions in the proposal (disabled token, iOS tap) and update the specs if the answer differs
 - [x] 4.5 Slice done gate: tests, `./gradlew build`, device tests
 

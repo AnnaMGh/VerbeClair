@@ -43,8 +43,10 @@ internal class QueuedFormSpeaker(
     private val _availability = MutableStateFlow(SpeechAvailability.Available)
     override val availability: StateFlow<SpeechAvailability> = _availability
 
-    /** A text to say, or null to stop. Conflated: only the latest request waits. */
-    private val requests = Channel<String?>(Channel.CONFLATED)
+    private class Tap(val text: String, val onNoFrenchVoice: () -> Unit)
+
+    /** A tap to say, or null to stop. Conflated: only the latest request waits. */
+    private val requests = Channel<Tap?>(Channel.CONFLATED)
 
     private val refreshes = Channel<Unit>(Channel.CONFLATED)
 
@@ -52,8 +54,8 @@ internal class QueuedFormSpeaker(
         scope.launch { serve() }
     }
 
-    override fun speak(text: String) {
-        requests.trySend(text)
+    override fun speak(text: String, onNoFrenchVoice: () -> Unit) {
+        requests.trySend(Tap(text, onNoFrenchVoice))
     }
 
     override fun stop() {
@@ -102,12 +104,12 @@ internal class QueuedFormSpeaker(
         _availability.update { voice }
     }
 
-    private fun SpeechEngine.handle(request: String?) {
+    private fun SpeechEngine.handle(request: Tap?) {
         if (request == null) {
             stop()
         } else {
             publish(this)
-            if (hasFrenchVoice()) speak(request)
+            if (hasFrenchVoice()) speak(request.text) else request.onNoFrenchVoice()
         }
     }
 }

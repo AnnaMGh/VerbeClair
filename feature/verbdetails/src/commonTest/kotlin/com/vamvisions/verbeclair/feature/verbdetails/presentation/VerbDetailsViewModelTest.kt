@@ -425,6 +425,24 @@ class VerbDetailsViewModelTest {
         }
 
     @Test
+    fun aTapThatTurnsOutToHaveNoFrenchVoiceSendsTheMessage() =
+        runViewModelTest {
+            val viewModel = viewModel()
+
+            viewModel.events.test {
+                viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+                expectNoEvents()
+
+                speaker.availability.value = SpeechAvailability.NoFrenchVoice
+                speaker.onNoFrenchVoice()
+
+                assertThat(awaitItem()).isEqualTo(VerbDetailsEvent.NoFrenchVoice(canInstall = true))
+                viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+                expectNoEvents()
+            }
+        }
+
+    @Test
     fun listeningWithAnEngineThatFailedLooksAtTheEngineAgain() =
         runViewModelTest {
             speaker.availability.value = SpeechAvailability.Unavailable

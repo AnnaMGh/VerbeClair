@@ -28,8 +28,12 @@ interface FormSpeaker {
     /** Opens the system's voice installation. Does nothing when [canInstallVoice] is false. */
     fun installVoice()
 
-    /** Says [text] from its start, stopping whatever is being said. */
-    fun speak(text: String)
+    /**
+     * Says [text] from its start, stopping whatever is being said. When the device turns out to have no French voice,
+     * which may only be known once the engine has started, nothing is said and [onNoFrenchVoice] is called, after
+     * [availability] says so. A request replaced by a newer one or by [stop] before it is handled reports nothing.
+     */
+    fun speak(text: String, onNoFrenchVoice: () -> Unit)
 
     fun stop()
 }

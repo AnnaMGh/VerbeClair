@@ -84,7 +84,7 @@ class VerbDetailsViewModel(
     private fun listen(spokenText: String) {
         when (speaker.availability.value) {
             SpeechAvailability.Available -> {
-                speaker.speak(spokenText)
+                speaker.speak(spokenText, onNoFrenchVoice = ::tellThereIsNoFrenchVoice)
             }
 
             SpeechAvailability.NoFrenchVoice -> {
