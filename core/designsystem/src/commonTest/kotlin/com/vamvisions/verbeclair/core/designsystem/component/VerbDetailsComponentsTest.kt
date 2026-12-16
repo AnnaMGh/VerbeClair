@@ -2,6 +2,9 @@ package com.vamvisions.verbeclair.core.designsystem.component
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -118,6 +121,21 @@ class VerbDetailsComponentsTest {
             onNodeWithContentDescription("Listen: je termine").assertIsEnabled().performClick()
 
             assertThat(taps).isEqualTo(1)
+        }
+
+    @Test
+    fun theListenIconIsDimmedOnlyWhenListeningIsDisabled() =
+        runComposeUiTest {
+            var enabled by mutableStateOf(true)
+            setContent {
+                VerbeClairTheme { ConjugationRow(parts = regular, onListen = {}, listenEnabled = enabled) }
+            }
+            val button = onNodeWithContentDescription("Listen: je termine")
+            button.assert(SemanticsMatcher.expectValue(ListenDimmed, expectedValue = false))
+
+            enabled = false
+
+            button.assert(SemanticsMatcher.expectValue(ListenDimmed, expectedValue = true))
         }
 
     @Test

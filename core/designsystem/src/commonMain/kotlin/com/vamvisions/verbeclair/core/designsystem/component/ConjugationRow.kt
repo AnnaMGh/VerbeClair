@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,6 +32,9 @@ private val ListenIconSize = 18.dp
 
 // Figma X-08 (62:8112, instance 52:283): the disabled Listen icon is drawn at 30% opacity.
 private const val LISTEN_DISABLED_ALPHA = 0.3f
+
+/** Whether a listen button draws its icon dimmed. A colour is not in the semantics tree, so UI tests read this. */
+val ListenDimmed = SemanticsPropertyKey<Boolean>("ListenDimmed")
 
 /** What a part of a conjugated form is, which decides its style. */
 enum class ConjugationPartKind {
@@ -107,7 +112,10 @@ private fun ListenButton(
     onClick: () -> Unit,
 ) {
     Box(modifier = Modifier.size(ListenIconSize), contentAlignment = Alignment.Center) {
-        IconButton(onClick = onClick, modifier = Modifier.wrapContentSize(unbounded = true)) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier.wrapContentSize(unbounded = true).semantics { this[ListenDimmed] = !enabled },
+        ) {
             Icon(
                 imageVector = VerbeClairIcons.Volume,
                 contentDescription = stringResource(Res.string.listen_form, form),
