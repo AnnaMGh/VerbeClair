@@ -126,6 +126,50 @@ private fun TenseCardSixRowsDarkPreview() {
     }
 }
 
+// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=62-8110
+@Preview(widthDp = 361)
+@Composable
+private fun TenseCardListenDisabledLightPreview() {
+    ComponentPreview(darkTheme = false) {
+        TenseCard(
+            tense = "Présent",
+            rows =
+                listOf(
+                    "je " to "e",
+                    "tu " to "es",
+                    "il/elle " to "e",
+                    "nous " to "ons",
+                    "vous " to "ez",
+                    "ils/elles " to "ent",
+                ).map { (pronoun, ending) -> previewRow(pronoun, "termin", ending) },
+            onListen = {},
+            listenEnabled = false,
+        )
+    }
+}
+
+// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=62-8282
+@Preview(widthDp = 361)
+@Composable
+private fun TenseCardListenDisabledDarkPreview() {
+    ComponentPreview(darkTheme = true) {
+        TenseCard(
+            tense = "Présent",
+            rows =
+                listOf(
+                    "je " to "e",
+                    "tu " to "es",
+                    "il/elle " to "e",
+                    "nous " to "ons",
+                    "vous " to "ez",
+                    "ils/elles " to "ent",
+                ).map { (pronoun, ending) -> previewRow(pronoun, "termin", ending) },
+            onListen = {},
+            listenEnabled = false,
+        )
+    }
+}
+
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=7-72
 @Preview(widthDp = 240)
 @Composable
