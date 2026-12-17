@@ -91,3 +91,5 @@ with its Listen instance 52:283 (18×18), Snackbar [7-144](https://www.figma.com
 5. **Smooth scrolling.** Scrolling Verb details lags on a Galaxy Note 20 Ultra 5G (Android 13): measure, find the
    cause and fix it. The cause is not known yet, so the layers it touches are not either.
 6. **Docs.** Sync the specs and archive (before `/finalize`, per AGENTS.md item 9).
+
+Each slice gets one `/verify` round, with the stop line of rule R11 for which findings to fix.
