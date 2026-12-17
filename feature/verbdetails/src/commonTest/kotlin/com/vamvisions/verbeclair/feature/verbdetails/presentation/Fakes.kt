@@ -98,8 +98,12 @@ class FakeFormSpeaker : FormSpeaker {
     var installs = 0
         private set
 
+    /** What the next look at the device finds; null leaves [availability] as it is. */
+    var availabilityAfterRefresh: SpeechAvailability? = null
+
     override fun refreshAvailability() {
         refreshes++
+        availabilityAfterRefresh?.let { availability.value = it }
     }
 
     override fun installVoice() {

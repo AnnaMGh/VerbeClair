@@ -358,12 +358,12 @@ class VerbDetailsViewModelTest {
             val viewModel = viewModel()
             catalog.emit(PreviewData.terminer)
             assertThat(viewModel.state.value.speechAvailability).isEqualTo(SpeechAvailability.NoFrenchVoice)
+            speaker.availabilityAfterRefresh = SpeechAvailability.Available
 
             viewModel.onAction(VerbDetailsAction.OnResume)
-            speaker.availability.value = SpeechAvailability.Available
 
-            assertThat(speaker.refreshes).isEqualTo(1)
             assertThat(viewModel.state.value.speechAvailability).isEqualTo(SpeechAvailability.Available)
+            assertThat(speaker.refreshes).isEqualTo(1)
         }
 
     @Test
