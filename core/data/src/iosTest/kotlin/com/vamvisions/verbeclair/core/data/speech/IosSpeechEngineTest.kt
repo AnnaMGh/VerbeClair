@@ -4,8 +4,8 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
-import assertk.assertions.isNotNull
-import assertk.assertions.isNull
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
 import kotlin.test.Test
 
 class IosSpeechEngineTest {
@@ -46,15 +46,12 @@ class IosSpeechEngineTest {
     }
 
     @Test
-    fun noEngineWithoutAFrenchVoice() {
+    fun theEngineSaysWhetherTheDeviceHasAFrenchVoice() {
+        assertThat(engine.hasFrenchVoice()).isTrue()
+
         synthesizer.hasFrenchVoice = false
 
-        assertThat(iosSpeechEngineOrNull(synthesizer, audioSession)).isNull()
+        assertThat(engine.hasFrenchVoice()).isFalse()
         assertThat(events).isEmpty()
-    }
-
-    @Test
-    fun anEngineWithAFrenchVoice() {
-        assertThat(iosSpeechEngineOrNull(synthesizer, audioSession)).isNotNull()
     }
 }

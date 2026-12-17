@@ -20,7 +20,7 @@ private val BorderWidth = 1.dp
 /**
  * Tense card (Figma 7:72, Notion D-4): the [tense] name over one [ConjugationRow] per entry of [rows], on an outlined
  * `surface-container-low` card. [rows] holds the parts of each form, in display order. With [onListen] every row has a
- * speaker button, which reports the row's index.
+ * speaker button, which reports the row's index and is dimmed when [listenEnabled] is false.
  */
 @Composable
 fun TenseCard(
@@ -28,6 +28,7 @@ fun TenseCard(
     rows: List<List<ConjugationPart>>,
     modifier: Modifier = Modifier,
     onListen: ((rowIndex: Int) -> Unit)? = null,
+    listenEnabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val spacing = VerbeClairTheme.spacing
@@ -51,7 +52,7 @@ fun TenseCard(
                 color = colors.primary,
             )
             rows.forEachIndexed { index, parts ->
-                ConjugationRow(parts = parts, onListen = onListen?.let { { it(index) } })
+                ConjugationRow(parts = parts, onListen = onListen?.let { { it(index) } }, listenEnabled = listenEnabled)
             }
         }
     }
@@ -121,6 +122,50 @@ private fun TenseCardSixRowsDarkPreview() {
                     "ils/elles " to "ent",
                 ).map { (pronoun, ending) -> previewRow(pronoun, "termin", ending) },
             onListen = {},
+        )
+    }
+}
+
+// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=62-8110
+@Preview(widthDp = 361)
+@Composable
+private fun TenseCardListenDisabledLightPreview() {
+    ComponentPreview(darkTheme = false) {
+        TenseCard(
+            tense = "Présent",
+            rows =
+                listOf(
+                    "je " to "e",
+                    "tu " to "es",
+                    "il/elle " to "e",
+                    "nous " to "ons",
+                    "vous " to "ez",
+                    "ils/elles " to "ent",
+                ).map { (pronoun, ending) -> previewRow(pronoun, "termin", ending) },
+            onListen = {},
+            listenEnabled = false,
+        )
+    }
+}
+
+// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=62-8282
+@Preview(widthDp = 361)
+@Composable
+private fun TenseCardListenDisabledDarkPreview() {
+    ComponentPreview(darkTheme = true) {
+        TenseCard(
+            tense = "Présent",
+            rows =
+                listOf(
+                    "je " to "e",
+                    "tu " to "es",
+                    "il/elle " to "e",
+                    "nous " to "ons",
+                    "vous " to "ez",
+                    "ils/elles " to "ent",
+                ).map { (pronoun, ending) -> previewRow(pronoun, "termin", ending) },
+            onListen = {},
+            listenEnabled = false,
         )
     }
 }

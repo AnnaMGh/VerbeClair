@@ -3,10 +3,14 @@ package com.vamvisions.verbeclair.feature.verbdetails.presentation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -31,11 +35,13 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isLessThan
+import com.vamvisions.verbeclair.core.designsystem.component.ListenDimmed
 import com.vamvisions.verbeclair.core.designsystem.generated.resources.app_bar_back
 import com.vamvisions.verbeclair.core.designsystem.generated.resources.favourite_add
 import com.vamvisions.verbeclair.core.designsystem.generated.resources.favourite_remove
 import com.vamvisions.verbeclair.core.designsystem.generated.resources.test_start
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
+import com.vamvisions.verbeclair.core.domain.speech.SpeechAvailability
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.Res
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.synonyms_title
@@ -77,6 +83,54 @@ class VerbDetailsScreenTest {
             }
         }
     }
+
+    @Test
+    fun theSpeakerIconsFollowTheSpeechAvailabilityInPortrait() = assertSpeakerIconsFollowTheAvailability(WindowLayout.Compact)
+
+    @Test
+    fun theSpeakerIconsFollowTheSpeechAvailabilityInPhoneLandscape() = assertSpeakerIconsFollowTheAvailability(WindowLayout.PhoneLandscape)
+
+    @Test
+    fun theSpeakerIconsFollowTheSpeechAvailabilityInTheTabletPane() = assertSpeakerIconsFollowTheAvailability(WindowLayout.ListDetail)
+
+    /** X-08. Infinitif has two cards side by side and Indicatif full cards, so both ways a card is placed are seen. */
+    private fun assertSpeakerIconsFollowTheAvailability(layout: WindowLayout) =
+        runComposeUiTest {
+            var state by mutableStateOf(loaded())
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(minOf(LocalDensity.current.density, 1f))) {
+                    VerbeClairTheme {
+                        Box(Modifier.requiredSize(1_100.dp, 2_400.dp)) {
+                            VerbDetailsScreen(
+                                state = state,
+                                layout = layout,
+                                appLanguage = "en",
+                                onAction = {},
+                                onBackClick = {},
+                                onSynonymClick = {},
+                                onTestClick = {},
+                                onBackToListClick = {},
+                            )
+                        }
+                    }
+                }
+            }
+            val icons = hasContentDescription("Listen: ", substring = true)
+            val count = onAllNodes(icons).fetchSemanticsNodes().size
+            assertThat(count).isGreaterThan(6)
+
+            listOf(
+                SpeechAvailability.Available to false,
+                SpeechAvailability.NoFrenchVoice to true,
+                SpeechAvailability.Unavailable to true,
+                SpeechAvailability.Available to false,
+            ).forEach { (availability, dimmed) ->
+                state = state.copy(speechAvailability = availability)
+                waitForIdle()
+
+                onAllNodes(icons and SemanticsMatcher.expectValue(ListenDimmed, dimmed)).assertCountEquals(count)
+            }
+        }
 
     private val appBarTitle = hasText("terminer") and hasAnyAncestor(hasTestTag(VerbDetailsTestTags.APP_BAR))
 

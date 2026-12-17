@@ -5,4 +5,8 @@
     <string name="unavailable_title">Ce verbe n’est plus disponible</string>
     <string name="unavailable_body">Il a été supprimé lors de la dernière mise à jour des verbes.</string>
     <string name="unavailable_back_to_list">Retour à la liste</string>
+    <!-- No French voice (X-08) -->
+    <string name="no_french_voice">Aucune voix française installée</string>
+    <string name="no_french_voice_install">Installer</string>
+    <string name="no_french_voice_on_device">Aucune voix française n’est installée sur cet appareil</string>
 </resources>

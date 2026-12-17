@@ -5,4 +5,8 @@
     <string name="unavailable_title">This verb is no longer available</string>
     <string name="unavailable_body">It was removed in the latest verb data update.</string>
     <string name="unavailable_back_to_list">Back to the list</string>
+    <!-- No French voice (X-08) -->
+    <string name="no_french_voice">No French voice installed</string>
+    <string name="no_french_voice_install">Install</string>
+    <string name="no_french_voice_on_device">No French voice is installed on this device</string>
 </resources>

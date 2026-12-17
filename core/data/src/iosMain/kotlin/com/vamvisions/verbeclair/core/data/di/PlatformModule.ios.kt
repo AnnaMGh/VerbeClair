@@ -5,8 +5,8 @@ import com.vamvisions.verbeclair.core.data.bundle.ResourceFileOpener
 import com.vamvisions.verbeclair.core.data.bundle.excludeFromBackup
 import com.vamvisions.verbeclair.core.data.speech.AvSpeechAudioSession
 import com.vamvisions.verbeclair.core.data.speech.AvSpeechSynthesizer
+import com.vamvisions.verbeclair.core.data.speech.IosSpeechEngine
 import com.vamvisions.verbeclair.core.data.speech.QueuedFormSpeaker
-import com.vamvisions.verbeclair.core.data.speech.iosSpeechEngineOrNull
 import com.vamvisions.verbeclair.core.domain.speech.FormSpeaker
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
@@ -69,7 +69,7 @@ actual val platformModule: Module =
         single(FormSpeakerScope) { CoroutineScope(Dispatchers.Main + SupervisorJob()) } onClose { it?.cancel() }
         single<FormSpeaker> {
             QueuedFormSpeaker(
-                startEngine = { iosSpeechEngineOrNull(AvSpeechSynthesizer(), AvSpeechAudioSession()) },
+                startEngine = { IosSpeechEngine(AvSpeechSynthesizer(), AvSpeechAudioSession()) },
                 scope = get(FormSpeakerScope),
             )
         }

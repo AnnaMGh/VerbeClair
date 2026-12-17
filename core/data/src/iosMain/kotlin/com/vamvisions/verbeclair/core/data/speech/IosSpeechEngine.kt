@@ -27,6 +27,8 @@ internal interface SpeechAudioSession {
 internal class IosSpeechEngine(private val synthesizer: Synthesizer, private val audioSession: SpeechAudioSession) :
     SpeechEngine {
 
+    override fun hasFrenchVoice(): Boolean = synthesizer.hasFrenchVoice
+
     override fun speak(text: String) {
         audioSession.activate()
         synthesizer.speak(text, onEnd = audioSession::deactivate)
@@ -40,7 +42,3 @@ internal class IosSpeechEngine(private val synthesizer: Synthesizer, private val
         synthesizer.stop()
     }
 }
-
-/** The engine for [synthesizer], or null when the device has no French voice, so the next tap looks again. */
-internal fun iosSpeechEngineOrNull(synthesizer: Synthesizer, audioSession: SpeechAudioSession): SpeechEngine? =
-    if (synthesizer.hasFrenchVoice) IosSpeechEngine(synthesizer, audioSession) else null

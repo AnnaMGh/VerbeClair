@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vamvisions.verbeclair.core.designsystem.component.AppBarTitleStyle
@@ -48,16 +50,23 @@ import com.vamvisions.verbeclair.core.designsystem.component.EmptyState
 import com.vamvisions.verbeclair.core.designsystem.component.EmptyStateTone
 import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairAppBar
 import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairButton
+import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairSnackbar
+import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairSnackbarAction
 import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairSnackbarHost
+import com.vamvisions.verbeclair.core.designsystem.component.VerbeClairSnackbarVisuals
 import com.vamvisions.verbeclair.core.designsystem.flag.flagScreenBackground
 import com.vamvisions.verbeclair.core.designsystem.icon.VerbeClairIcons
 import com.vamvisions.verbeclair.core.designsystem.theme.VerbeClairTheme
+import com.vamvisions.verbeclair.core.domain.speech.SpeechAvailability
 import com.vamvisions.verbeclair.core.domain.verb.VerbDetails
 import com.vamvisions.verbeclair.core.presentation.event.ObserveAsEvents
 import com.vamvisions.verbeclair.core.presentation.generated.resources.favourite_update_failed
 import com.vamvisions.verbeclair.core.presentation.window.WindowLayout
 import com.vamvisions.verbeclair.core.presentation.window.currentWindowLayout
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.Res
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.no_french_voice
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.no_french_voice_install
+import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.no_french_voice_on_device
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_back_to_list
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_body
 import com.vamvisions.verbeclair.feature.verbdetails.generated.resources.unavailable_title
@@ -80,8 +89,8 @@ private val NoInsets = WindowInsets(0, 0, 0, 0)
 
 /**
  * Screen 2 for the verb [slug], wired to its ViewModel (design D3), which is told the new slug when it changes. The
- * scroll states start over for another slug and are saved across recreation. A failed favourite change is shown as a
- * snackbar; the other callbacks are the caller's navigation.
+ * scroll states start over for another slug and are saved across recreation. A failed favourite change and a device
+ * with no French voice (X-08) are shown as snackbars; the other callbacks are the caller's navigation.
  */
 @Composable
 fun VerbDetailsRoot(
@@ -101,6 +110,11 @@ fun VerbDetailsRoot(
     LaunchedEffect(slug) { viewModel.onAction(VerbDetailsAction.OnOpenVerb(slug)) }
     // The ViewModel outlives the screen, so leaving it and the app going to the background are told from here.
     LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onAction(VerbDetailsAction.OnStop) } }
+    // A French voice may have been installed while the app was away (X-08).
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onAction(VerbDetailsAction.OnResume)
+        onPauseOrDispose {}
+    }
     val viewModelState by viewModel.state.collectAsStateWithLifecycle()
     // Until the ViewModel follows the new slug, the previous verb must not show: it is Loading, as for a first open.
     val state = if (viewModelState.slug == slug) viewModelState else VerbDetailsState()
@@ -108,11 +122,40 @@ fun VerbDetailsRoot(
     val snackbarHostState = remember { SnackbarHostState() }
     val favouriteFailedMessage = stringResource(CoreRes.string.favourite_update_failed)
 
+    val noFrenchVoiceMessage = stringResource(Res.string.no_french_voice)
+    val noFrenchVoiceOnDeviceMessage = stringResource(Res.string.no_french_voice_on_device)
+    val installLabel = stringResource(Res.string.no_french_voice_install)
+
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             VerbDetailsEvent.FavouriteUpdateFailed -> {
                 snackbarHostState.showSnackbar(favouriteFailedMessage, duration = SnackbarDuration.Short)
             }
+
+            is VerbDetailsEvent.NoFrenchVoice -> {
+                try {
+                    val visuals =
+                        VerbeClairSnackbarVisuals(
+                            message = if (event.canInstall) noFrenchVoiceMessage else noFrenchVoiceOnDeviceMessage,
+                            icon = VerbeClairIcons.CloudOff,
+                            actionLabel = installLabel.takeIf { event.canInstall },
+                        )
+                    if (snackbarHostState.showSnackbar(visuals) == SnackbarResult.ActionPerformed) {
+                        viewModel.onAction(VerbDetailsAction.OnInstallVoice)
+                    }
+                } finally {
+                    // Also when the screen stops and cancels the snackbar, or no tap would show it again.
+                    viewModel.onAction(VerbDetailsAction.OnNoFrenchVoiceMessageGone)
+                }
+            }
+        }
+    }
+    // A voice installed meanwhile makes the message wrong. Other snackbars in this host are left alone.
+    LaunchedEffect(viewModelState.speechAvailability) {
+        val shown = snackbarHostState.currentSnackbarData
+        val isNoFrenchVoiceMessage = (shown?.visuals as? VerbeClairSnackbarVisuals)?.icon == VerbeClairIcons.CloudOff
+        if (isNoFrenchVoiceMessage && viewModelState.speechAvailability != SpeechAvailability.NoFrenchVoice) {
+            shown.dismiss()
         }
     }
 
@@ -186,12 +229,14 @@ fun VerbDetailsScreen(
             )
         }
     val onListen = { spokenText: String -> onAction(VerbDetailsAction.OnListen(spokenText)) }
+    val listenEnabled = state.speechAvailability == SpeechAvailability.Available
     when (layout) {
         WindowLayout.Compact -> {
             PortraitDetails(
                 state.content,
                 header,
                 onListen,
+                listenEnabled,
                 onBackClick,
                 onBackToListClick,
                 listState,
@@ -205,6 +250,7 @@ fun VerbDetailsScreen(
                 state.content,
                 header,
                 onListen,
+                listenEnabled,
                 onBackClick,
                 onBackToListClick,
                 listState,
@@ -215,7 +261,16 @@ fun VerbDetailsScreen(
         }
 
         WindowLayout.ListDetail -> {
-            PaneDetails(state.content, header, onListen, onBackToListClick, listState, scrollAnchor, modifier)
+            PaneDetails(
+                state.content,
+                header,
+                onListen,
+                listenEnabled,
+                onBackToListClick,
+                listState,
+                scrollAnchor,
+                modifier,
+            )
         }
     }
 }
@@ -227,6 +282,7 @@ private fun PortraitDetails(
     content: VerbDetailsContent,
     header: Header,
     onListen: (String) -> Unit,
+    listenEnabled: Boolean,
     onBackClick: () -> Unit,
     onBackToListClick: () -> Unit,
     listState: LazyListState,
@@ -265,6 +321,7 @@ private fun PortraitDetails(
                     listState = listState,
                     scrollAnchor = scrollAnchor,
                     onListen = onListen,
+                    listenEnabled = listenEnabled,
                     contentPadding = PaddingValues(),
                     header = { header(Modifier, content.verb) { titleRowHeight = it } },
                 )
@@ -278,6 +335,7 @@ private fun LandscapeDetails(
     content: VerbDetailsContent,
     header: Header,
     onListen: (String) -> Unit,
+    listenEnabled: Boolean,
     onBackClick: () -> Unit,
     onBackToListClick: () -> Unit,
     listState: LazyListState,
@@ -312,6 +370,7 @@ private fun LandscapeDetails(
             listState = listState,
             scrollAnchor = scrollAnchor,
             onListen = onListen,
+            listenEnabled = listenEnabled,
             // Figma PL-02 (87:9867): the first mood header sits 4 dp below the top of the conjugation.
             contentPadding = PaddingValues(top = VerbeClairTheme.spacing.space4, bottom = bottomInset),
             modifier = Modifier.weight(1f),
@@ -324,6 +383,7 @@ private fun PaneDetails(
     content: VerbDetailsContent,
     header: Header,
     onListen: (String) -> Unit,
+    listenEnabled: Boolean,
     onBackToListClick: () -> Unit,
     listState: LazyListState,
     scrollAnchor: ScrollAnchorHolder,
@@ -345,6 +405,7 @@ private fun PaneDetails(
                     listState = listState,
                     scrollAnchor = scrollAnchor,
                     onListen = onListen,
+                    listenEnabled = listenEnabled,
                     contentPadding =
                         PaddingValues(top = VerbeClairTheme.spacing.space16, bottom = navigationBarHeight()),
                     header = { header(Modifier, content.verb) {} },
@@ -557,6 +618,36 @@ private fun PortraitLoadingDarkPreview() {
     )
 }
 
+// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=62-8078
+@Preview(widthDp = 393, heightDp = 708)
+@Composable
+private fun PortraitNoFrenchVoiceLightPreview() {
+    PreviewScreen(
+        state =
+            loadedState(
+                PreviewData.terminer,
+                score = 80,
+            ).copy(speechAvailability = SpeechAvailability.NoFrenchVoice),
+        darkTheme = false,
+        showNoFrenchVoiceSnackbar = true,
+    )
+}
+
+// Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=62-8250
+@Preview(widthDp = 393, heightDp = 708)
+@Composable
+private fun PortraitNoFrenchVoiceDarkPreview() {
+    PreviewScreen(
+        state =
+            loadedState(
+                PreviewData.terminer,
+                score = 80,
+            ).copy(speechAvailability = SpeechAvailability.NoFrenchVoice),
+        darkTheme = true,
+        showNoFrenchVoiceSnackbar = true,
+    )
+}
+
 // Figma: https://www.figma.com/design/1TyF6efL7m5d6DSTktnnLy/VerbeClair-%E2%80%94-Design-System---App?node-id=87-9815
 @Preview(widthDp = 772, heightDp = 393)
 @Composable
@@ -742,6 +833,7 @@ private fun PreviewScreen(
     layout: WindowLayout = WindowLayout.Compact,
     appLanguage: String = "en",
     firstVisibleItem: Int = 0,
+    showNoFrenchVoiceSnackbar: Boolean = false,
 ) {
     VerbeClairTheme(darkTheme = darkTheme) {
         // The pane has no background of its own: the list screen draws it.
@@ -757,6 +849,19 @@ private fun PreviewScreen(
                 onBackToListClick = {},
                 listState = rememberLazyListState(firstVisibleItem),
             )
+            if (showNoFrenchVoiceSnackbar) {
+                // Figma X-08 (62:8239): above the bottom bar, which this preview leaves out.
+                VerbeClairSnackbar(
+                    message = "No French voice installed",
+                    icon = VerbeClairIcons.CloudOff,
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(VerbeClairTheme.spacing.space16)
+                            .widthIn(max = 361.dp),
+                    action = VerbeClairSnackbarAction("Install") {},
+                )
+            }
         }
     }
 }

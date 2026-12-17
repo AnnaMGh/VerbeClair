@@ -36,13 +36,28 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
 
 ## 4. Slice 4 — No French voice
 
-- [ ] 4.1 Add `availability` to the port and the state (D2, D4), re-checked on resume; verify tests for each
+- [x] 4.1 Add `availability` to the port and the state (D2, D4), re-checked on resume; verify tests for each
       availability value and for a voice installed meanwhile
-- [ ] 4.2 Add the disabled icon state in the row and the snackbar action (D5, D6) with previews for X-08 light and dark
-      (nodes 62:8078, 62:8250, snackbar 62:8239); verify UI tests for disabled, the action callback and the strings
-- [ ] 4.3 Add `NoFrenchVoice` and `OnInstallVoice`, the Android install intent with its fallback; verify ViewModel tests and a device test that the intent is sent
-- [ ] 4.4 Confirm the two open questions in the proposal (disabled token, iOS tap) and update the specs if the answer differs
-- [ ] 4.5 Slice done gate: tests, `./gradlew build`, device tests
+- [x] 4.2 Add the disabled icon state in the row and the snackbar action (D5, D6) with previews for X-08 light and dark
+      (nodes 62:8078, 62:8250, snackbar 62:8239); verify UI tests for disabled
+      (`theListenIconIsDimmedOnlyWhenListeningIsDisabled`, `theSpeakerIconsFollowTheSpeechAvailabilityIn` portrait,
+      phone landscape and tablet pane), the action callback and the strings
+- [x] 4.3 Add `NoFrenchVoice` and `OnInstallVoice`, the Android install intent with its fallback; verify ViewModel and Root
+      tests (one message at a time: `severalTapsWithoutAFrenchVoiceSendOneMessage`, `onceTheMessageIsGoneTheNextTapSendsItAgain`,
+      `theNoVoiceSnackbarGoesAwayOnceAVoiceIsAvailable`, `tapsMadeBeforeLeavingLeaveNoSnackbarsBehindOnceAVoiceIsInstalled`, `aSnackbarCutShortByLeavingIsShownAgainOnTheNextTap`)
+      and a device test that the intent is sent; a tap made before the engine has started shows the same message
+      (`aTapMadeWhileTheEngineStartsReportsThatThereIsNoFrenchVoice`, `aTapThatTurnsOutToHaveNoFrenchVoiceSendsTheMessage`,
+      `aTapThatTurnsOutToHaveNoFrenchVoiceShowsTheSnackbar`)
+- [x] 4.4 Confirm the two open questions in the proposal (disabled token, iOS tap) and update the specs if the answer differs
+- [x] 4.5 Slice done gate: tests, `./gradlew build`, device tests
+
+## 4b. Slice 4b — Restart when speech does not work
+
+- [ ] 4b.1 Add the `SpeechUnavailable` event and the snackbar "Speech isn’t working. Restart the app and try again." (en, fr, ro)
+      with a **Restart** action on Android and none on iOS; verify ViewModel and Root tests
+- [ ] 4b.2 Restart the app on the same verb (D9): `MainActivity`, `App(startVerbSlug)`, `VerbsPanes`; verify a navigation test
+      that the verb opens once, and restore the form-speech and verb-details-screen spec text for it
+- [ ] 4b.3 Slice done gate: tests, `./gradlew build`, device tests
 
 ## 5. Slice 5 — Smooth scrolling in Verb details
 

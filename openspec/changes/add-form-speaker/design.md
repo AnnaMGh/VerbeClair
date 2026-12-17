@@ -28,8 +28,8 @@ queuing and model support this change has no use for. Neither documents the Andr
 needs. Decision: call the platform APIs directly.
 
 **D2. Port in `:core:domain`, implementations in `:core:data` platform source sets.**
-`FormSpeaker` has `speak(text)`, `stop()` and `availability: StateFlow<SpeechAvailability>` (`Available`,
-`NoFrenchVoice`, `Unavailable`). Implementations live in `core/data/src/androidMain` and `iosMain`, are provided by the
+`FormSpeaker` has `speak(text, onNoFrenchVoice)`, `stop()`, `availability: StateFlow<SpeechAvailability>` (`Available`,
+`NoFrenchVoice`, `Unavailable`), `refreshAvailability()`, `canInstallVoice` and `installVoice()`. Implementations live in `core/data/src/androidMain` and `iosMain`, are provided by the
 platform Koin module, and the ViewModel only sees the interface. Alternative: a separate `:core:speech` module. Rejected:
 the module rules (R2) put platform data sources in `:core:data`, and one small class per platform does not justify a
 module. Per R5 the port exposes no `Flow<Result>`; a failing engine becomes `Unavailable`.
@@ -40,8 +40,11 @@ identical to the screen. A JVM test runs it over the whole pinned dataset and ch
 a double space.
 
 **D4. State and actions.** `VerbDetailsAction.OnListen(form)` calls `speak`. The state holds `speechAvailable`
-(collected from the port). `VerbDetailsEvent.NoFrenchVoice` shows the snackbar and `OnInstallVoice` asks the platform to
-open the voice installation (an event, because opening a screen is a one-shot effect, rule R3). The ViewModel calls `stop()` in
+(collected from the port). A tap on an icon while the speaker is not `Available` sends `VerbDetailsEvent.NoFrenchVoice(canInstall)` (one-shot, rule R3) instead of speaking; at most one such message is outstanding until the Root sends
+`OnNoFrenchVoiceMessageGone`, and the Root dismisses it when a voice becomes available. `availability` is `Available`
+until the engine has started, so a tap made before that can also end without a voice: the port calls the tap's
+`onNoFrenchVoice`, which sends the same event; on `Unavailable` it only calls `refreshAvailability()` (the snackbar and Restart come with slice 4b); `OnInstallVoice` calls `installVoice()` on the port, which
+the platform implements (Android opens the installation, iOS cannot). `OnResume` calls `refreshAvailability()`. The ViewModel calls `stop()` in
 `onCleared`, when a different verb is opened, and on `OnStop`. The Root sends `OnStop` when it stops or leaves the
 composition (`LifecycleStartEffect`): the app goes to the background, or the user leaves the screen, which does not
 clear the ViewModel. A rotation stops speech too. One `speak` call per
@@ -51,18 +54,26 @@ restarts" with one rule and no "playing" state.
 **D5. Row API.** `ConjugationRow(parts, onListen: (() -> Unit)? = null, listenEnabled = true)`. With no
 `onListen` the row is unchanged (so existing previews and callers keep working). The icon is an `IconButton`-style 48 dp
 target around the 18 dp `Volume` glyph, `Role.Button`, content description from a design-system string resource filled with the row's own text (as the app bar owns "Back"). The row
-text stays one text, so TalkBack still reads "je termine" whole. The disabled look uses a theme token; no hard-coded alpha
-(proposal open question).
+text stays one text, so TalkBack still reads "je termine" whole. The disabled look is `on-surface-variant` at Figma's 30%, a named constant in the
+row. The disabled icon still takes taps: the snackbar needs them.
 
 **D6. Snackbar action.** `VerbeClairSnackbar` gains an optional `action` (label + callback) as Figma 7:144 draws it.
-Material 3 `SnackbarHost` already supports `actionLabel`; the design-system snackbar passes it through.
+Material 3 `SnackbarHost` already supports `actionLabel`; the design-system snackbar passes it through, and a
+`VerbeClairSnackbarVisuals` carries the icon (cloud-off for no voice, alert otherwise) and a Long duration with an action.
 
 **D7. Android.** `TextToSpeech` created lazily and kept for the process; language `Locale.FRANCE`. Availability comes
 from `isLanguageAvailable`; a missing voice maps to `NoFrenchVoice`. Install opens `TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA`
 and falls back to the system TTS settings if no activity handles it. Android 11+ needs a `<queries>` entry for the TTS
 service in the app manifest. Google's default `fr-FR` voice is synthesized on its server while online, so every request carries the
 (deprecated) embedded-synthesis flags: the default voice stays and nothing goes to the network (D-13; checked in the
-engine's log). Re-check availability on `ON_RESUME`, so a voice installed meanwhile enables the icons.
+engine's log). Re-check availability on `ON_RESUME`, so a voice installed meanwhile enables the icons. A failed `onInit` is
+`Unavailable`; a missing French language with a working engine is `NoFrenchVoice` and keeps the engine, so the next
+check sees a new voice.
+
+**D9. Restart on the same verb (Android, slice 4b).** `MainActivity` restarts with `Intent.makeRestartActivityTask` plus the open
+verb's slug as an extra, then ends its process; a killed process loses saved state, so the slug travels in the intent. The
+new activity gives it to `App(startVerbSlug)`, which `VerbsPanes` opens once. The platform's restart reaches the
+details screen as `onRestartApp`, null on iOS, which cannot restart an app. The scroll position is not restored.
 
 **D8. iOS (slice 3).** `AVSpeechSynthesizer` with `AVSpeechSynthesisVoice(language = "fr-FR")`; no voice →
 `NoFrenchVoice`. The audio session category is `playback` with `duckOthers`, so speech is heard with the silent switch

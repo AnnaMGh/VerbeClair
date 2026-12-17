@@ -44,10 +44,13 @@ screen or opens another verb, and when the app goes to the background.
 - **THEN** speech stops
 
 ### Requirement: No French voice
-When the device has no French voice, the speaker icons SHALL be disabled (dimmed). On Android, tapping one SHALL show the
-snackbar "No French voice installed" with an **Install** action that opens the system's voice installation. On iOS, tapping
-one does nothing. The app SHALL NOT crash, and every other part of the screen SHALL keep working. When a voice becomes
-available, the icons SHALL become enabled without reopening the screen.
+When the device has no French voice, the speaker icons SHALL be disabled (dimmed) but still take taps. Tapping one SHALL
+speak nothing and show a snackbar: on Android "No French voice installed" with an **Install** action that opens the
+system's voice installation (the text-to-speech settings when the device has no installation screen); on iOS, where no
+voice can be installed from the app, "No French voice is installed on this device" with no action. The snackbar stays
+long enough to be read and tapped. The app SHALL NOT crash, and every other part of the screen SHALL keep working. The
+device SHALL be looked at again whenever the screen comes back to the front, so a voice installed meanwhile enables the
+icons without reopening the screen.
 
 #### Scenario: Android without a voice
 - **WHEN** no French voice is installed and the user taps an icon
@@ -57,12 +60,42 @@ available, the icons SHALL become enabled without reopening the screen.
 - **WHEN** the user taps "Install" on Android
 - **THEN** the system voice installation opens
 
+#### Scenario: No installation screen
+- **WHEN** the user taps "Install" on a device with no voice installation screen
+- **THEN** the text-to-speech settings open, or nothing happens when there are none, and the app does not crash
+
 #### Scenario: iOS without a voice
 - **WHEN** no French voice is installed on iOS and the user taps an icon
-- **THEN** nothing happens
+- **THEN** the snackbar "No French voice is installed on this device" appears without an action, and nothing is spoken
+
+#### Scenario: Several taps without a voice
+- **WHEN** no French voice is installed and the user taps icons several times while the snackbar is shown
+- **THEN** one snackbar is shown, and once it is gone the next tap shows it again
+
+#### Scenario: Voice available while the snackbar is shown
+- **WHEN** the snackbar is shown and a French voice becomes available
+- **THEN** the snackbar goes away
+
+#### Scenario: Tap while the engine is starting
+- **WHEN** the user taps an icon before the speech engine has started and the device turns out to have no French voice
+- **THEN** nothing is spoken and the same snackbar appears
 
 #### Scenario: Voice installed later
 - **WHEN** the user installs a French voice and returns to the app
+- **THEN** the icons are enabled
+
+### Requirement: Speech engine unavailable
+When the device's speech engine cannot start, the speaker icons SHALL be disabled (dimmed) but still take taps. Tapping
+one SHALL speak nothing and look at the engine again. (Slice 4b adds the snackbar "Speech isn’t working. Restart the app and try
+again." with a **Restart** action on Android that restarts the app and reopens the verb that was open; where the platform
+cannot restart the app (iOS), that snackbar has no action.)
+
+#### Scenario: Engine does not start
+- **WHEN** the speech engine cannot start and the user taps an icon
+- **THEN** nothing is spoken and the engine is looked at again
+
+#### Scenario: Engine recovers
+- **WHEN** the engine starts on a later look
 - **THEN** the icons are enabled
 
 ### Requirement: Platforms
