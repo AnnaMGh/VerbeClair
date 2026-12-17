@@ -71,7 +71,7 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
 
 ## 6. Slice 6 — Docs
 
-- [ ] 6.1 Compare every changed screen with its Figma frame (phone portrait, landscape, tablet, light and dark) and put
+- [x] 6.1 Compare every changed screen with its Figma frame (phone portrait, landscape, tablet, light and dark) and put
       the result in the PR description
-- [ ] 6.2 Done gate: all tests pass and `./gradlew build` passes for every affected module (or the whole project from
+- [x] 6.2 Done gate: all tests pass and `./gradlew build` passes for every affected module (or the whole project from
       the root); then sync the specs and archive (before `/finalize`)
