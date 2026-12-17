@@ -443,15 +443,50 @@ class VerbDetailsViewModelTest {
         }
 
     @Test
-    fun listeningWithAnEngineThatFailedLooksAtTheEngineAgain() =
+    fun listeningWithAnEngineThatFailedTellsSoAndLooksAtTheEngineAgain() =
         runViewModelTest {
             speaker.availability.value = SpeechAvailability.Unavailable
             val viewModel = viewModel()
 
-            viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+            viewModel.events.test {
+                viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
 
+                assertThat(awaitItem()).isEqualTo(VerbDetailsEvent.SpeechUnavailable)
+            }
             assertThat(speaker.spoken).isEmpty()
             assertThat(speaker.refreshes).isEqualTo(1)
+        }
+
+    @Test
+    fun severalTapsWithAnEngineThatFailedSendOneMessage() =
+        runViewModelTest {
+            speaker.availability.value = SpeechAvailability.Unavailable
+            val viewModel = viewModel()
+
+            viewModel.events.test {
+                repeat(3) { viewModel.onAction(VerbDetailsAction.OnListen("je termine")) }
+
+                assertThat(awaitItem()).isEqualTo(VerbDetailsEvent.SpeechUnavailable)
+                expectNoEvents()
+            }
+            // Only the message is held back: every tap still looks at the engine again.
+            assertThat(speaker.refreshes).isEqualTo(3)
+        }
+
+    @Test
+    fun onceTheSpeechUnavailableMessageIsGoneTheNextTapSendsItAgain() =
+        runViewModelTest {
+            speaker.availability.value = SpeechAvailability.Unavailable
+            val viewModel = viewModel()
+
+            viewModel.events.test {
+                viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+                awaitItem()
+                viewModel.onAction(VerbDetailsAction.OnSpeechUnavailableMessageGone)
+                viewModel.onAction(VerbDetailsAction.OnListen("je termine"))
+
+                assertThat(awaitItem()).isEqualTo(VerbDetailsEvent.SpeechUnavailable)
+            }
         }
 
     @Test

@@ -53,11 +53,11 @@ fails); one `@Preview` per state, light and dark, each preceded by `// Figma: <u
 
 ## 4b. Slice 4b — Restart when speech does not work
 
-- [ ] 4b.1 Add the `SpeechUnavailable` event and the snackbar "Speech isn’t working. Restart the app and try again." (en, fr, ro)
+- [x] 4b.1 Add the `SpeechUnavailable` event and the snackbar "Speech isn’t working. Restart the app and try again." (en, fr, ro)
       with a **Restart** action on Android and none on iOS; verify ViewModel and Root tests
-- [ ] 4b.2 Restart the app on the same verb (D9): `MainActivity`, `App(startVerbSlug)`, `VerbsPanes`; verify a navigation test
+- [x] 4b.2 Restart the app on the same verb (D9): `MainActivity`, `App(startVerbSlug)`, `VerbsPanes`; verify a navigation test
       that the verb opens once, and restore the form-speech and verb-details-screen spec text for it
-- [ ] 4b.3 Slice done gate: tests, `./gradlew build`, device tests
+- [x] 4b.3 Slice done gate: tests, `./gradlew build`, device tests
 
 ## 5. Slice 5 — Smooth scrolling in Verb details
 

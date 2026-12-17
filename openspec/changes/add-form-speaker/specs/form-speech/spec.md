@@ -86,13 +86,17 @@ icons without reopening the screen.
 
 ### Requirement: Speech engine unavailable
 When the device's speech engine cannot start, the speaker icons SHALL be disabled (dimmed) but still take taps. Tapping
-one SHALL speak nothing and look at the engine again. (Slice 4b adds the snackbar "Speech isn’t working. Restart the app and try
-again." with a **Restart** action on Android that restarts the app and reopens the verb that was open; where the platform
-cannot restart the app (iOS), that snackbar has no action.)
+one SHALL speak nothing, look at the engine again, and show the snackbar "Speech isn’t working. Restart the app and try
+again." On Android the snackbar has a **Restart** action that restarts the app and reopens the verb that was open. Where
+the platform cannot restart the app (iOS), the snackbar has no action.
 
 #### Scenario: Engine does not start
 - **WHEN** the speech engine cannot start and the user taps an icon
-- **THEN** nothing is spoken and the engine is looked at again
+- **THEN** the snackbar "Speech isn’t working. Restart the app and try again." appears with "Restart" on Android, and nothing is spoken
+
+#### Scenario: Restart
+- **WHEN** the user taps "Restart"
+- **THEN** the app restarts and opens the same verb's details
 
 #### Scenario: Engine recovers
 - **WHEN** the engine starts on a later look

@@ -11,9 +11,14 @@ import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -68,7 +73,8 @@ internal suspend fun ThreePaneScaffoldNavigator<String>.backToList() {
  *
  * Back on a phone goes to the previous verb, then to the list. In the list–detail layout there is no history to walk:
  * opening a verb replaces the open one, and on Medium width back clears it (N-15). [isMediumWidth] comes from the
- * window; tests set it, as their window is phone-wide.
+ * window; tests set it, as their window is phone-wide. [startVerbSlug] is opened once when the stack is first shown
+ * (the app restarted itself from that verb); [onRestartApp] is handed to the details screen.
  */
 @Composable
 internal fun VerbsPanes(
@@ -76,6 +82,8 @@ internal fun VerbsPanes(
     layout: WindowLayout,
     modifier: Modifier = Modifier,
     isMediumWidth: Boolean = currentWindowIsMediumWidth(),
+    startVerbSlug: String? = null,
+    onRestartApp: ((slug: String) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val scrolls = rememberSaveable(saver = DetailScrollStates.Saver) { DetailScrollStates() }
@@ -98,6 +106,8 @@ internal fun VerbsPanes(
             }
         }
     }
+
+    OpenOnce(startVerbSlug, openVerb)
 
     VerbsBackHandler(navigator = navigator, inListDetail = inListDetail, isMediumWidth = isMediumWidth, onBack = goBack)
 
@@ -134,11 +144,23 @@ internal fun VerbsPanes(
                         },
                         onSynonymClick = openVerb,
                         onBackToListClick = { scope.launch { navigator.backToList() } },
+                        onRestartApp = onRestartApp,
                     )
                 }
             }
         },
     )
+}
+
+/** Opens [slug] the first time the stack is shown. A rotation gives it again, and must not open it again. */
+@Composable
+private fun OpenOnce(slug: String?, open: (String) -> Unit) {
+    var handled by rememberSaveable { mutableStateOf(false) }
+    val currentOpen by rememberUpdatedState(open)
+    LaunchedEffect(slug) {
+        if (!handled && slug != null) currentOpen(slug)
+        handled = true
+    }
 }
 
 /** The details of [slug] in a pane: one ViewModel serves whatever verb is open, and is told the new slug. */
@@ -150,6 +172,7 @@ private fun VerbDetailsPane(
     onBackClick: () -> Unit,
     onSynonymClick: (String) -> Unit,
     onBackToListClick: () -> Unit,
+    onRestartApp: ((slug: String) -> Unit)?,
 ) {
     VerbDetailsRoot(
         slug = slug,
@@ -157,6 +180,7 @@ private fun VerbDetailsPane(
         onSynonymClick = onSynonymClick,
         onBackToListClick = onBackToListClick,
         onTestClick = {},
+        onRestartApp = onRestartApp,
         layout = layout,
         listState = scrolls.list(slug),
         headerScrollState = scrolls.header(slug),

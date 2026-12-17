@@ -20,9 +20,8 @@ to a form), A-8 (pronunciation hints), N-4 (accessible label). The speech needs 
 - No French voice on the device: the icons are disabled (dimmed, 30% as in Figma) and a tap shows a snackbar: on Android
   "No French voice installed" with an **Install** action that opens the system voice-data install (Figma X-08); on iOS
   "No French voice is installed on this device" without an action.
-- A speech engine that cannot start: the icons are dimmed and a tap looks at the engine again. Slice 4b adds the
-  snackbar "Speech isn’t working. Restart the app and try again." with a **Restart** action on Android, which restarts
-  the app and reopens the same verb.
+- A speech engine that cannot start: the icons are dimmed and a tap shows "Speech isn’t working. Restart the app and
+  try again." with a **Restart** action on Android, which restarts the app and reopens the same verb.
 - The icon has the accessible label "Listen: \<form>", an 18 dp glyph and a 48 dp touch area. New strings in en, fr and ro.
 - Delivered on Android first. Until the iOS slice ships, the iOS app
   shows the icons enabled and says nothing; the disabled state comes with the "No French voice" slice.

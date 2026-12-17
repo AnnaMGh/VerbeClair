@@ -5,8 +5,10 @@
     <string name="unavailable_title">Acest verb nu mai este disponibil</string>
     <string name="unavailable_body">A fost eliminat la ultima actualizare a verbelor.</string>
     <string name="unavailable_back_to_list">Înapoi la listă</string>
-    <!-- No French voice (X-08) -->
+    <!-- No French voice (X-08) and a speech engine that does not start -->
     <string name="no_french_voice">Nicio voce franceză instalată</string>
     <string name="no_french_voice_install">Instalează</string>
     <string name="no_french_voice_on_device">Nu este instalată nicio voce franceză pe acest dispozitiv</string>
+    <string name="speech_unavailable">Citirea vocală nu funcționează. Repornește aplicația și încearcă din nou.</string>
+    <string name="speech_unavailable_restart">Repornește</string>
 </resources>
