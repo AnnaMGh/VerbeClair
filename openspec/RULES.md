@@ -22,6 +22,7 @@ and this file in the same change.
 | R8 Spec-driven flow | `openspec/`, `/opsx:*` skills; order in `AGENTS.md` item 9 |
 | R9 Commits | Skill `git-commit` |
 | R10 ADRs | Skill `architecture-decision-record` |
+| R11 Review readiness | Skill `verify` and `/finalize`; the stop line for `/verify` findings applies to every change and PR slice |
 | R12 Version catalog | `gradle/libs.versions.toml`, convention plugins in `build-logic` (skill `android-version-catalog`); Konsist `BuildScriptRulesTest` (no `project(":…")`, no `"group:artifact:version"` in build scripts) |
 | R13 UI values | Konsist `StringResourceCompletenessTest` (en/fr/ro); detekt `HardcodedUserFacingString`, `RawColorLiteral`, `ThemeColorDirectUse` |
 | R14 Review comments | Skill `superpowers:receiving-code-review` |
