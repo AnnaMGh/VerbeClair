@@ -14,9 +14,13 @@ import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode.CONDITIONNEL
 import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode.IMPERATIF
 import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode.INDICATIF
 import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode.INFINITIF
+import com.vamvisions.verbeclair.core.domain.verb.VerbMoodCode.SUBJONCTIF
 import com.vamvisions.verbeclair.core.domain.verb.VerbTense
 import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode
+import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode.FUTUR_SIMPLE
+import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode.IMPARFAIT
 import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode.PASSE
+import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode.PASSE_COMPOSE
 import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode.PASSE_SIMPLE
 import com.vamvisions.verbeclair.core.domain.verb.VerbTenseCode.PRESENT
 import kotlin.test.Test
@@ -86,5 +90,48 @@ class TestSelectionTest {
 
         assertThat(added).containsExactlyInAnyOrder(other, tense)
         assertThat(toggleTense(added, tense)).isEqualTo(setOf(other))
+    }
+
+    @Test
+    fun keepsTheNamesOfTheMoodsAndTenses() {
+        assertThat(moods.first().name).isEqualTo("INFINITIF")
+        assertThat(moods.first().tenses.map { it.name }).containsExactly("PASSE")
+    }
+
+    @Test
+    fun selectsEveryDefaultTenseAndNoOther() {
+        val all =
+            offeredMoods(
+                verb.copy(
+                    moods =
+                        listOf(
+                            mood(INDICATIF, PRESENT, PASSE_COMPOSE, IMPARFAIT, FUTUR_SIMPLE, PASSE_SIMPLE),
+                            mood(CONDITIONNEL, PRESENT, PASSE),
+                            mood(SUBJONCTIF, PRESENT, PASSE),
+                        ),
+                ),
+            )
+
+        assertThat(defaultSelection(all))
+            .containsExactlyInAnyOrder(
+                TenseId(INDICATIF, PRESENT),
+                TenseId(INDICATIF, PASSE_COMPOSE),
+                TenseId(INDICATIF, IMPARFAIT),
+                TenseId(INDICATIF, FUTUR_SIMPLE),
+                TenseId(CONDITIONNEL, PRESENT),
+                TenseId(SUBJONCTIF, PRESENT),
+            )
+    }
+
+    @Test
+    fun togglingAMoodKeepsWhatIsSelectedInOtherMoods() {
+        val indicatif = moods[1]
+        val other = TenseId(CONDITIONNEL, PRESENT)
+
+        val on = toggleMood(setOf(other), indicatif)
+
+        assertThat(on)
+            .containsExactlyInAnyOrder(other, TenseId(INDICATIF, PRESENT), TenseId(INDICATIF, PASSE_SIMPLE))
+        assertThat(toggleMood(on, indicatif)).isEqualTo(setOf(other))
     }
 }

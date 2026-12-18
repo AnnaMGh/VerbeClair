@@ -103,4 +103,13 @@ class VerbTestViewModelTest {
 
         assertThat(failing.state.value).isEqualTo(VerbTestState(slug = "terminer"))
     }
+
+    @Test
+    fun aClosedTestStopsFollowingTheVerbAndItsScore() {
+        viewModel.onAction(VerbTestAction.OnClose)
+
+        scores.scores.value = mapOf("terminer" to 80)
+
+        assertThat(state).isEqualTo(VerbTestState())
+    }
 }
