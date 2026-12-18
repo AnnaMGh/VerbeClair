@@ -65,6 +65,10 @@ layouts, about 500 changed lines; one that grows well past that is split again b
 1. **Choose tenses.** 2. **Answer and check.** 3. **Forgiving checking.** 4. **Score.**
 5. **Remember my tenses.** 6. **Accent tip.**
 
+**Accepted size, slice 1.** Slice 1 (Choose tenses) is 1,628 changed lines outside `openspec/` (987 production,
+641 test), well past the ~500 budget. The developer accepted it on 2026-12-18 and it ships as one PR; a review should
+not report its size as a finding. The acceptance covers slice 1 only.
+
 ## Review stop line (R11)
 
 One `/verify` round per slice is enough. Fix a finding only if a user would hit it, it breaks a scenario in the spec,
