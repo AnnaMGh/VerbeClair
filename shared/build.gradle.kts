@@ -73,6 +73,7 @@ kotlin {
             implementation(projects.core.presentation)
             implementation(projects.feature.verblist)
             implementation(projects.feature.verbdetails)
+            implementation(projects.feature.verbtest)
             implementation(libs.bundles.koin.compose)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

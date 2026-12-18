@@ -1,5 +1,6 @@
 package com.vamvisions.verbeclair
 
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -80,14 +81,15 @@ internal suspend fun ThreePaneScaffoldNavigator<String>.backToList() {
 internal fun VerbsPanes(
     navigator: ThreePaneScaffoldNavigator<String>,
     layout: WindowLayout,
+    onTestClick: (slug: String) -> Unit,
     modifier: Modifier = Modifier,
     isMediumWidth: Boolean = currentWindowIsMediumWidth(),
     startVerbSlug: String? = null,
     onRestartApp: ((slug: String) -> Unit)? = null,
+    gridState: LazyGridState = rememberLazyGridState(),
+    scrolls: DetailScrollStates = rememberSaveable(saver = DetailScrollStates.Saver) { DetailScrollStates() },
 ) {
     val scope = rememberCoroutineScope()
-    val scrolls = rememberSaveable(saver = DetailScrollStates.Saver) { DetailScrollStates() }
-    val gridState = rememberLazyGridState()
     val inListDetail = layout == WindowLayout.ListDetail
 
     val openVerb: (String) -> Unit = { slug ->
@@ -119,8 +121,7 @@ internal fun VerbsPanes(
             AnimatedPane(Modifier.preferredWidth(VerbListPaneWidth)) {
                 VerbListRoot(
                     onVerbClick = openVerb,
-                    // The test setup screen is not built yet.
-                    onTestClick = {},
+                    onTestClick = onTestClick,
                     gridState = gridState,
                     layout = layout,
                     selectedSlug = navigator.currentDestination?.contentKey,
@@ -144,6 +145,7 @@ internal fun VerbsPanes(
                         },
                         onSynonymClick = openVerb,
                         onBackToListClick = { scope.launch { navigator.backToList() } },
+                        onTestClick = onTestClick,
                         onRestartApp = onRestartApp,
                     )
                 }
@@ -172,6 +174,7 @@ private fun VerbDetailsPane(
     onBackClick: () -> Unit,
     onSynonymClick: (String) -> Unit,
     onBackToListClick: () -> Unit,
+    onTestClick: (String) -> Unit,
     onRestartApp: ((slug: String) -> Unit)?,
 ) {
     VerbDetailsRoot(
@@ -179,7 +182,7 @@ private fun VerbDetailsPane(
         onBackClick = onBackClick,
         onSynonymClick = onSynonymClick,
         onBackToListClick = onBackToListClick,
-        onTestClick = {},
+        onTestClick = onTestClick,
         onRestartApp = onRestartApp,
         layout = layout,
         listState = scrolls.list(slug),

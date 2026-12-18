@@ -17,6 +17,7 @@ import com.vamvisions.verbeclair.core.domain.sync.DataSyncTrigger
 import com.vamvisions.verbeclair.core.domain.verb.VerbCatalog
 import com.vamvisions.verbeclair.feature.verbdetails.presentation.VerbDetailsViewModel
 import com.vamvisions.verbeclair.feature.verblist.presentation.VerbListViewModel
+import com.vamvisions.verbeclair.feature.verbtest.presentation.VerbTestViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -154,6 +155,21 @@ class AppKoinGraphTest {
                     store,
                     viewModelFactory { initializer { app.koin.get<VerbDetailsViewModel>() } },
                 )[VerbDetailsViewModel::class]
+            } finally {
+                store.clear()
+                awaitVerbDatabase()
+            }
+        }
+
+    @Test
+    fun resolvesTheVerbTestViewModel() =
+        runTest(timeout = 3.minutes) {
+            val store = ViewModelStore()
+            try {
+                ViewModelProvider.create(
+                    store,
+                    viewModelFactory { initializer { app.koin.get<VerbTestViewModel>() } },
+                )[VerbTestViewModel::class]
             } finally {
                 store.clear()
                 awaitVerbDatabase()
