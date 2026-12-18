@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Test setup (TS-1) -->
+    <string name="test_setup_title">Test: %1$s</string>
+    <string name="test_setup_last_score">Ultimul scor: %1$d%</string>
+    <string name="test_setup_not_tested">Încă netestat</string>
+</resources>

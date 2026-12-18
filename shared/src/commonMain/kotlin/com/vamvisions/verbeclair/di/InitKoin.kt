@@ -4,6 +4,7 @@ import com.vamvisions.verbeclair.core.data.di.coreDataModule
 import com.vamvisions.verbeclair.core.data.di.platformModule
 import com.vamvisions.verbeclair.feature.verbdetails.di.verbDetailsPresentationModule
 import com.vamvisions.verbeclair.feature.verblist.di.verbListPresentationModule
+import com.vamvisions.verbeclair.feature.verbtest.di.verbTestPresentationModule
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.dsl.KoinAppDeclaration
@@ -15,6 +16,7 @@ val appModules: List<Module> =
         coreDataModule,
         verbListPresentationModule,
         verbDetailsPresentationModule,
+        verbTestPresentationModule,
     )
 
 fun initKoin(config: KoinAppDeclaration = {}) {

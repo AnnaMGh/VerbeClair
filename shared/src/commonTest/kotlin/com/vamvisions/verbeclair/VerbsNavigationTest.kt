@@ -40,6 +40,7 @@ import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.OnBackCompletedFallback
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import assertk.assertThat
+import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import com.vamvisions.verbeclair.core.data.di.PlatformPaths
@@ -151,6 +152,7 @@ class VerbsNavigationTest {
                                 VerbsPanes(
                                     navigator = verbsNavigator,
                                     layout = layout,
+                                    onTestClick = {},
                                     modifier = contentModifier,
                                     isMediumWidth = isMediumWidth,
                                     startVerbSlug = startVerbSlug,
@@ -162,6 +164,99 @@ class VerbsNavigationTest {
             }
         }
     }
+
+    /** Shows the whole app on a phone, where the test of a verb opens over the shell. */
+    private fun ComposeUiTest.showRoot(layout: WindowLayout = WindowLayout.Compact) {
+        setContent {
+            KoinContext(app.koin) {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides owner,
+                    LocalNavigationEventDispatcherOwner provides backOwner,
+                ) {
+                    VerbeClairTheme {
+                        Box(windowSize(layout)) { AppHost(layout = layout) }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun ComposeUiTest.assertSetupOf(infinitive: String) {
+        waitForNode(hasText("Test: $infinitive"))
+        onNodeWithTag(AppShellTestTags.BOTTOM_BAR).assertDoesNotExist()
+        onNodeWithTag(AppShellTestTags.RAIL).assertDoesNotExist()
+    }
+
+    private fun ComposeUiTest.firstCellText(): String =
+        onNodeWithTag(VerbListTestTags.GRID)
+            .onChildren()
+            .onFirst()
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsProperties.Text)
+            ?.joinToString()
+            .orEmpty()
+
+    @Test
+    fun setupOpenedFromAScrolledListHasNoBarAndBackKeepsThePosition() =
+        navigationTest {
+            showRoot()
+            waitForNode(hasTestTag(VerbListTestTags.GRID))
+            onNodeWithTag(VerbListTestTags.GRID).performScrollToIndex(30)
+            waitForIdle()
+            val before = firstCellText()
+
+            onAllNodes(hasContentDescription("Start a test")).onFirst().performClick()
+            waitForNode(hasText("Test: ", substring = true))
+            onNodeWithTag(AppShellTestTags.BOTTOM_BAR).assertDoesNotExist()
+            pressSystemBack()
+
+            waitForNode(hasTestTag(VerbListTestTags.GRID))
+            onNodeWithTag(AppShellTestTags.BOTTOM_BAR).assertExists()
+            assertThat(firstCellText()).isEqualTo(before)
+        }
+
+    @Test
+    fun setupOpenedFromTheDetailsReturnsToThemWithTheSearchKept() =
+        navigationTest {
+            showRoot()
+            openTerminerFromTheList()
+
+            onNodeWithContentDescription("Start a test").performClick()
+            assertSetupOf("terminer")
+            onNodeWithContentDescription("Back").performClick()
+
+            waitForNode(titleIs("terminer"))
+            onNodeWithContentDescription("Back").performClick()
+            waitForNode(listCell("terminer"))
+            onNode(hasSetTextAction()).assertTextContains("terminer")
+        }
+
+    @Test
+    fun testEtreOnTheFirstStepsCardOpensItsSetup() =
+        navigationTest {
+            showRoot()
+            waitForNode(hasText("Test être"))
+
+            onNodeWithText("Test être").performClick()
+
+            assertSetupOf("être")
+        }
+
+    @Test
+    fun setupOnAWideWindowHidesTheRailAndBackBringsItBack() =
+        navigationTest {
+            showRoot(WindowLayout.ListDetail)
+            waitForNode(hasText("Test être"))
+            onNodeWithTag(AppShellTestTags.RAIL).assertExists()
+
+            onNodeWithText("Test être").performClick()
+            assertSetupOf("être")
+            pressSystemBack()
+
+            waitForNode(hasTestTag(VerbListTestTags.GRID))
+            onNodeWithTag(AppShellTestTags.RAIL).assertExists()
+        }
 
     private fun ComposeUiTest.pressSystemBack() {
         runOnUiThread { systemBack.backCompleted() }

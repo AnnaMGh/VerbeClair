@@ -7,12 +7,12 @@ compared with Figma. PR descriptions carry the R11 stop line.
 
 How to try it: tap the test button on the list or details, change moods and tenses, go back.
 
-- [ ] 1.1 Create `:feature:verbtest` (Koin, coverage floor); verify `./gradlew build`
-- [ ] 1.2 Domain: offered moods and tenses, default selection, mood/tense toggling; unit tests
-- [ ] 1.3 Checkbox and mood row components with previews and UI tests
-- [ ] 1.4 Setup screen: title, last score, mood rows, centred column on wide windows; ViewModel and UI tests; previews
+- [x] 1.1 Create `:feature:verbtest` (Koin, coverage floor); verify `./gradlew build`
+- [x] 1.2 Domain: offered moods and tenses, default selection, mood/tense toggling; unit tests
+- [x] 1.3 Checkbox and mood row components with previews and UI tests
+- [x] 1.4 Setup screen: title, last score, mood rows, centred column on wide windows; ViewModel and UI tests; previews
       TS-01, TS-02
-- [ ] 1.5 Open it from the list, details and "Test être"; test that back keeps the list position and bar or rail return
+- [x] 1.5 Open it from the list, details and "Test être"; test that back keeps the list position and bar or rail return
 
 ## 2. Answer and check
 

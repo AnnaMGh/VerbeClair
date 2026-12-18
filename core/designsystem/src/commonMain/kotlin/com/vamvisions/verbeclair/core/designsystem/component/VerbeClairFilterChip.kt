@@ -29,6 +29,7 @@ fun VerbeClairFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     FilterChip(
@@ -36,6 +37,7 @@ fun VerbeClairFilterChip(
         onClick = onClick,
         label = { Text(text = label, style = MaterialTheme.typography.labelLarge) },
         modifier = modifier,
+        enabled = enabled,
         leadingIcon =
             if (selected) {
                 { Icon(imageVector = VerbeClairIcons.Check, contentDescription = null, Modifier.size(CheckIconSize)) }
@@ -50,12 +52,16 @@ fun VerbeClairFilterChip(
                 selectedContainerColor = colors.secondaryContainer,
                 selectedLabelColor = colors.onSecondaryContainer,
                 selectedLeadingIconColor = colors.onSecondaryContainer,
+                // A disabled chip looks like an enabled one: whoever disables it dims it (Mood row, 38 %).
+                disabledContainerColor = Color.Transparent,
+                disabledLabelColor = colors.onSurfaceVariant,
             ),
         border =
             FilterChipDefaults.filterChipBorder(
-                enabled = true,
+                enabled = enabled,
                 selected = selected,
                 borderColor = colors.outlineVariant,
+                disabledBorderColor = colors.outlineVariant,
                 selectedBorderColor = Color.Transparent,
                 borderWidth = 1.dp,
                 selectedBorderWidth = 0.dp,
