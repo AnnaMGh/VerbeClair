@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isToggleable
@@ -53,7 +54,7 @@ class MoodRowTest {
                 .assertWidthIsAtLeast(48.dp)
                 .assertHeightIsAtLeast(48.dp)
                 .performClick()
-            onNodeWithText("Présent").assertIsSelected()
+            onNodeWithText("Présent").assertIsSelected().assertTouchHeightIsEqualTo(48.dp)
             onNodeWithText("Imparfait").assertIsNotSelected().assertIsEnabled().performClick()
             onNodeWithText("Indicatif").performSemanticsAction(SemanticsActions.Collapse)
 
